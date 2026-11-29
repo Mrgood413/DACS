@@ -66,4 +66,13 @@ describe('drawEntity', () => {
     expect(bounds.width).toBeCloseTo(TILE_SIZE);
     expect(bounds.height).toBeCloseTo(TILE_SIZE);
   });
+
+  it('bọ có enemyFacingAngle đi xuống (PI/2) → xoay 180° quanh tâm ô để đầu hướng xuống', () => {
+    const bug = createEntity(UNIT_BUG, 0, 0);
+    bug.enemyFacingAngle = Math.PI / 2;
+    const container = drawEntity(bug);
+    const visual = container.children[0];
+    const bugChild = visual.children[0];
+    expect(bugChild.rotation).toBeCloseTo(Math.PI);
+  });
 });

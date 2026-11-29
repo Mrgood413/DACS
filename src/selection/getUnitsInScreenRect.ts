@@ -10,12 +10,19 @@ import type { Entity, Rect } from '../types';
  * @param world Vị trí lớp thế giới đang được dời (world.x, world.y từ applyCamera).
  * @returns Danh sách id đơn vị được chọn, theo thứ tự trong entities. Không có thì trả mảng rỗng.
  */
-export function getUnitsInScreenRect(entities: Entity[], screenRect: Rect, world: { x: number; y: number }): number[] {
+export function getUnitsInScreenRect(
+  entities: Entity[],
+  screenRect: Rect,
+  world: { x: number; y: number; scale?: { x: number; y: number } },
+  zoom?: number,
+): number[] {
   // Đổi hộp chọn từ toạ độ màn hình sang toạ độ thế giới.
-  const left = screenRect.x - world.x;
-  const top = screenRect.y - world.y;
-  const right = left + screenRect.width;
-  const bottom = top + screenRect.height;
+  const scaleX = zoom ?? world.scale?.x ?? 1;
+  const scaleY = zoom ?? world.scale?.y ?? 1;
+  const left = (screenRect.x - world.x) / scaleX;
+  const top = (screenRect.y - world.y) / scaleY;
+  const right = left + screenRect.width / scaleX;
+  const bottom = top + screenRect.height / scaleY;
 
   const ids: number[] = [];
   for (const entity of entities) {

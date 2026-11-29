@@ -73,4 +73,15 @@ describe('buildTerrainSprites', () => {
     expect(sprites[0].x).toBe(0);
     expect(sprites[0].y).toBe(0);
   });
+
+  it('đường lưới bật pixelLine để không bị mất nét khi zoom out', () => {
+    const map = createEnvironmentMap(2, 2);
+    const container = buildTerrainSprites(map, () => undefined);
+    const grid = container.children.at(-1) as import('pixi.js').Graphics;
+    const strokeInstruction = grid.context.instructions.find((ins) => ins.action === 'stroke');
+    expect(strokeInstruction).toBeDefined();
+    if (strokeInstruction?.action === 'stroke') {
+      expect(strokeInstruction.data.style.pixelLine).toBe(true);
+    }
+  });
 });

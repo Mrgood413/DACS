@@ -2,15 +2,15 @@ import { ENV_WALL_BUSH, ENV_WALL_GRASS, ENV_WALL_NONE, ENV_WALL_STONE } from '..
 import type { WallAppearance } from '../types';
 
 /**
- * Bảng diện mạo của từng loại tường môi trường — theo artstyle.png (sprite sheet ID-094).
- * - Tường đá (Rock Wall): hòn đá xám xanh tối.
- * - Tường cỏ (Overgrown Wall): khối vuông phủ rêu xanh.
- * - Tường bụi cây (Dusty Bush): bụi cây xanh lá.
+ * Bảng diện mạo của từng loại tường môi trường — theo thiết kế Figma.
+ * - Tường đá: khối vuông xám sáng #9198A2 với viền #464A50.
+ * - Cụm cỏ / bụi cây: xanh rêu #589E32.
+ * - Tán cây: xanh tán lá #4E8E2C.
  */
 const WALL_APPEARANCES: Record<number, WallAppearance> = {
-  [ENV_WALL_STONE]: { shape: 'stone', color: 0x3c434d },
-  [ENV_WALL_GRASS]: { shape: 'grass', color: 0x4e7a33 },
-  [ENV_WALL_BUSH]: { shape: 'bush', color: 0x5d8a3a },
+  [ENV_WALL_STONE]: { shape: 'stone', color: 0x9198a2 },
+  [ENV_WALL_GRASS]: { shape: 'grass', color: 0x589e32 },
+  [ENV_WALL_BUSH]: { shape: 'bush', color: 0x4e8e2c },
 };
 
 /**

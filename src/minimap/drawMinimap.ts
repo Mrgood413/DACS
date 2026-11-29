@@ -11,8 +11,8 @@ import { getEnvironmentWallAppearance } from '../map/getEnvironmentWallAppearanc
  * @param map Map môi trường hiện tại.
  * @returns Graphics đã vẽ xong, góc trên-trái của map thu nhỏ ở (0, 0). Không có đường lưới.
  */
-export function drawMinimap(map: EnvironmentMap): Graphics {
-  const scale = getMinimapScale(map);
+export function drawMinimap(map: EnvironmentMap, maxSize?: number): Graphics {
+  const scale = getMinimapScale(map, maxSize);
   const tilePx = TILE_SIZE * scale;
   const width = map.width * tilePx;
   const height = map.height * tilePx;

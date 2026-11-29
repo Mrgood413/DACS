@@ -19,13 +19,14 @@ import {
   ENTITY_BASE_TEXTURE_URLS,
   ENTITY_TEXTURE_URLS,
   ENV_WALL_TEXTURE_URLS,
+  SHARED_TURRET_BASE_URL,
 } from './loadGameTextures';
 
-/** Mẫu đường dẫn chuẩn: ./assets/<nhóm>/<đối tượng>/<đối tượng>[_<phần hoặc khung>].png */
-const ASSET_PATH = /^\.\/assets\/(buildings|units|walls|terrain)\/([a-z_]+)\/\2(_[a-z0-9]+)?\.png$/;
+/** Mẫu đường dẫn chuẩn theo bộ phận: ./assets/<nhóm>/<đối tượng>/<bộ_phận>.png */
+const ASSET_PATH = /^\.\/assets\/(buildings|units|enemies|effects|objects|walls|terrain)\/[a-z_]+\/[a-z0-9_]+\.png$/;
 
 describe('ENTITY_TEXTURE_URLS', () => {
-  it('đủ sprite cho cả 10 loại thực thể (kể cả băng chuyền BUILDING_BANNER và router), đúng mẫu thư mục', () => {
+  it('đủ sprite cho cả 10 loại thực thể và phân nhóm đúng (buildings / units / enemies)', () => {
     const ids = [
       BUILDING_CORE,
       BUILDING_TURRET,
@@ -44,18 +45,20 @@ describe('ENTITY_TEXTURE_URLS', () => {
     expect(Object.keys(ENTITY_TEXTURE_URLS).length).toBe(10);
   });
 
-  it('công trình nằm trong buildings/, đơn vị nằm trong units/', () => {
-    expect(ENTITY_TEXTURE_URLS[BUILDING_CORE]).toBe('./assets/buildings/core/core.png');
-    expect(ENTITY_TEXTURE_URLS[UNIT_DRONE]).toBe('./assets/units/drone/drone.png');
+  it('công trình nằm trong buildings/, đơn vị nằm trong units/, kẻ thù nằm trong enemies/', () => {
+    expect(ENTITY_TEXTURE_URLS[BUILDING_CORE]).toBe('./assets/buildings/core/body.png');
+    expect(ENTITY_TEXTURE_URLS[BUILDING_TURRET]).toBe('./assets/buildings/turret/head.png');
+    expect(ENTITY_TEXTURE_URLS[BUILDING_ELECTRIC_TURRET]).toBe('./assets/buildings/arc_turret/head.png');
+    expect(ENTITY_TEXTURE_URLS[UNIT_DRONE]).toBe('./assets/units/drone/body.png');
+    expect(ENTITY_TEXTURE_URLS[UNIT_BUG]).toBe('./assets/enemies/bug/body.png');
   });
 });
 
 describe('ENTITY_BASE_TEXTURE_URLS', () => {
-  it('cả 2 loại trụ súng đều có ảnh bệ riêng', () => {
-    expect(ENTITY_BASE_TEXTURE_URLS[BUILDING_TURRET]).toBe('./assets/buildings/turret/turret_base.png');
-    expect(ENTITY_BASE_TEXTURE_URLS[BUILDING_ELECTRIC_TURRET]).toBe(
-      './assets/buildings/arc_turret/arc_turret_base.png',
-    );
+  it('tất cả dạng trụ súng dùng chung 1 bệ súng duy nhất', () => {
+    expect(SHARED_TURRET_BASE_URL).toBe('./assets/buildings/turret_base/base.png');
+    expect(ENTITY_BASE_TEXTURE_URLS[BUILDING_TURRET]).toBe(SHARED_TURRET_BASE_URL);
+    expect(ENTITY_BASE_TEXTURE_URLS[BUILDING_ELECTRIC_TURRET]).toBe(SHARED_TURRET_BASE_URL);
     expect(Object.keys(ENTITY_BASE_TEXTURE_URLS)).toHaveLength(2);
   });
 });
@@ -65,13 +68,13 @@ describe('ENV_WALL_TEXTURE_URLS', () => {
     expect(ENV_WALL_TEXTURE_URLS[ENV_WALL_STONE]).toBe('./assets/walls/stone/stone.png');
     expect(ENV_WALL_TEXTURE_URLS[ENV_WALL_GRASS]).toBe('./assets/walls/grass/grass.png');
     expect(ENV_WALL_TEXTURE_URLS[ENV_WALL_BUSH]).toBe('./assets/walls/bush/bush.png');
-    expect(Object.keys(ENV_WALL_TEXTURE_URLS).length).toBe(3);
+    expect(Object.keys(ENV_WALL_TEXTURE_URLS)).toHaveLength(3);
   });
 });
 
 describe('CONVEYOR_MOVE_TEXTURE_URLS', () => {
   it('khung hình 1 của animation băng chuyền', () => {
-    expect(CONVEYOR_MOVE_TEXTURE_URLS[BUILDING_BANNER]).toBe('./assets/buildings/conveyor/conveyor_1.png');
+    expect(CONVEYOR_MOVE_TEXTURE_URLS[BUILDING_BANNER]).toBe('./assets/buildings/conveyor/belt_1.png');
     expect(Object.keys(CONVEYOR_MOVE_TEXTURE_URLS)).toHaveLength(1);
   });
 });

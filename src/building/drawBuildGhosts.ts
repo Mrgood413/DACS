@@ -1,8 +1,22 @@
 import { Graphics } from 'pixi.js';
 import type { Container, Texture } from 'pixi.js';
-import { DEFAULT_MAX_HP, TILE_SIZE, UNBUILDABLE_TILE_ALPHA, UNBUILDABLE_TILE_COLOR } from '../config';
+import {
+  BUILDING_ELECTRIC_TURRET,
+  BUILDING_POWER_NODE,
+  BUILDING_TURRET,
+  BUILDING_WINDMILL,
+  DEFAULT_MAX_HP,
+  POWER_LINE_COLOR_ACTIVE,
+  POWER_NODE_RANGE,
+  TILE_SIZE,
+  TURRET_RANGE,
+  UNBUILDABLE_TILE_ALPHA,
+  UNBUILDABLE_TILE_COLOR,
+} from '../config';
 import { drawEntity } from '../entity/drawEntity';
+import { getEntityCenter } from '../entity/getEntityCenter';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
+import { canPowerConnect } from '../logistics/updatePowerGrid';
 import type { BuildGhost, Entity, EntityType } from '../types';
 
 /**
@@ -14,6 +28,7 @@ import type { BuildGhost, Entity, EntityType } from '../types';
  * @param alpha Độ mờ của bóng (BUILD_PLAN_ALPHA hoặc BUILD_PREVIEW_ALPHA); ô đỏ dùng độ mờ riêng.
  * @param getTexture Tra ảnh chính theo loại thực thể (tuỳ chọn).
  * @param getBaseTexture Tra ảnh bệ theo loại thực thể (tuỳ chọn).
+ * @param showRange Hiện vòng tròn tầm bắn 10 ô cho trụ súng khi xem trước vị trí đặt.
  */
 export function drawBuildGhosts(
   container: Container,
@@ -21,18 +36,101 @@ export function drawBuildGhosts(
   alpha: number,
   getTexture?: (type: EntityType) => Texture | undefined,
   getBaseTexture?: (type: EntityType) => Texture | undefined,
+  showRange = false,
+  powerEntities?: Entity[],
 ): void {
   for (const child of container.removeChildren()) {
     child.destroy({ children: true });
   }
 
+  const rangeRings = showRange ? new Graphics() : null;
+  let hasRangeRing = false;
   const blockedMarks = new Graphics();
+  const actionOverlay = new Graphics();
+  let hasActionOverlay = false;
+
   for (const ghost of ghosts) {
+    if (ghost.action === 'deconstruct' || ghost.action === 'repair') {
+      const { width, height } = getEntityDefinition(ghost.type);
+      const px = ghost.x * TILE_SIZE;
+      const py = ghost.y * TILE_SIZE;
+      const pw = width * TILE_SIZE;
+      const ph = height * TILE_SIZE;
+      const color = ghost.action === 'deconstruct' ? 0xff5b5b : 0x6ee06e;
+
+      if (ghost.valid) {
+        actionOverlay.rect(px, py, pw, ph).fill({ color, alpha: alpha * 0.45 });
+        actionOverlay.rect(px + 1, py + 1, pw - 2, ph - 2).stroke({ width: 2, color, alpha: 0.9 });
+        const pad = Math.max(5, Math.min(pw, ph) * 0.25);
+        if (ghost.action === 'deconstruct') {
+          actionOverlay
+            .moveTo(px + pad, py + pad)
+            .lineTo(px + pw - pad, py + ph - pad)
+            .moveTo(px + pw - pad, py + pad)
+            .lineTo(px + pad, py + ph - pad)
+            .stroke({ width: 2.5, color, alpha: 0.95 });
+        } else {
+          const cx = px + pw / 2;
+          const cy = py + ph / 2;
+          actionOverlay
+            .moveTo(cx, py + pad)
+            .lineTo(cx, py + ph - pad)
+            .moveTo(px + pad, cy)
+            .lineTo(px + pw - pad, cy)
+            .stroke({ width: 2.5, color, alpha: 0.95 });
+        }
+      } else {
+        actionOverlay.rect(px + 1, py + 1, pw - 2, ph - 2).stroke({ width: 1.5, color, alpha: 0.65 });
+      }
+      hasActionOverlay = true;
+      continue;
+    }
+
     const entity = toGhostEntity(ghost);
     const view = drawEntity(entity, getTexture, undefined, getBaseTexture);
     view.position.set(ghost.x * TILE_SIZE, ghost.y * TILE_SIZE);
     view.alpha = alpha;
     container.addChild(view);
+
+    if (rangeRings !== null && (ghost.type === BUILDING_TURRET || ghost.type === BUILDING_ELECTRIC_TURRET)) {
+      const cx = (ghost.x + entity.width / 2) * TILE_SIZE;
+      const cy = (ghost.y + entity.height / 2) * TILE_SIZE;
+      const radius = TURRET_RANGE * TILE_SIZE;
+      const color = ghost.type === BUILDING_ELECTRIC_TURRET ? 0x35d2e0 : 0xffd37f;
+      rangeRings.circle(cx, cy, radius).fill({ color, alpha: 0.06 });
+      rangeRings.circle(cx, cy, radius).stroke({ width: 1.5, color, alpha: 0.55 });
+      hasRangeRing = true;
+    }
+
+    if (rangeRings !== null && ghost.type === BUILDING_POWER_NODE) {
+      const cx = (ghost.x + entity.width / 2) * TILE_SIZE;
+      const cy = (ghost.y + entity.height / 2) * TILE_SIZE;
+      const radius = POWER_NODE_RANGE * TILE_SIZE;
+      rangeRings.circle(cx, cy, radius).fill({ color: POWER_LINE_COLOR_ACTIVE, alpha: 0.05 });
+      rangeRings.circle(cx, cy, radius).stroke({ width: 1.5, color: POWER_LINE_COLOR_ACTIVE, alpha: 0.5 });
+      hasRangeRing = true;
+    }
+
+    if (
+      rangeRings !== null &&
+      ghost.valid &&
+      powerEntities !== undefined &&
+      (ghost.type === BUILDING_POWER_NODE ||
+        ghost.type === BUILDING_WINDMILL ||
+        ghost.type === BUILDING_ELECTRIC_TURRET)
+    ) {
+      const ghostEntity: Entity = { ...entity, id: -1 };
+      const gc = getEntityCenter(ghostEntity);
+      for (const other of powerEntities) {
+        if (canPowerConnect(ghostEntity, other)) {
+          const oc = getEntityCenter(other);
+          rangeRings.moveTo(gc.x, gc.y).lineTo(oc.x, oc.y).stroke({ width: 2, color: POWER_LINE_COLOR_ACTIVE, alpha: 0.75 });
+          rangeRings.circle(oc.x, oc.y, 3).fill({ color: POWER_LINE_COLOR_ACTIVE, alpha: 0.8 });
+          hasRangeRing = true;
+        }
+      }
+    }
+
     // Không đặt được → tô đỏ cả khối (công trình 2×2 đỏ đủ 4 ô), dù chỉ một ô bị chặn.
     if (!ghost.valid) {
       blockedMarks
@@ -41,8 +139,22 @@ export function drawBuildGhosts(
     }
   }
 
+  if (hasActionOverlay) {
+    container.addChild(actionOverlay);
+  } else {
+    actionOverlay.destroy();
+  }
+
+  if (rangeRings !== null) {
+    if (hasRangeRing) {
+      container.addChild(rangeRings);
+    } else {
+      rangeRings.destroy();
+    }
+  }
+
   // Lớp đỏ nằm trên cùng để luôn nhìn thấy. Không có bóng nào không hợp lệ thì không thêm.
-  if (ghosts.some((ghost) => !ghost.valid)) {
+  if (ghosts.some((ghost) => ghost.action !== 'deconstruct' && ghost.action !== 'repair' && !ghost.valid)) {
     container.addChild(blockedMarks);
   } else {
     blockedMarks.destroy();

@@ -1,21 +1,25 @@
-import { HEALTH_BAR_HOVER_RADIUS, TILE_SIZE } from '../config';
+import { HEALTH_BAR_HOVER_RADIUS, TILE_SIZE, UNIT_BUG } from '../config';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
 import type { Entity, Point } from '../types';
 
 /**
- * Cho biết có vẽ thanh máu dưới công trình này không.
- * - Đơn vị (drone, bug): không.
- * - Công trình đang xây: luôn hiện.
- * - Công trình đã xây xong: chỉ hiện khi chuột cách tâm công trình không quá HEALTH_BAR_HOVER_RADIUS ô.
+ * Cho biết có vẽ thanh máu dưới công trình hoặc enemy đang bị thương không.
+ * - Drone hoặc enemy đầy máu: không.
+ * - Enemy (bug) đã mất máu: luôn hiện để người chơi thấy sát thương từ trụ súng.
+ * - Công trình đang xây hoặc mất máu: luôn hiện.
+ * - Công trình đã xây xong và đầy máu: chỉ hiện khi chuột cách tâm công trình không quá HEALTH_BAR_HOVER_RADIUS ô.
  * @param entity Thực thể cần xét.
  * @param mouseWorld Vị trí chuột trong thế giới (pixel), hoặc null khi chuột không ở trên map.
  * @returns true nếu cần vẽ thanh máu.
  */
 export function shouldShowHealthBar(entity: Entity, mouseWorld: Point | null): boolean {
+  if (entity.type === UNIT_BUG && entity.hp < entity.maxHp) {
+    return true;
+  }
   if (getEntityDefinition(entity.type).group === 'Unit') {
     return false;
   }
-  if (entity.constructing) {
+  if (entity.constructing || entity.hp < entity.maxHp) {
     return true;
   }
   if (mouseWorld === null) {

@@ -23,6 +23,7 @@ export function spawnEnemyAtNode(
   const { x, y } = spawnNode.position;
 
   const enemy = createEnemy(entities, x, y, spawnNode.id);
+  enemy.enemySpawnDirection = { ...spawnNode.inwardDirection };
 
   (enemy as Entity & { enemySpawnInfo?: EnemySpawnInfo }).enemySpawnInfo = {
     spawnNodeId: spawnNode.id,

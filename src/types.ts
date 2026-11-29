@@ -125,10 +125,18 @@ export type Entity = {
   maxAmmo?: number;
   /** Thời gian đếm ngược tới lần bắn tiếp theo (giây, chỉ trụ súng). */
   cooldown?: number;
+  /** Góc xoay nòng súng hiện tại (radian, 0 = hướng phải, chỉ trụ súng). */
+  turretAimAngle?: number;
   /** Kho chứa item của router: loại vật phẩm → số lượng. */
   routerInventory?: Map<ItemType, number>;
   /** Hướng (0–3) mà item vừa đến từ đó, dùng để quyết định hướng dump lần sau (giống Mindustry). */
   routerExtra?: number;
+  /** Hàng đợi item riêng cho từng hướng (0–3) đi qua junction, giúp các tuyến giao cắt không bị trộn lẫn. */
+  junctionBuffers?: Map<number, ConveyorItem[]>;
+  /** Điện năng tích luỹ lẻ (0..1) chờ chuyển thành +1 đạn cho trụ súng điện. */
+  powerCharge?: number;
+  /** true nếu công trình điện đang nằm trong lưới có nguồn phát hoạt động. */
+  powered?: boolean;
   /** Trạng thái AI của enemy: 'spawning' (vừa xuất hiện, chưa vào bản đồ) | 'seeking' (tìm đường đến Core) | 'moving' (đang di chuyển theo đường) | 'attacking' (đã đến Core, đang tấn công). */
   enemyState?: EnemyState;
   /** ID của mục tiêu attacker (chỉ enemy: id của Core). */
@@ -143,6 +151,23 @@ export type Entity = {
   enemySpawnNodeId?: number;
   /** Hướng di chuyển từ spawn node vào trong bản đồ (chỉ enemy, trạng thái entering). */
   enemySpawnDirection?: Point;
+  /** Góc hướng mặt của enemy (radian, 0 = phải, PI/2 = xuống). */
+  enemyFacingAngle?: number;
+};
+
+/** Viên đạn đang bay do trụ súng bắn ra (toạ độ thế giới tính bằng pixel). */
+export type Bullet = {
+  id: number;
+  x: number;
+  y: number;
+  prevX: number;
+  prevY: number;
+  vx: number;
+  vy: number;
+  targetId: number;
+  damage: number;
+  remainingDistance: number;
+  color: number;
 };
 
 /**
@@ -168,6 +193,21 @@ export type DrillAccumulators = Map<number, number>;
 
 /** Kho tài nguyên nhà chính: loại vật phẩm → số lượng. */
 export type CoreResources = Map<ItemType, number>;
+
+/** Một đoạn dây nối giữa hai công trình điện trên bản đồ. */
+export type PowerLink = {
+  fromId: number;
+  toId: number;
+  active: boolean;
+};
+
+/** Kết quả tính toán lưới điện trong một khung hình. */
+export type PowerGridState = {
+  links: PowerLink[];
+  poweredEntityIds: Set<number>;
+  totalGenerated: number;
+  totalDemand: number;
+};
 
 
 /** Một điểm. Đơn vị tuỳ ngữ cảnh (ô hoặc pixel) — ghi rõ ở chỗ dùng. */
@@ -213,9 +253,16 @@ export type BuildMenuLayout = {
   slots: Rect[];
 };
 
+/** Chế độ thao tác hiện tại của drone khi đang được chọn. */
+export type DroneToolMode = 'none' | 'build' | 'deconstruct' | 'repair';
+
+/** Hành động của một mục trong hàng chờ drone. Mặc định (undefined) là 'build'. */
+export type BuildPlanAction = 'build' | 'deconstruct' | 'repair';
+
 /**
- * Một công trình trong hàng chờ xây của drone. (x, y) là ô góc trên-trái.
- * entityId = null khi chưa bắt đầu xây (đang là bóng mờ); khi drone bắt đầu xây thì là id của công trình đang xây.
+ * Một công trình trong hàng chờ của drone. (x, y) là ô góc trên-trái.
+ * - Với 'build': entityId = null khi chưa bắt đầu xây; khác null khi đang xây.
+ * - Với 'deconstruct' / 'repair': entityId là id của công trình mục tiêu.
  */
 export type BuildPlan = {
   type: EntityType;
@@ -223,6 +270,7 @@ export type BuildPlan = {
   y: number;
   rotation: number;
   entityId: number | null;
+  action?: BuildPlanAction;
 };
 
 /** Hàng chờ xây của từng drone: id drone → danh sách công trình theo thứ tự sẽ xây. */
@@ -239,6 +287,7 @@ export type BuildGhost = {
   rotation: number;
   valid: boolean;
   blockedTiles: Point[];
+  action?: BuildPlanAction;
 };
 
 /** Kết quả huỷ một công trình trong hàng chờ. removedEntityId: id công trình đang xây dở bị xoá theo (nếu có). */

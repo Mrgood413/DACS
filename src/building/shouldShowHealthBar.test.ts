@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDING_IRON_WALL, UNIT_DRONE } from '../config';
+import { BUILDING_IRON_WALL, UNIT_BUG, UNIT_DRONE } from '../config';
 import { createConstructionSite } from '../entity/createConstructionSite';
 import { createEntity } from '../entity/createEntity';
 import { shouldShowHealthBar } from './shouldShowHealthBar';
@@ -33,5 +33,12 @@ describe('shouldShowHealthBar', () => {
   it('đơn vị (drone) → không bao giờ hiện', () => {
     const drone = createEntity(UNIT_DRONE, 10, 10);
     expect(shouldShowHealthBar(drone, { x: 336, y: 336 })).toBe(false);
+  });
+
+  it('bug đầy máu thì ẩn, bug mất máu thì hiện thanh máu', () => {
+    const bug = createEntity(UNIT_BUG, 10, 10);
+    expect(shouldShowHealthBar(bug, { x: 336, y: 336 })).toBe(false);
+    bug.hp -= 1;
+    expect(shouldShowHealthBar(bug, null)).toBe(true);
   });
 });

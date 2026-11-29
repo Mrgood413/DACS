@@ -18,4 +18,11 @@ describe('getMouseWorldPosition', () => {
     expect(getMouseWorldPosition(400, 300, { x: 400, y: 300 })).toEqual({ x: 0, y: 0 });
     expect(getMouseWorldPosition(0, 0, { x: 3200, y: 3200 })).toEqual({ x: -3200, y: -3200 });
   });
+
+  it('khi world đang zoom 2x → chia offset theo scale', () => {
+    expect(getMouseWorldPosition(600, 400, { x: -200, y: -100, scale: { x: 2, y: 2 } })).toEqual({
+      x: 400,
+      y: 250,
+    });
+  });
 });

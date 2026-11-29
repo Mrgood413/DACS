@@ -20,6 +20,7 @@ export function applyBuildQueues(
   map: EnvironmentMap,
   speed: number,
   deltaSeconds: number,
+  removedIds?: number[],
 ): Entity[] {
   const created: Entity[] = [];
   for (const [droneId, queue] of buildQueues) {
@@ -31,7 +32,7 @@ export function applyBuildQueues(
     if (moveOrders.has(droneId)) {
       continue;
     }
-    const site = applyBuildStep(drone, queue, entities, map, speed, deltaSeconds);
+    const site = applyBuildStep(drone, queue, entities, map, speed, deltaSeconds, removedIds);
     if (site !== null) {
       created.push(site);
     }

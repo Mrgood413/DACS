@@ -1,9 +1,10 @@
 import { Container } from 'pixi.js';
 import type { Texture } from 'pixi.js';
-import { CONSTRUCTION_MIN_ALPHA, TILE_SIZE } from '../config';
-import type { Entity, EntityType } from '../types';
+import { CONSTRUCTION_MIN_ALPHA, TILE_SIZE, UNIT_BUG } from '../config';
+import type { Entity, EntityType, EnvironmentMap } from '../types';
 import { drawEntity, EntityView } from './drawEntity';
 import { getEntityDefinition } from './getEntityDefinition';
+import { isEntityVisibleInMap } from './isEntityVisibleInMap';
 
 /** Hàm tra texture theo loại thực thể; trả về undefined nếu loại đó không có ảnh. */
 type TextureLookup = (type: EntityType) => Texture | undefined;
@@ -16,6 +17,17 @@ export class EntityLayer extends Container {
   private readonly entityViews: EntityView[] = [];
   private readonly viewsById = new Map<number, EntityView>();
   private buildingCount = 0;
+  private mapWidth = 0;
+  private mapHeight = 0;
+
+  /**
+   * Khai báo kích thước bản đồ (tính bằng ô) để ẩn thực thể nằm ngoài ranh giới đen
+   * và làm hiện dần khi chúng bước qua mép border vào trong bản đồ.
+   */
+  setMapBounds(width: number, height: number): void {
+    this.mapWidth = width;
+    this.mapHeight = height;
+  }
 
   /**
    * Vẽ thêm một thực thể và đặt nó đúng toạ độ thế giới (ô × TILE_SIZE).
@@ -32,7 +44,16 @@ export class EntityLayer extends Container {
   ): void {
     const view = drawEntity(entity, getTexture, getAnimationTexture, getBaseTexture);
     view.position.set(entity.x * TILE_SIZE, entity.y * TILE_SIZE);
-    view.alpha = getConstructionAlpha(entity);
+    const bounds = this.mapWidth > 0 && this.mapHeight > 0 ? { width: this.mapWidth, height: this.mapHeight } : undefined;
+    if (bounds !== undefined) {
+      view.visible = isEntityVisibleInMap(entity, bounds);
+      view.alpha = getConstructionAlpha(entity) * getMapOverlapRatio(entity, bounds);
+    } else {
+      view.alpha = getConstructionAlpha(entity);
+      if (entity.type === UNIT_BUG && (entity.x + entity.width <= 0 || entity.y + entity.height <= 0)) {
+        view.visible = false;
+      }
+    }
     if (getEntityDefinition(entity.type).group === 'Unit') {
       this.addChild(view);
     } else {
@@ -61,6 +82,17 @@ export class EntityLayer extends Container {
     view.destroy({ children: true });
   }
 
+  /** Xoá toàn bộ hình thực thể khỏi lớp khi chơi lại từ đầu. */
+  clear(): void {
+    for (const view of this.entityViews) {
+      this.removeChild(view);
+      view.destroy({ children: true });
+    }
+    this.entityViews.length = 0;
+    this.viewsById.clear();
+    this.buildingCount = 0;
+  }
+
   /**
    * Chạy animation của mọi thực thể (hiện chỉ băng chuyền). Gọi mỗi khung hình.
    * @param deltaSeconds Thời gian từ khung hình trước (giây).
@@ -72,19 +104,44 @@ export class EntityLayer extends Container {
   }
 
   /**
-   * Cập nhật hình theo dữ liệu thực thể: vị trí (đơn vị đang di chuyển) và độ mờ (công trình đang xây). Gọi mỗi khung hình.
+   * Cập nhật hình theo dữ liệu thực thể: vị trí (đơn vị đang di chuyển), độ mờ (công trình đang xây),
+   * hướng ngắm/di chuyển và khả năng hiển thị trong ranh giới bản đồ. Gọi mỗi khung hình.
    * Thực thể chưa được vẽ (id không có trong lớp) thì bỏ qua.
    * @param entities Danh sách thực thể mới nhất (toạ độ có thể là số lẻ khi đang di chuyển).
+   * @param map Map môi trường (tuỳ chọn; nếu truyền vào thì ẩn thực thể nằm hoàn toàn ngoài ranh giới).
    */
-  updateViews(entities: Entity[]): void {
+  updateViews(entities: Entity[], map?: Pick<EnvironmentMap, 'width' | 'height'>): void {
+    const bounds = map ?? (this.mapWidth > 0 && this.mapHeight > 0 ? { width: this.mapWidth, height: this.mapHeight } : undefined);
     for (const entity of entities) {
       const view = this.viewsById.get(entity.id);
       if (view !== undefined) {
         view.position.set(entity.x * TILE_SIZE, entity.y * TILE_SIZE);
-        view.alpha = getConstructionAlpha(entity);
+        view.updateTurretAim(entity.turretAimAngle);
+        view.updateEnemyFacing(entity.enemyFacingAngle);
+        view.setWindmillActive(!entity.constructing);
+        if (bounds !== undefined) {
+          view.visible = isEntityVisibleInMap(entity, bounds);
+          view.alpha = getConstructionAlpha(entity) * getMapOverlapRatio(entity, bounds);
+        } else {
+          view.alpha = getConstructionAlpha(entity);
+        }
       }
     }
   }
+}
+
+/** Tỉ lệ diện tích thực thể nằm trong ranh giới bản đồ [0, width) × [0, height) (trong [0, 1]). */
+function getMapOverlapRatio(
+  entity: Pick<Entity, 'x' | 'y' | 'width' | 'height'>,
+  map: Pick<EnvironmentMap, 'width' | 'height'>,
+): number {
+  const overlapX = Math.max(0, Math.min(entity.x + entity.width, map.width) - Math.max(entity.x, 0));
+  const overlapY = Math.max(0, Math.min(entity.y + entity.height, map.height) - Math.max(entity.y, 0));
+  const area = entity.width * entity.height;
+  if (area <= 0) {
+    return 1;
+  }
+  return Math.max(0, Math.min(1, (overlapX * overlapY) / area));
 }
 
 /**

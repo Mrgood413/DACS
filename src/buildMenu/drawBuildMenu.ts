@@ -40,8 +40,8 @@ export function drawBuildMenu(
   const { panel } = layout;
   background
     .rect(panel.x, panel.y, panel.width, panel.height)
-    .fill({ color: BUILD_MENU_BACKGROUND_COLOR, alpha: BUILD_MENU_BACKGROUND_ALPHA })
-    .stroke({ width: 1, color: BUILD_MENU_SLOT_COLOR });
+    .fill({ color: 0x1b1c21, alpha: 0.94 })
+    .stroke({ width: 2, color: 0x3c404d });
   container.addChild(background);
 
   for (let i = 0; i < types.length; i++) {
@@ -51,7 +51,7 @@ export function drawBuildMenu(
       continue;
     }
 
-    background.rect(slot.x, slot.y, slot.width, slot.height).fill(BUILD_MENU_SLOT_COLOR);
+    background.rect(slot.x, slot.y, slot.width, slot.height).fill(0x262932).stroke({ width: 1, color: 0x3c404d });
     if (type === selectedType) {
       background.rect(slot.x, slot.y, slot.width, slot.height).stroke({ width: 2, color: BUILD_MENU_SELECTED_COLOR });
     }

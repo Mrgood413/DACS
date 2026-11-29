@@ -57,25 +57,19 @@ function drawWall(graphics: Graphics, px: number, py: number, shape: 'stone' | '
   const centerY = py + size / 2;
 
   if (shape === 'stone') {
-    // Rock Wall: hòn đá tròn tối với phần sáng phía trên-trái và bóng phía dưới-phải.
-    graphics.circle(centerX, centerY, 11).fill(color);
-    graphics.circle(centerX - 3, centerY - 4, 6).fill(0x565d69);
-    graphics.circle(centerX + 4, centerY + 5, 4).fill(0x2e343c);
+    // Tường đá vuông phẳng #9198A2 có viền tách ô #464A50.
+    graphics.rect(px, py, size, size).fill(color);
+    graphics.rect(px + 0.5, py + 0.5, size - 1, size - 1).stroke({ width: 1, color: 0x464a50 });
     return;
   }
 
   if (shape === 'grass') {
-    // Overgrown Wall: khối vuông phủ rêu, có các mảng rêu sáng/tối.
-    graphics.rect(px + 4, py + 4, size - 8, size - 8).fill(color);
-    graphics.rect(px + 7, py + 7, 8, 6).fill(0x5d8a3a);
-    graphics.rect(px + 18, py + 17, 7, 8).fill(0x3f662a);
-    graphics.rect(px + 17, py + 6, 6, 5).fill(0x5d8a3a);
+    // Cụm cỏ phẳng viền #4F4B42.
+    graphics.circle(centerX, centerY, 10).fill(color).stroke({ width: 1.5, color: 0x4f4b42 });
     return;
   }
 
-  // Dusty Bush: cụm lá tròn với chồi sáng ở giữa.
-  graphics.circle(centerX - 5, centerY + 4, 6).fill(color);
-  graphics.circle(centerX + 5, centerY + 3, 6).fill(color);
-  graphics.circle(centerX, centerY - 5, 6).fill(color);
-  graphics.circle(centerX + 1, centerY - 7, 2).fill(0x77b35c);
+  // Tán cây cân đối 2 lớp màu.
+  graphics.circle(centerX, centerY, 12).fill(color).stroke({ width: 2, color: 0x4f4b42 });
+  graphics.circle(centerX, centerY, 7).fill(0x63a83b);
 }

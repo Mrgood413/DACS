@@ -1,11 +1,37 @@
 import { Container, Graphics, Sprite, Texture, TilingSprite } from 'pixi.js';
-import { BUILDING_BANNER, BUILDING_CORE, BUILDING_COPPER_WALL, BUILDING_DRILL, BUILDING_ELECTRIC_TURRET, BUILDING_IRON_WALL, BUILDING_ROUTER, BUILDING_TURRET, CONVEYOR_FRAME_SECONDS, SOURCE_PIXELS_PER_TILE, TILE_SIZE, UNIT_BUG, UNIT_DRONE } from '../config';
+import {
+  BUILDING_BANNER,
+  BUILDING_CORE,
+  BUILDING_COPPER_WALL,
+  BUILDING_DRILL,
+  BUILDING_ELECTRIC_TURRET,
+  BUILDING_IRON_WALL,
+  BUILDING_JUNCTION,
+  BUILDING_POWER_NODE,
+  BUILDING_ROUTER,
+  BUILDING_TURRET,
+  BUILDING_WINDMILL,
+  CONVEYOR_FRAME_SECONDS,
+  SOURCE_PIXELS_PER_TILE,
+  TILE_SIZE,
+  UNIT_BUG,
+  UNIT_DRONE,
+  WINDMILL_BLADE_SPEED,
+} from '../config';
 import type { Entity, EntityType } from '../types';
 
 export class EntityView extends Container {
   private conveyorSprite: Sprite | TilingSprite | undefined;
   private conveyorBaseTexture: Texture | undefined;
   private conveyorMoveTexture: Texture | undefined;
+  private turretHead: Sprite | undefined;
+  private turretWidth = 0;
+  private turretHeight = 0;
+  private enemyVisual: Sprite | Graphics | undefined;
+  private enemyWidth = 0;
+  private enemyHeight = 0;
+  private windmillRotor: Graphics | undefined;
+  private windmillActive = true;
   private animationTime = 0;
 
   setConveyorSprite(sprite: Sprite | TilingSprite, moveTexture?: Texture): void {
@@ -14,7 +40,56 @@ export class EntityView extends Container {
     this.conveyorMoveTexture = moveTexture;
   }
 
+  setTurretHead(head: Sprite, width: number, height: number): void {
+    this.turretHead = head;
+    this.turretWidth = width;
+    this.turretHeight = height;
+  }
+
+  setEnemyVisual(enemyVisual: Sprite | Graphics, width: number, height: number): void {
+    this.enemyVisual = enemyVisual;
+    this.enemyWidth = width;
+    this.enemyHeight = height;
+  }
+
+  updateTurretAim(angle: number | undefined): void {
+    if (this.turretHead === undefined || angle === undefined) {
+      return;
+    }
+    this.turretHead.pivot.set(this.turretHead.texture.width / 2, this.turretHead.texture.height / 2);
+    this.turretHead.position.set(this.turretWidth / 2, this.turretHeight / 2);
+    // Ảnh gốc nòng súng hướng lên (-PI/2), nên xoay thêm PI/2 để khớp atan2(dy, dx).
+    this.turretHead.rotation = angle + Math.PI / 2;
+  }
+
+  updateEnemyFacing(angle: number | undefined): void {
+    if (this.enemyVisual === undefined || angle === undefined) {
+      return;
+    }
+    if (this.enemyVisual instanceof Sprite) {
+      this.enemyVisual.pivot.set(this.enemyVisual.texture.width / 2, this.enemyVisual.texture.height / 2);
+    } else {
+      this.enemyVisual.pivot.set(this.enemyWidth / 2, this.enemyHeight / 2);
+    }
+    this.enemyVisual.position.set(this.enemyWidth / 2, this.enemyHeight / 2);
+    // Ảnh gốc và hình vẽ bug hướng lên (-PI/2), nên xoay thêm PI/2 để hướng đúng chiều di chuyển.
+    this.enemyVisual.rotation = angle + Math.PI / 2;
+  }
+
+  setWindmillRotor(rotor: Graphics, active: boolean): void {
+    this.windmillRotor = rotor;
+    this.windmillActive = active;
+  }
+
+  setWindmillActive(active: boolean): void {
+    this.windmillActive = active;
+  }
+
   updateAnimation(deltaSeconds: number): void {
+    if (this.windmillRotor !== undefined && this.windmillActive) {
+      this.windmillRotor.rotation = (this.windmillRotor.rotation + deltaSeconds * WINDMILL_BLADE_SPEED) % (Math.PI * 2);
+    }
+
     if (this.conveyorSprite === undefined || this.conveyorBaseTexture === undefined) {
       return;
     }
@@ -66,6 +141,8 @@ export function drawEntity(
     head.height = texture.height * scale;
     head.position.set((width - head.width) / 2, (height - head.height) / 2);
     visual.addChild(head);
+    container.setTurretHead(head, width, height);
+    container.updateTurretAim(entity.turretAimAngle);
   } else if (texture !== undefined) {
     const animationTexture =
       entity.type === BUILDING_BANNER ? getAnimationTexture?.(entity.type) : undefined;
@@ -82,9 +159,22 @@ export function drawEntity(
         container.setConveyorSprite(sprite, animationTexture);
       }
       visual.addChild(sprite);
+      if (entity.type === UNIT_BUG) {
+        container.setEnemyVisual(sprite, width, height);
+        container.updateEnemyFacing(entity.enemyFacingAngle);
+      }
     }
   } else {
-    visual.addChild(drawEntityGraphics(entity, width, height));
+    const graphics = drawEntityGraphics(entity, width, height);
+    visual.addChild(graphics);
+    if (entity.type === BUILDING_WINDMILL) {
+      const rotor = drawWindmillRotor(width, height);
+      visual.addChild(rotor);
+      container.setWindmillRotor(rotor, !entity.constructing);
+    } else if (entity.type === UNIT_BUG) {
+      container.setEnemyVisual(graphics, width, height);
+      container.updateEnemyFacing(entity.enemyFacingAngle);
+    }
   }
 
   // Băng chuyền và router xoay quanh tâm ô theo rotation (mỗi bước 90°).
@@ -242,6 +332,61 @@ function drawEntityGraphics(entity: Entity, width: number, height: number): Grap
       break;
     }
 
+    case BUILDING_JUNCTION: {
+      // Junction: khối thép với 2 rãnh băng chuyền giao nhau theo chữ thập và cầu nối trung tâm.
+      const cx = width / 2;
+      const cy = height / 2;
+      graphics.rect(1, 1, width - 2, height - 2).fill(0x5f6570);
+      graphics.rect(1, 1, width - 2, height - 2).stroke({ width: 2, color: 0x3a3f47 });
+      // Hai rãnh băng chuyền cắt ngang và dọc.
+      graphics.rect(2, cy - 6, width - 4, 12).fill(0x2e3138);
+      graphics.rect(cx - 6, 2, 12, height - 4).fill(0x2e3138);
+      // Vạch dẫn hướng ở 4 cửa vào/ra.
+      graphics.rect(4, cy - 1.5, width - 8, 3).fill(0x9aa2ad);
+      graphics.rect(cx - 1.5, 4, 3, height - 8).fill(0x9aa2ad);
+      // Tấm cầu kim loại ở tâm che phần giao cắt.
+      graphics.rect(cx - 7, cy - 7, 14, 14).fill(0x737986);
+      graphics.rect(cx - 7, cy - 7, 14, 14).stroke({ width: 1.5, color: 0xb9bec5 });
+      graphics.rect(cx - 2, cy - 2, 4, 4).fill(0xffd37f);
+      break;
+    }
+
+    case BUILDING_WINDMILL: {
+      // Cối xay gió (2×2): bệ tua-bin thép tối, cuộn đồng phát điện và vòng phát sáng vàng cam.
+      const cx = width / 2;
+      const cy = height / 2;
+      graphics.rect(2, 2, width - 4, height - 4).fill(0x3a3f47);
+      graphics.rect(2, 2, width - 4, height - 4).stroke({ width: 2, color: 0x262a30 });
+      graphics.rect(7, 7, width - 14, height - 14).fill(0x525866);
+      // 4 chân đế góc.
+      graphics.rect(5, 5, 8, 8).fill(0x737986);
+      graphics.rect(width - 13, 5, 8, 8).fill(0x737986);
+      graphics.rect(5, height - 13, 8, 8).fill(0x737986);
+      graphics.rect(width - 13, height - 13, 8, 8).fill(0x737986);
+      // Stator vòng đồng & lõi tụ điện.
+      graphics.circle(cx, cy, 16).fill(0x2e3138);
+      graphics.circle(cx, cy, 16).stroke({ width: 3, color: 0xc9722e });
+      graphics.circle(cx, cy, 9).fill(0x5f6570);
+      break;
+    }
+
+    case BUILDING_POWER_NODE: {
+      // Trụ cột nối điện (1×1): đế thép vuông có kẹp góc, vòng cách điện đồng và lõi tụ sáng vàng.
+      const cx = width / 2;
+      const cy = height / 2;
+      graphics.rect(4, 4, width - 8, height - 8).fill(0x3a3f47);
+      graphics.rect(4, 4, width - 8, height - 8).stroke({ width: 1.5, color: 0x262a30 });
+      graphics.rect(2, 2, 6, 6).fill(0x737986);
+      graphics.rect(width - 8, 2, 6, 6).fill(0x737986);
+      graphics.rect(2, height - 8, 6, 6).fill(0x737986);
+      graphics.rect(width - 8, height - 8, 6, 6).fill(0x737986);
+      graphics.circle(cx, cy, 8).fill(0xc9722e);
+      graphics.circle(cx, cy, 8).stroke({ width: 1.5, color: 0x9aa2ad });
+      graphics.circle(cx, cy, 4.5).fill(0xffd37f);
+      graphics.circle(cx, cy, 2).fill(0xfff5d6);
+      break;
+    }
+
     case UNIT_DRONE: {
       // Player Drone: phi thuyền xám hình mũi nhọn hướng lên với đèn cyan.
       const centerX = width / 2;
@@ -284,4 +429,28 @@ function drawEntityGraphics(entity: Entity, width: number, height: number): Grap
 function drawTurretBase(graphics: Graphics, width: number, height: number): void {
   graphics.rect(0, 0, width, height).fill(0x5f6570);
   graphics.rect(2, 2, width - 4, height - 4).fill(0x737986);
+}
+
+/** Vẽ bộ 4 cánh quạt của cối xay gió, neo tại tâm để xoay quanh trục. */
+function drawWindmillRotor(width: number, height: number): Graphics {
+  const rotor = new Graphics();
+  const radius = Math.min(width, height) * 0.41;
+  for (let i = 0; i < 4; i++) {
+    const angle = (i * Math.PI) / 2;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const px = -sin;
+    const py = cos;
+    // Cánh quạt vát thuôn từ trục ra đầu cánh.
+    rotor
+      .moveTo(px * 2.5, py * 2.5)
+      .lineTo(cos * radius + px * 4.5, sin * radius + py * 4.5)
+      .lineTo(cos * (radius + 2) - px * 1.5, sin * (radius + 2) - py * 1.5)
+      .lineTo(-px * 2, -py * 2)
+      .fill(0xe2e8f0)
+      .stroke({ width: 1, color: 0x94a3b8 });
+  }
+  rotor.circle(0, 0, 5.5).fill(0xffd37f).stroke({ width: 1.5, color: 0xc9722e });
+  rotor.position.set(width / 2, height / 2);
+  return rotor;
 }

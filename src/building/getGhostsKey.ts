@@ -10,7 +10,8 @@ export function getGhostsKey(ghosts: BuildGhost[]): string {
   return ghosts
     .map((ghost) => {
       const blocked = ghost.blockedTiles.map((tile) => `${tile.x}:${tile.y}`).join('/');
-      return `${ghost.type},${ghost.x},${ghost.y},${ghost.rotation},${blocked}`;
+      const action = ghost.action ? `,${ghost.action}` : '';
+      return `${ghost.type},${ghost.x},${ghost.y},${ghost.rotation},${blocked}${action}`;
     })
     .join(';');
 }

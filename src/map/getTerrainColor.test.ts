@@ -10,24 +10,24 @@ import {
 import { getTerrainColor } from './getTerrainColor';
 
 describe('getTerrainColor', () => {
-  it('cỏ → màu xanh lá trung bình (artstyle)', () => {
-    expect(getTerrainColor(TERRAIN_GRASS)).toBe(0x55a639);
+  it('cỏ → #76B947', () => {
+    expect(getTerrainColor(TERRAIN_GRASS)).toBe(0x76b947);
   });
 
-  it('quặng sắt → nền đá xám xanh đậm (artstyle)', () => {
-    expect(getTerrainColor(TERRAIN_IRON_ORE)).toBe(0x454e5c);
+  it('quặng sắt → #748EA4', () => {
+    expect(getTerrainColor(TERRAIN_IRON_ORE)).toBe(0x748ea4);
   });
 
-  it('quặng đồng → nền đất nâu (artstyle)', () => {
-    expect(getTerrainColor(TERRAIN_COPPER_ORE)).toBe(0x6e4a33);
+  it('quặng đồng → #D97A38', () => {
+    expect(getTerrainColor(TERRAIN_COPPER_ORE)).toBe(0xd97a38);
   });
 
-  it('cát → kem nhạt (artstyle)', () => {
-    expect(getTerrainColor(TERRAIN_SAND)).toBe(0xf2e3b3);
+  it('cát → #E3CF8E', () => {
+    expect(getTerrainColor(TERRAIN_SAND)).toBe(0xe3cf8e);
   });
 
-  it('nước → xanh ngọc teal (artstyle)', () => {
-    expect(getTerrainColor(TERRAIN_WATER)).toBe(0x1f8fa0);
+  it('nước → #4E9ED6', () => {
+    expect(getTerrainColor(TERRAIN_WATER)).toBe(0x4e9ed6);
   });
 
   it('mỗi loại địa hình có màu riêng', () => {

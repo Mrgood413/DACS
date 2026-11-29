@@ -1,8 +1,7 @@
-import { BUILDING_ROUTER, ROUTER_CAPACITY } from '../config';
-import type { ConveyorItems, Entity } from '../types';
-import { findConveyorAt } from './findConveyorAt';
-import { getConveyorDirection } from './getConveyorDirection';
-import { tryAcceptOnConveyor } from './tryAcceptOnConveyor';
+import { BUILDING_ROUTER } from '../config';
+import type { ConveyorItems, CoreResources, Entity, ItemType } from '../types';
+import { getConveyorTarget } from './getConveyorTarget';
+import { tryDeliverItem } from './tryDeliverItem';
 
 /** Xác suất dump ngẫu nhiên theo hướng rotation hiện tại (giống Mindustry 0.35). */
 const ROUTER_RANDOM_DUMP_CHANCE = 0.35;
@@ -12,18 +11,21 @@ const ROUTER_RANDOM_DUMP_CHANCE = 0.35;
  * - Router chứa item trong kho (tối đa ROUTER_CAPACITY). Item trong kho KHÔNG có sprite hiển thị.
  * - Mỗi khung hình, nếu có item trong kho:
  *   + Nếu hướng item vừa đến (routerExtra) khác rotation, hoặc ngẫu nhiên 35% → dump theo hướng rotation.
+ *   + Đích dump có thể là băng chuyền, trụ súng (nạp đạn đồng), router khác hoặc nhà chính.
  *   + Sau đó LUÔN xoay rotation sang hướng kế tiếp (0→1→2→3→0), dù dump có thành công hay không.
- * - Như vậy item được chia đều tuần tự tới các conveyor ở 4 phía (round-robin).
+ * - Như vậy item được chia đều tuần tự tới các công trình ở 4 phía (round-robin).
  * - routerExtra (hướng item đến) chỉ được SET khi item mới đến router (trong tryDeliverItem),
  *   KHÔNG bao giờ thay đổi khi dump (giống Router.java handleItem).
  * @param entities Danh sách thực thể.
  * @param conveyorItems Vật phẩm trên băng chuyền (sửa tại chỗ).
  * @param deltaSeconds Thời gian khung hình (giây).
+ * @param coreResources Kho nhà chính (sửa tại chỗ khi dump vào nhà chính).
  */
 export function updateRouters(
   entities: Entity[],
   conveyorItems: ConveyorItems,
   deltaSeconds: number,
+  coreResources: CoreResources = new Map(),
 ): void {
   const random = Math.random;
 
@@ -36,7 +38,8 @@ export function updateRouters(
       continue;
     }
 
-    let rotation = ((Math.round(router.rotation) % 4) + 4) % 4;
+    const rotation = ((Math.round(router.rotation) % 4) + 4) % 4;
+    router.rotation = rotation;
 
     // Quyết định có dump theo hướng rotation hay không (giống Mindustry Router.java):
     // dump nếu hướng item đến (extra) khác rotation, hoặc ngẫu nhiên 35%.
@@ -44,26 +47,23 @@ export function updateRouters(
     const shouldDump = routerExtra !== rotation || random() < ROUTER_RANDOM_DUMP_CHANCE;
 
     if (shouldDump) {
-      const dir = getConveyorDirection(rotation);
-      const target = findConveyorAt(entities, router.x + dir.x, router.y + dir.y);
-      if (target !== undefined) {
-        // Lấy loại vật phẩm đầu tiên trong kho.
-        let firstType: number | undefined;
-        for (const [type, count] of inventory) {
-          if (count > 0) {
-            firstType = type;
+      const target = getConveyorTarget(router, entities);
+      if (target.kind !== 'none') {
+        for (const [itemType, count] of inventory) {
+          if (count <= 0) {
+            continue;
+          }
+          if (tryDeliverItem(target, itemType as ItemType, router, conveyorItems, coreResources)) {
+            const remaining = count - 1;
+            if (remaining <= 0) {
+              inventory.delete(itemType);
+            } else {
+              inventory.set(itemType, remaining);
+            }
+            // KHÔNG set routerExtra = rotation ở đây. Trong Router.java, extra chỉ set trong handleItem
+            // khi item mới đến, không bao giờ thay đổi khi dump.
             break;
           }
-        }
-        if (firstType !== undefined && tryAcceptOnConveyor(target, firstType, router, conveyorItems)) {
-          const remaining = inventory.get(firstType)! - 1;
-          if (remaining <= 0) {
-            inventory.delete(firstType);
-          } else {
-            inventory.set(firstType, remaining);
-          }
-          // KHÔNG set routerExtra = rotation ở đây. Trong Router.java, extra chỉ set trong handleItem
-          // khi item mới đến, không bao giờ thay đổi khi dump.
         }
       }
     }

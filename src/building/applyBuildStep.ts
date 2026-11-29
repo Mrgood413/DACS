@@ -1,4 +1,4 @@
-import { BUILD_RANGE, BUILD_TIME_SECONDS, TILE_SIZE } from '../config';
+import { BUILD_RANGE, BUILD_TIME_SECONDS, BUILDING_CORE, TILE_SIZE } from '../config';
 import { createConstructionSite } from '../entity/createConstructionSite';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
 import { getNextEntityId } from '../entity/getNextEntityId';
@@ -8,18 +8,12 @@ import { getMoveTarget } from '../unit/getMoveTarget';
 import { canPlaceBuilding } from './canPlaceBuilding';
 
 /**
- * Cho một drone làm tiếp công trình đầu hàng chờ, trong một khung hình. Sửa tại chỗ drone, queue, entities.
- * 1. Ngoài tầm xây BUILD_RANGE ô (tâm drone → tâm công trình): bay thẳng về phía công trình, chưa xây.
- * 2. Trong tầm mà chưa bắt đầu: kiểm tra lại chỗ trống, tạo công trình 0 máu, thêm vào entities.
- *    Chỗ đã bị chiếm thì bỏ công trình này khỏi hàng chờ.
- * 3. Đang xây: máu tăng maxHp / BUILD_TIME_SECONDS mỗi giây. Đầy máu thì xây xong, bỏ khỏi hàng chờ.
- * @param drone Drone làm việc (bị sửa toạ độ khi bay).
- * @param queue Hàng chờ xây của drone này.
- * @param entities Danh sách thực thể (bị thêm công trình mới, công trình đang xây bị tăng máu).
- * @param map Map môi trường.
- * @param speed Tốc độ bay của drone (ô mỗi giây).
- * @param deltaSeconds Thời gian từ khung hình trước (giây).
- * @returns Công trình vừa được tạo trong khung hình này (để vẽ thêm), hoặc null.
+ * Cho một drone làm tiếp mục đầu hàng chờ (xây mới, xóa hoặc sửa chữa) trong một khung hình.
+ * Sửa tại chỗ drone, queue, entities.
+ * - 'build' (mặc định): ngoài tầm thì bay lại; trong tầm thì đặt công trình 0 máu rồi hồi dần tới maxHp.
+ * - 'deconstruct': ngoài tầm thì bay lại; trong tầm thì rút máu công trình xuống theo tốc độ maxHp / BUILD_TIME_SECONDS,
+ *   khi hp <= 0 thì xoá công trình khỏi entities và ghi id vào removedIds.
+ * - 'repair': ngoài tầm thì bay lại; trong tầm thì hồi máu công trình lên tới maxHp.
  */
 export function applyBuildStep(
   drone: Entity,
@@ -28,9 +22,61 @@ export function applyBuildStep(
   map: EnvironmentMap,
   speed: number,
   deltaSeconds: number,
+  removedIds?: number[],
 ): Entity | null {
   const plan = queue[0];
   if (plan === undefined) {
+    return null;
+  }
+
+  const action = plan.action ?? 'build';
+
+  if (action === 'deconstruct') {
+    const site = plan.entityId !== null ? entities.find((entity) => entity.id === plan.entityId) : undefined;
+    if (site === undefined || site.type === BUILDING_CORE || site.hp <= 0) {
+      queue.shift();
+      return null;
+    }
+    const centerX = site.x + site.width / 2;
+    const centerY = site.y + site.height / 2;
+    const distance = Math.hypot(drone.x + drone.width / 2 - centerX, drone.y + drone.height / 2 - centerY);
+    if (distance > BUILD_RANGE) {
+      const target = getMoveTarget(centerX * TILE_SIZE, centerY * TILE_SIZE, drone, map);
+      applyUnitMovement(drone, target, speed, deltaSeconds);
+      return null;
+    }
+
+    site.hp = Math.max(0, site.hp - (site.maxHp / BUILD_TIME_SECONDS) * deltaSeconds);
+    if (site.hp <= 0) {
+      const idx = entities.indexOf(site);
+      if (idx !== -1) {
+        entities.splice(idx, 1);
+      }
+      removedIds?.push(site.id);
+      queue.shift();
+    }
+    return null;
+  }
+
+  if (action === 'repair') {
+    const site = plan.entityId !== null ? entities.find((entity) => entity.id === plan.entityId) : undefined;
+    if (site === undefined || site.hp <= 0 || site.hp >= site.maxHp || site.constructing) {
+      queue.shift();
+      return null;
+    }
+    const centerX = site.x + site.width / 2;
+    const centerY = site.y + site.height / 2;
+    const distance = Math.hypot(drone.x + drone.width / 2 - centerX, drone.y + drone.height / 2 - centerY);
+    if (distance > BUILD_RANGE) {
+      const target = getMoveTarget(centerX * TILE_SIZE, centerY * TILE_SIZE, drone, map);
+      applyUnitMovement(drone, target, speed, deltaSeconds);
+      return null;
+    }
+
+    site.hp = Math.min(site.maxHp, site.hp + (site.maxHp / BUILD_TIME_SECONDS) * deltaSeconds);
+    if (site.hp >= site.maxHp) {
+      queue.shift();
+    }
     return null;
   }
 

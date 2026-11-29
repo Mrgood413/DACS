@@ -29,13 +29,13 @@ export const DRONE_GAP_ABOVE_CORE = 2;
 export const TILE_GRASS = 1;
 /** Màu của từng loại ô. */
 export const TILE_COLORS: Record<number, number> = {
-  [TILE_GRASS]: 0x5a9e3f,
+  [TILE_GRASS]: 0x76b947,
 };
 /** Màu dùng cho loại ô không có trong TILE_COLORS (hồng tím để dễ nhận ra lỗi). */
 export const UNKNOWN_TILE_COLOR = 0xff00ff;
 
 /** Màu và độ dày đường lưới giữa các ô. */
-export const GRID_LINE_COLOR = 0x4a8534;
+export const GRID_LINE_COLOR = 0x62a03a;
 export const GRID_LINE_WIDTH = 1;
 
 /** Màu và độ dày đường viền quanh mép map. */
@@ -47,6 +47,11 @@ export const BACKGROUND_COLOR = 0x161616;
 
 /** Tốc độ camera, tính bằng pixel mỗi giây. */
 export const CAMERA_SPEED = 600;
+/** Mức thu phóng camera mặc định, nhỏ nhất (zoom out), lớn nhất (zoom in) và hệ số mỗi nấc lăn chuột. */
+export const CAMERA_ZOOM_DEFAULT = 1;
+export const CAMERA_ZOOM_MIN = 0.4;
+export const CAMERA_ZOOM_MAX = 2.5;
+export const CAMERA_ZOOM_STEP = 1.15;
 
 /** Khoảng cách (pixel) tính từ mép màn hình: chuột vào vùng này thì camera chạy về hướng mép đó. */
 export const EDGE_SCROLL_MARGIN = 24;
@@ -134,11 +139,22 @@ export const ITEM_SIZE = 10;
 export const TURRET_MAX_AMMO = 10;
 /** Tầm bắn của trụ súng (số ô, từ tâm trụ). */
 export const TURRET_RANGE = 10;
+/** Sát thương mỗi phát bắn của trụ súng đạn (HP). */
+export const TURRET_DAMAGE = 1;
 /** Thời gian giữa hai phát bắn (giây). */
 export const TURRET_FIRE_INTERVAL = 4;
+/** Tốc độ đạn bay của trụ súng (ô mỗi giây). */
+export const TURRET_BULLET_SPEED = 18;
+/** Bán kính va chạm của viên đạn (ô). */
+export const TURRET_BULLET_HIT_RADIUS = 0.55;
+/** Màu viên đạn và vệt đạn của trụ súng đạn. */
+export const TURRET_BULLET_COLOR = 0xffd37f;
+export const TURRET_BULLET_TRAIL_COLOR = 0xd9772b;
 /** Màu thanh đạn: nền đen, phần đạn vàng. */
 export const AMMO_BAR_BACKGROUND_COLOR = 0x111111;
 export const AMMO_BAR_COLOR = 0xd4a017;
+/** Màu thanh máu của kẻ địch khi bị thương. */
+export const ENEMY_HEALTH_BAR_COLOR = 0xe5484d;
 
 /** ==================== ENEMY (BUG) ==================== */
 
@@ -146,12 +162,12 @@ export const AMMO_BAR_COLOR = 0xd4a017;
 export const ENEMY_SPEED = 2;
 /** Máu tối đa của enemy. */
 export const ENEMY_MAX_HP = 30;
-/** Tầm tấn công của enemy (số ô, từ tâm enemy đến tâm mục tiêu). */
-export const ENEMY_ATTACK_RANGE = 1;
+/** Tầm tấn công của enemy (số ô, tính từ tâm enemy tới cạnh công trình mục tiêu). */
+export const ENEMY_ATTACK_RANGE = 0.5;
 /** Đamage enemy gây ra cho mục tiêu mỗi lần tấn công. */
-export const ENEMY_DAMAGE = 10;
+export const ENEMY_DAMAGE = 1;
 /** Thời gian giữa hai lần tấn công (giây). */
-export const ENEMY_ATTACK_INTERVAL = 1.5;
+export const ENEMY_ATTACK_INTERVAL = 1;
 /** Khoảng thời gian giữa hai lần spawn enemy (giây). */
 export const ENEMY_SPAWN_INTERVAL = 5;
 /** Số enemy tối đa cùng lúc trên map. */
@@ -231,10 +247,31 @@ export const BUILDING_BANNER = 7;
 export const UNIT_DRONE = 8;
 /** Mã thực thể: bọ kẻ địch. */
 export const UNIT_BUG = 9;
-/** Mã thực thể: bộ phân phối item theo 4 hướng (giống Router trong Mindustry). */
+/** Bộ phân phối item theo 4 hướng (giống Router trong Mindustry). */
 export const BUILDING_ROUTER = 10;
 /** Sức chứa item tối đa của router. */
 export const ROUTER_CAPACITY = 20;
+/** Mã thực thể: khối giao nhau cho phép 2 băng chuyền cắt nhau không trộn hàng (giống Junction trong Mindustry). */
+export const BUILDING_JUNCTION = 11;
+/** Sức chứa item tối đa cho mỗi hướng đi qua junction. */
+export const JUNCTION_CAPACITY = 6;
+/** Mã thực thể: cối xay gió phát điện (2×2). */
+export const BUILDING_WINDMILL = 12;
+/** Mã thực thể: trụ cột nối điện (1×1). */
+export const BUILDING_POWER_NODE = 13;
+/** Công suất phát điện của một cối xay gió (đơn vị/giây). */
+export const WINDMILL_POWER_OUTPUT = 10;
+/** Tốc độ quay cánh quạt cối xay gió (radian/giây). */
+export const WINDMILL_BLADE_SPEED = 3.2;
+/** Bán kính nối dây điện của trụ cột nối điện (số ô, tính từ tâm tới tâm). */
+export const POWER_NODE_RANGE = 6;
+/** Công suất tiêu thụ của một trụ súng điện. */
+export const ELECTRIC_TURRET_POWER_DEMAND = 4;
+/** Tốc độ nạp điện thành đạn cho trụ súng điện ở mức 100% điện áp (phát bắn/giây). */
+export const ELECTRIC_TURRET_CHARGE_RATE = 0.5;
+/** Màu dây điện khi mạng đang có điện và khi mạng chưa có nguồn phát. */
+export const POWER_LINE_COLOR_ACTIVE = 0xffd37f;
+export const POWER_LINE_COLOR_IDLE = 0x7b8394;
 
 /** ==================== WAVE / SPAWN SYSTEM ==================== */
 

@@ -6,7 +6,10 @@ import {
   BUILDING_DRILL,
   BUILDING_ELECTRIC_TURRET,
   BUILDING_IRON_WALL,
+  BUILDING_JUNCTION,
+  BUILDING_POWER_NODE,
   BUILDING_TURRET,
+  BUILDING_WINDMILL,
   UNIT_BUG,
   UNIT_DRONE,
 } from '../config';
@@ -39,6 +42,18 @@ describe('getEntityDefinition', () => {
 
   it('băng rôn: 1×1, Architecture, xoay được 4 hướng', () => {
     expect(getEntityDefinition(BUILDING_BANNER)).toEqual({ type: BUILDING_BANNER, width: 1, height: 1, group: 'Architecture', rotatable: true });
+  });
+
+  it('junction: 1×1, Architecture, không xoay được', () => {
+    expect(getEntityDefinition(BUILDING_JUNCTION)).toEqual({ type: BUILDING_JUNCTION, width: 1, height: 1, group: 'Architecture', rotatable: false });
+  });
+
+  it('cối xay gió: 2×2, Architecture, không xoay được', () => {
+    expect(getEntityDefinition(BUILDING_WINDMILL)).toEqual({ type: BUILDING_WINDMILL, width: 2, height: 2, group: 'Architecture', rotatable: false });
+  });
+
+  it('trụ cột nối điện: 1×1, Architecture, không xoay được', () => {
+    expect(getEntityDefinition(BUILDING_POWER_NODE)).toEqual({ type: BUILDING_POWER_NODE, width: 1, height: 1, group: 'Architecture', rotatable: false });
   });
 
   it('drone: 1×1, Unit, không xoay được', () => {

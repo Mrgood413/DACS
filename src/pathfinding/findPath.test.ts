@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ENV_WALL_NONE, TERRAIN_GRASS, TERRAIN_WATER } from '../config';
+import { BUILDING_IRON_WALL, ENV_WALL_NONE, ENV_WALL_STONE, TERRAIN_GRASS, TERRAIN_WATER } from '../config';
+import { createEntity } from '../entity/createEntity';
 import { createEnvironmentMap } from '../map/createEnvironmentMap';
 import type { Entity, EnvironmentMap } from '../types';
-import { findPath } from './findPath';
+import { findPath, findWeakestBreakPath } from './findPath';
 
 function makeEmptyMap(width = 20, height = 20): EnvironmentMap {
   const map = createEnvironmentMap(width, height);
@@ -109,5 +110,72 @@ describe('findPath', () => {
     for (const p of path!) {
       expect(map.terrain[p.y * 20 + p.x]).not.toBe(TERRAIN_WATER);
     }
+  });
+
+  it('toạ độ bắt đầu là số thực (vừa bước vào map) vẫn tìm được đường', () => {
+    const map = makeEmptyMap();
+    const path = findPath({ x: 2.02, y: 0.016 }, { x: 5, y: 5 }, map, [], 1);
+    expect(path).not.toBeNull();
+    expect(path![path!.length - 1]).toEqual({ x: 5, y: 5 });
+  });
+
+  it('đơn vị (drone / bug khác) không chặn đường đi của enemy', () => {
+    const map = makeEmptyMap();
+    const entities: Entity[] = [
+      { id: 2, type: 8, x: 5, y: 0, width: 1, height: 1, rotation: 0, hp: 100, maxHp: 100, constructing: false }, // UNIT_DRONE
+      { id: 3, type: 9, x: 5, y: 1, width: 1, height: 1, rotation: 0, hp: 30, maxHp: 30, constructing: false }, // UNIT_BUG
+    ];
+    const path = findPath({ x: 4, y: 0 }, { x: 6, y: 0 }, map, entities, 1);
+    expect(path).toEqual([{ x: 5, y: 0 }, { x: 6, y: 0 }]);
+  });
+});
+
+describe('findWeakestBreakPath', () => {
+  it('hàng tường chặn kín hành lang → chọn block có máu thấp nhất (chỗ yếu nhất) dù ở xa hơn', () => {
+    const map = makeEmptyMap(20, 20);
+    // Dựng tường kín hàng y=10 (x=0..19), riêng ô (15, 10) bị yếu chỉ còn 25 HP.
+    const entities: Entity[] = [];
+    let nextId = 10;
+    for (let x = 0; x < 20; x++) {
+      const wall = { ...createEntity(BUILDING_IRON_WALL, x, 10), id: nextId++ };
+      if (x === 15) {
+        wall.hp = 25;
+      }
+      entities.push(wall);
+    }
+
+    const result = findWeakestBreakPath({ x: 2, y: 5 }, { x: 2, y: 15 }, map, entities, 1);
+    expect(result).not.toBeNull();
+    expect(result!.targetEntity).not.toBeNull();
+    expect(result!.targetEntity!.x).toBe(15);
+    expect(result!.targetEntity!.y).toBe(10);
+  });
+
+  it('tường 2 lớp vs tường 1 lớp → chọn phá chỗ tường mỏng hơn (1 lớp = 100 HP < 200 HP)', () => {
+    const map = makeEmptyMap(10, 10);
+    const entities: Entity[] = [];
+    let nextId = 10;
+    // Dựng 2 hàng tường y=4 và y=5 cho mọi x trừ x=7 chỉ có 1 lớp ở y=4.
+    for (let x = 0; x < 10; x++) {
+      entities.push({ ...createEntity(BUILDING_IRON_WALL, x, 4), id: nextId++ });
+      if (x !== 7) {
+        entities.push({ ...createEntity(BUILDING_IRON_WALL, x, 5), id: nextId++ });
+      }
+    }
+
+    const result = findWeakestBreakPath({ x: 1, y: 1 }, { x: 1, y: 8 }, map, entities, 1);
+    expect(result).not.toBeNull();
+    expect(result!.targetEntity).not.toBeNull();
+    expect(result!.targetEntity!.x).toBe(7);
+    expect(result!.targetEntity!.y).toBe(4);
+  });
+
+  it('bị tường đá môi trường (không thể phá) bịt kín → trả về null', () => {
+    const map = makeEmptyMap(10, 10);
+    for (let x = 0; x < 10; x++) {
+      map.wall[5 * 10 + x] = ENV_WALL_STONE;
+    }
+    const result = findWeakestBreakPath({ x: 2, y: 2 }, { x: 2, y: 8 }, map, [], 1);
+    expect(result).toBeNull();
   });
 });

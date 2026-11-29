@@ -35,6 +35,9 @@ export function createEntity(type: EntityType, x: number, y: number, rotation = 
     entity.ammo = 0;
     entity.maxAmmo = TURRET_MAX_AMMO;
     entity.cooldown = 0;
+    if (type === BUILDING_ELECTRIC_TURRET) {
+      entity.powerCharge = 0;
+    }
   }
   return entity;
 }

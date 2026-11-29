@@ -68,7 +68,7 @@ export function buildTerrainSprites(map: EnvironmentMap, getTexture: (terrainId:
   }
   container.addChild(fallback);
 
-  // Đường lưới giữa các ô (giữ nguyên kiểu của bản vẽ Graphics).
+  // Đường lưới giữa các ô: pixelLine giúp giữ đủ mọi nét lưới 1px khi zoom out, tránh mất nét làm ô thành hình chữ nhật.
   const grid = new Graphics();
   for (let i = 0; i <= map.width; i++) {
     grid.moveTo(i * TILE_SIZE, 0).lineTo(i * TILE_SIZE, map.height * TILE_SIZE);
@@ -76,7 +76,7 @@ export function buildTerrainSprites(map: EnvironmentMap, getTexture: (terrainId:
   for (let i = 0; i <= map.height; i++) {
     grid.moveTo(0, i * TILE_SIZE).lineTo(map.width * TILE_SIZE, i * TILE_SIZE);
   }
-  grid.stroke({ width: GRID_LINE_WIDTH, color: GRID_LINE_COLOR });
+  grid.stroke({ width: GRID_LINE_WIDTH, color: GRID_LINE_COLOR, pixelLine: true });
   container.addChild(grid);
 
   return container;

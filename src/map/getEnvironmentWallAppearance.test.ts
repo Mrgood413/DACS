@@ -3,16 +3,16 @@ import { ENV_WALL_BUSH, ENV_WALL_GRASS, ENV_WALL_NONE, ENV_WALL_STONE } from '..
 import { getEnvironmentWallAppearance } from './getEnvironmentWallAppearance';
 
 describe('getEnvironmentWallAppearance', () => {
-  it('tường đá → shape stone, màu đá xám tối (artstyle)', () => {
-    expect(getEnvironmentWallAppearance(ENV_WALL_STONE)).toEqual({ shape: 'stone', color: 0x3c434d });
+  it('tường đá → shape stone, #9198A2', () => {
+    expect(getEnvironmentWallAppearance(ENV_WALL_STONE)).toEqual({ shape: 'stone', color: 0x9198a2 });
   });
 
-  it('tường cỏ → shape grass, màu rêu xanh (artstyle)', () => {
-    expect(getEnvironmentWallAppearance(ENV_WALL_GRASS)).toEqual({ shape: 'grass', color: 0x4e7a33 });
+  it('tường cỏ → shape grass, #589E32', () => {
+    expect(getEnvironmentWallAppearance(ENV_WALL_GRASS)).toEqual({ shape: 'grass', color: 0x589e32 });
   });
 
-  it('tường bụi cây → shape bush, màu xanh lá (artstyle)', () => {
-    expect(getEnvironmentWallAppearance(ENV_WALL_BUSH)).toEqual({ shape: 'bush', color: 0x5d8a3a });
+  it('tường bụi cây → shape bush, #4E8E2C', () => {
+    expect(getEnvironmentWallAppearance(ENV_WALL_BUSH)).toEqual({ shape: 'bush', color: 0x4e8e2c });
   });
 
   it('NONE → null', () => {

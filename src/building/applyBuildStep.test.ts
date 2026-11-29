@@ -87,4 +87,61 @@ describe('applyBuildStep', () => {
     expect(queue).toHaveLength(0);
     expect(entities).toHaveLength(2);
   });
+
+  it('deconstruct → drone bay vào tầm rồi rút máu dần xuống 0 và xoá công trình khỏi entities + ghi removedIds', () => {
+    const drone = droneAt(0, 0);
+    const wall = { ...createEntity(BUILDING_IRON_WALL, 8, 0), id: 2 };
+    const entities = [drone, wall];
+    const queue: BuildPlan[] = [{ type: BUILDING_IRON_WALL, x: 8, y: 0, rotation: 0, entityId: 2, action: 'deconstruct' }];
+    const removedIds: number[] = [];
+
+    // Cách 8 ô > tầm 5 → bay tới gần, chưa rút máu.
+    applyBuildStep(drone, queue, entities, map, 6, 0.5, removedIds);
+    expect(drone.x).toBeGreaterThan(0);
+    expect(wall.hp).toBe(100);
+    expect(removedIds).toEqual([]);
+
+    // Đứng cạnh tường → rút máu theo tốc độ maxHp / 1s.
+    drone.x = 6;
+    applyBuildStep(drone, queue, entities, map, 6, 0.4, removedIds);
+    expect(wall.hp).toBeCloseTo(60);
+    expect(entities).toContain(wall);
+    expect(queue).toHaveLength(1);
+
+    // Rút phần máu còn lại → xoá công trình và pop hàng chờ.
+    applyBuildStep(drone, queue, entities, map, 6, 0.6, removedIds);
+    expect(wall.hp).toBe(0);
+    expect(entities).not.toContain(wall);
+    expect(removedIds).toEqual([2]);
+    expect(queue).toHaveLength(0);
+  });
+
+  it('deconstruct Core → bị từ chối và bỏ khỏi hàng chờ', () => {
+    const drone = droneAt(5, 5);
+    const core = { ...createEntity(BUILDING_CORE, 4, 4), id: 2 };
+    const entities = [drone, core];
+    const queue: BuildPlan[] = [{ type: BUILDING_CORE, x: 4, y: 4, rotation: 0, entityId: 2, action: 'deconstruct' }];
+    const removedIds: number[] = [];
+
+    applyBuildStep(drone, queue, entities, map, 6, 0.5, removedIds);
+    expect(entities).toContain(core);
+    expect(removedIds).toEqual([]);
+    expect(queue).toHaveLength(0);
+  });
+
+  it('repair → hồi máu công trình bị hư hại theo tốc độ maxHp / 1s và xong khi đạt maxHp', () => {
+    const drone = droneAt(5, 5);
+    const wall = { ...createEntity(BUILDING_IRON_WALL, 6, 5), id: 2 };
+    wall.hp = 40;
+    const entities = [drone, wall];
+    const queue: BuildPlan[] = [{ type: BUILDING_IRON_WALL, x: 6, y: 5, rotation: 0, entityId: 2, action: 'repair' }];
+
+    applyBuildStep(drone, queue, entities, map, 6, 0.3);
+    expect(wall.hp).toBeCloseTo(70);
+    expect(queue).toHaveLength(1);
+
+    applyBuildStep(drone, queue, entities, map, 6, 0.5);
+    expect(wall.hp).toBe(100);
+    expect(queue).toHaveLength(0);
+  });
 });

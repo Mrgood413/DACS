@@ -43,4 +43,10 @@ describe('getUnitsInScreenRect', () => {
   it('danh sách rỗng → mảng rỗng', () => {
     expect(getUnitsInScreenRect([], { x: 0, y: 0, width: 500, height: 500 }, NO_OFFSET)).toEqual([]);
   });
+
+  it('khi đang zoom 0.5x → điểm màn hình (85, 85) ứng với thế giới (170, 170) → chọn drone', () => {
+    expect(
+      getUnitsInScreenRect([drone], { x: 85, y: 85, width: 0, height: 0 }, { x: 0, y: 0, scale: { x: 0.5, y: 0.5 } }),
+    ).toEqual([1]);
+  });
 });

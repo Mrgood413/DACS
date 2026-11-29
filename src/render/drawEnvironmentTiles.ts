@@ -54,38 +54,29 @@ export function drawEnvironmentTiles(map: EnvironmentMap): Graphics {
 function drawTerrainDetail(graphics: Graphics, px: number, py: number, terrainId: number): void {
   switch (terrainId) {
     case TERRAIN_GRASS:
-      // Đốm cỏ tối rải rác.
-      graphics.rect(px + 9, py + 8, 3, 2).fill(0x3f7f2e);
-      graphics.rect(px + 21, py + 19, 3, 2).fill(0x3f7f2e);
-      graphics.rect(px + 15, py + 25, 2, 2).fill(0x3f7f2e);
+    case TERRAIN_SAND:
+    case TERRAIN_WATER:
+      // Nền phẳng đồng nhất theo thiết kế Figma.
       break;
 
     case TERRAIN_IRON_ORE:
-      // Đá sáng trên nền đá xám xanh đậm.
-      graphics.circle(px + 10, py + 11, 3).fill(0x8a94a3);
-      graphics.circle(px + 22, py + 21, 2.5).fill(0x8a94a3);
-      graphics.rect(px + 17, py + 5, 4, 3).fill(0x39414d);
+      // Phủ nền cỏ phía dưới rồi đặt các khối sắt bo góc viền #4F4B42 lên trên.
+      graphics.rect(px, py, TILE_SIZE, TILE_SIZE).fill(0x76b947);
+      graphics.roundRect(px + 4, py + 4, 8, 8, 2).fill(0x748ea4).stroke({ width: 1.2, color: 0x4f4b42 });
+      graphics.roundRect(px + 19, py + 4, 7, 7, 1.5).fill(0x94b0c7).stroke({ width: 1.2, color: 0x4f4b42 });
+      graphics.roundRect(px + 11, py + 11, 10, 10, 2).fill(0x748ea4).stroke({ width: 1.2, color: 0x4f4b42 });
+      graphics.roundRect(px + 4, py + 19, 7, 7, 1.5).fill(0x94b0c7).stroke({ width: 1.2, color: 0x4f4b42 });
+      graphics.roundRect(px + 20, py + 19, 8, 8, 2).fill(0x748ea4).stroke({ width: 1.2, color: 0x4f4b42 });
       break;
 
     case TERRAIN_COPPER_ORE:
-      // Cục quặng cam trên nền đất nâu.
-      graphics.rect(px + 8, py + 18, 5, 4).fill(0xc9722e);
-      graphics.rect(px + 20, py + 9, 4, 3).fill(0xc9722e);
-      graphics.circle(px + 24, py + 24, 2).fill(0x5a3b28);
-      break;
-
-    case TERRAIN_SAND:
-      // Đốm cát nhỏ.
-      graphics.circle(px + 10, py + 10, 1.5).fill(0xdcc890);
-      graphics.circle(px + 22, py + 20, 1.5).fill(0xdcc890);
-      graphics.circle(px + 16, py + 27, 1.5).fill(0xdcc890);
-      break;
-
-    case TERRAIN_WATER:
-      // Gợn sóng ngang màu sáng hơn.
-      graphics.moveTo(px + 6, py + 12).lineTo(px + 26, py + 12);
-      graphics.moveTo(px + 10, py + 24).lineTo(px + 30, py + 24);
-      graphics.stroke({ width: 2, color: 0x5fc4cf });
+      // Phủ nền cỏ phía dưới rồi đặt các khối đồng cam viền #4F4B42 lên trên.
+      graphics.rect(px, py, TILE_SIZE, TILE_SIZE).fill(0x76b947);
+      graphics.circle(px + 8, py + 8, 4).fill(0xd97a38).stroke({ width: 1.2, color: 0x4f4b42 });
+      graphics.circle(px + 23, py + 7, 3.5).fill(0xee9958).stroke({ width: 1.2, color: 0x4f4b42 });
+      graphics.circle(px + 16, py + 16, 5.5).fill(0xd97a38).stroke({ width: 1.2, color: 0x4f4b42 });
+      graphics.circle(px + 7, py + 23, 3.5).fill(0xee9958).stroke({ width: 1.2, color: 0x4f4b42 });
+      graphics.circle(px + 24, py + 23, 4).fill(0xd97a38).stroke({ width: 1.2, color: 0x4f4b42 });
       break;
   }
 }

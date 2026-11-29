@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Preview Thiết Kế Công Trình (Tĩnh) — DACS</title>
+    <style>
+      :root {
+        --bg: #121419;
+        --panel: #1b1e25;
+        --surface: #232730;
+        --border: #343a48;
+        --gold: #ffd37f;
+        --cyan: #35d2e0;
+        --text: #f3f4f6;
+        --muted: #9aa2ad;
+        --stage-bg: #16181e;
+        --stage-grid: rgba(255, 255, 255, 0.05);
+      }
+
+      body.grass-bg {
+        --stage-bg: #76b947;
+        --stage-grid: rgba(45, 86, 22, 0.45);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: rgba(18, 20, 25, 0.95);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--border);
+        padding: 14px 28px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      header h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--gold);
+      }
+
+      header p {
+        margin: 2px 0 0;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .seg-group {
+        display: inline-flex;
+        padding: 3px;
+        gap: 3px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 7px;
+      }
+
+      .seg-btn {
+        appearance: none;
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 6px 11px;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+
+      .seg-btn[aria-pressed='true'] {
+        background: var(--gold);
+        color: #121419;
+      }
+
+      main {
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: 24px 28px 52px;
+        display: flex;
+        flex-direction: column;
+        gap: 30px;
+      }
+
+      .section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .section-head h2 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .section-head span {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      /* Khu vực thiết kế bệ súng dùng chung + lắp đầu súng */
+      .turret-blueprint {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 18px;
+        display: grid;
+        grid-template-columns: 1fr auto 1.35fr;
+        align-items: center;
+        gap: 18px;
+      }
+
+      @media (max-width: 900px) {
+        .turret-blueprint {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .mount-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .mount-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--gold);
+      }
+
+      .mount-note {
+        font-size: 11px;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      .operator-mark {
+        font-size: 24px;
+        font-weight: 800;
+        color: var(--gold);
+        text-align: center;
+      }
+
+      .stage-tile {
+        background:
+          linear-gradient(to right, var(--stage-grid) 1px, transparent 1px) 0 0 / 32px 32px,
+          linear-gradient(to bottom, var(--stage-grid) 1px, transparent 1px) 0 0 / 32px 32px,
+          var(--stage-bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+      }
+
+      .head-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      .head-tab {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: #171a21;
+        color: var(--text);
+        border-radius: 7px;
+        padding: 6px 11px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+      }
+
+      .head-tab[aria-pressed='true'] {
+        border-color: var(--gold);
+        background: rgba(255, 211, 127, 0.14);
+        color: var(--gold);
+      }
+
+      /* Lưới toàn bộ 11 công trình vẽ mới */
+      .building-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(315px, 1fr));
+        gap: 16px;
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
+      }
+
+      .card-top h3 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .card-sub {
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .size-badge {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--gold);
+        background: rgba(255, 211, 127, 0.12);
+        border: 1px solid rgba(255, 211, 127, 0.35);
+        padding: 2px 7px;
+        border-radius: 5px;
+        white-space: nowrap;
+      }
+
+      .preview-box {
+        min-height: 168px;
+        background:
+          linear-gradient(to right, var(--stage-grid) 1px, transparent 1px) 0 0 / 32px 32px,
+          linear-gradient(to bottom, var(--stage-grid) 1px, transparent 1px) 0 0 / 32px 32px,
+          var(--stage-bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        padding: 14px;
+      }
+
+      .preview-actual {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        font-size: 10px;
+        color: var(--muted);
+      }
+
+      body.grass-bg .preview-actual {
+        color: #16240c;
+        font-weight: 700;
+      }
+
+      .parts-strip {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        width: 100%;
+      }
+
+      .part-item {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        padding: 6px 9px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-width: 0;
+        width: 100%;
+      }
+
+      .part-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+
+      .part-thumb {
+        width: 28px;
+        height: 28px;
+        background: var(--stage-bg);
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        padding: 2px;
+      }
+
+      .part-name {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .part-tag {
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 2px 6px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Thiết Kế Công Trình Mới (Tĩnh) — Bản vẽ đánh giá</h1>
+        <p>Vẽ mới toàn bộ 11 công trình dạng tĩnh, tách rõ từng bộ phận để chuẩn bị xuất vào <code>/assets/</code> và xử lý trong <code>/animation/</code>.</p>
+      </div>
+      <div class="toolbar">
+        <div class="seg-group" role="group" aria-label="Nền kiểm tra">
+          <button type="button" class="seg-btn" data-bg="dark" aria-pressed="true">Nền tối Studio</button>
+          <button type="button" class="seg-btn" data-bg="grass" aria-pressed="false">Nền cỏ Map</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section aria-labelledby="turret-shared-title">
+        <div class="section-head">
+          <h2 id="turret-shared-title">Thiết kế 1 Bệ súng dùng chung + Lắp đầu súng lên trên</h2>
+          <span>Mọi loại trụ súng dùng chung đúng 1 bệ cố định, khi vào game chỉ lắp phần đầu súng lên tâm bệ</span>
+        </div>
+
+        <div class="turret-blueprint">
+          <div class="mount-card">
+            <div class="mount-title">1. Bệ súng dùng chung (Base 1×1)</div>
+            <div class="stage-tile" id="shared-base-stage"></div>
+            <div class="mount-note">Bệ bát giác gia cố, 4 chốt góc, phần giữa để trống phẳng không chi tiết</div>
+          </div>
+
+          <div class="operator-mark">+</div>
+
+          <div class="mount-card">
+            <div class="mount-title">2. Thử lắp đầu súng lên bệ chung (Tĩnh)</div>
+            <div class="head-tabs" id="turret-mount-tabs">
+              <button type="button" class="head-tab" data-mount="turret" aria-pressed="true">Đầu Súng Đạn</button>
+              <button type="button" class="head-tab" data-mount="arc_turret" aria-pressed="false">Đầu Súng Điện</button>
+              <button type="button" class="head-tab" data-mount="base_only" aria-pressed="false">Chỉ Bệ Súng</button>
+            </div>
+            <div class="stage-tile" id="mounted-preview-stage" style="min-width: 148px; min-height: 164px;"></div>
+            <div class="mount-note" id="mounted-caption">Đang lắp: Đầu Súng Đạn trên 1 Bệ Súng Chung</div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="all-buildings-title">
+        <div class="section-head">
+          <h2 id="all-buildings-title">Toàn bộ 11 công trình vẽ mới (Tĩnh · Tách bộ phận)</h2>
+          <span>Mỗi thẻ hiển thị bản phóng to + kích thước thật trên map (32px/ô) + các bộ phận tách rời</span>
+        </div>
+        <div class="building-grid" id="building-grid"></div>
+      </section>
+    </main>
+
+    <script>
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      // Bộ phận dùng chung cho tất cả trụ súng (viewBox 32x32, tâm xoay tại 16,16, giữa trống trơn không chi tiết)
+      const SHARED_TURRET_BASE_SVG = `
+        <g data-part="turret_base">
+          <polygon points="5,1 27,1 31,5 31,27 27,31 5,31 1,27 1,5" fill="#2b303a" stroke="#13161c" stroke-width="1.5"/>
+          <polygon points="7,3 25,3 29,7 29,25 25,29 7,29 3,25 3,7" fill="#3f4654" stroke="#5b6578" stroke-width="1"/>
+          <rect x="3.5" y="3.5" width="3.5" height="3.5" rx="0.8" fill="#7c879b" stroke="#1b1f26" stroke-width="0.8"/>
+          <rect x="25" y="3.5" width="3.5" height="3.5" rx="0.8" fill="#7c879b" stroke="#1b1f26" stroke-width="0.8"/>
+          <rect x="3.5" y="25" width="3.5" height="3.5" rx="0.8" fill="#7c879b" stroke="#1b1f26" stroke-width="0.8"/>
+          <rect x="25" y="25" width="3.5" height="3.5" rx="0.8" fill="#7c879b" stroke="#1b1f26" stroke-width="0.8"/>
+        </g>
+      `;
+
+      // Tường đồng & tường sắt dùng chung đúng 1 hình khối giáp, chỉ khác bảng màu
+      function createWallMarkup(p) {
+        return `
+          <polygon points="4,1 28,1 31,4 31,28 28,31 4,31 1,28 1,4" fill="${p.outer}" stroke="#13161c" stroke-width="1.5"/>
+          <polygon points="6,3.5 26,3.5 28.5,6 28.5,26 26,28.5 6,28.5 3.5,26 3.5,6" fill="${p.mid}" stroke="${p.edge}" stroke-width="1"/>
+          <rect x="8.5" y="8.5" width="15" height="15" rx="1.5" fill="${p.inner}" stroke="${p.innerEdge}" stroke-width="1"/>
+          <line x1="10" y1="10" x2="22" y2="22" stroke="${p.brace}" stroke-width="1.4"/>
+          <line x1="22" y1="10" x2="10" y2="22" stroke="${p.brace}" stroke-width="1.4"/>
+          <circle cx="6.2" cy="6.2" r="1.4" fill="${p.rivet}"/><circle cx="25.8" cy="6.2" r="1.4" fill="${p.rivet}"/>
+          <circle cx="6.2" cy="25.8" r="1.4" fill="${p.rivet}"/><circle cx="25.8" cy="25.8" r="1.4" fill="${p.rivet}"/>
+        `;
+      }
+
+      // Định nghĩa bản vẽ mới tĩnh (vector SVG chia theo từng bộ phận) cho toàn bộ 11 công trình
+      const BUILDINGS = [
+        {
+          id: 'core',
+          name: 'Nhà chính (Core)',
+          group: 'Trung tâm · Pháo đài',
+          tiles: [3, 3],
+          viewBox: '0 0 96 96',
+          parts: [
+            {
+              id: 'base',
+              label: 'Khung pháo đài 3×3',
+              tag: 'Tĩnh (Nền)',
+              markup: `
+                <polygon points="10,2 86,2 94,10 94,86 86,94 10,94 2,86 2,10" fill="#2c313b" stroke="#13161c" stroke-width="2"/>
+                <polygon points="14,6 82,6 90,14 90,82 82,90 14,90 6,82 6,14" fill="#485060" stroke="#7c879b" stroke-width="1.5"/>
+                <!-- 4 pháo đài góc -->
+                <rect x="6" y="6" width="20" height="20" rx="3" fill="#636d80" stroke="#22262f" stroke-width="1.5"/>
+                <rect x="70" y="6" width="20" height="20" rx="3" fill="#636d80" stroke="#22262f" stroke-width="1.5"/>
+                <rect x="6" y="70" width="20" height="20" rx="3" fill="#636d80" stroke="#22262f" stroke-width="1.5"/>
+                <rect x="70" y="70" width="20" height="20" rx="3" fill="#636d80" stroke="#22262f" stroke-width="1.5"/>
+                <circle cx="13" cy="13" r="2.3" fill="#2c313b"/><circle cx="83" cy="13" r="2.3" fill="#2c313b"/>
+                <circle cx="13" cy="83" r="2.3" fill="#2c313b"/><circle cx="83" cy="83" r="2.3" fill="#2c313b"/>
+                <!-- Khe tản nhiệt 4 cạnh -->
+                <rect x="34" y="8" width="28" height="9" rx="2" fill="#22262f" stroke="#7c879b" stroke-width="1"/>
+                <rect x="34" y="79" width="28" height="9" rx="2" fill="#22262f" stroke="#7c879b" stroke-width="1"/>
+                <rect x="8" y="34" width="9" height="28" rx="2" fill="#22262f" stroke="#7c879b" stroke-width="1"/>
+                <rect x="79" y="34" width="9" height="28" rx="2" fill="#22262f" stroke="#7c879b" stroke-width="1"/>
+                <path d="M38 11v3M44 11v3M52 11v3M58 11v3M38 82v3M44 82v3M52 82v3M58 82v3" stroke="#d9772b" stroke-width="2" stroke-linecap="round"/>
+                <path d="M11 38h3M11 44h3M11 52h3M11 58h3M82 38h3M82 44h3M82 52h3M82 58h3" stroke="#d9772b" stroke-width="2" stroke-linecap="round"/>
+                <!-- Khoang chứa lõi -->
+                <rect x="22" y="22" width="52" height="52" rx="6" fill="#22262f" stroke="#9aa5b8" stroke-width="1.5"/>
+              `
+            },
+            {
+              id: 'core_crystal',
+              label: 'Lõi năng lượng',
+              tag: 'Phát sáng',
+              markup: `
+                <polygon points="48,25 65,33 71,48 65,63 48,71 31,63 25,48 31,33" fill="#3b2616" stroke="#d9772b" stroke-width="2"/>
+                <polygon points="48,30 61,37 66,48 61,59 48,66 35,59 30,48 35,37" fill="#e88a28" stroke="#ffd37f" stroke-width="1.5"/>
+                <polygon points="48,36 56,41 59,48 56,55 48,60 40,55 37,48 40,41" fill="#ffd37f"/>
+                <circle cx="48" cy="48" r="6" fill="#fff7d6"/>
+              `
+            }
+          ]
+        },
+        {
+          id: 'conveyor',
+          name: 'Băng chuyền (Conveyor)',
+          group: 'Vận chuyển',
+          tiles: [1, 1],
+          viewBox: '0 0 32 32',
+          parts: [
+            {
+              id: 'frame',
+              label: 'Khung ray 2 bên',
+              tag: 'Tĩnh',
+              markup: `
+                <rect x="1" y="2" width="30" height="4.5" rx="1" fill="#5b6578" stroke="#13161c" stroke-width="1"/>
+                <rect x="1" y="25.5" width="30" height="4.5" rx="1" fill="#5b6578" stroke="#13161c" stroke-width="1"/>
+                <rect x="3" y="3.2" width="3" height="2" fill="#9aa5b8"/>
+                <rect x="26" y="3.2" width="3" height="2" fill="#9aa5b8"/>
+                <rect x="3" y="26.8" width="3" height="2" fill="#9aa5b8"/>
+                <rect x="26" y="26.8" width="3" height="2" fill="#9aa5b8"/>
+              `
+            },
+            {
+              id: 'belt',
+              label: 'Dải băng + mũi tên',
+              tag: 'Bộ phận chạy',
+              markup: `
+                <rect x="0.5" y="6.5" width="31" height="19" fill="#262a33" stroke="#13161c" stroke-width="1"/>
+                <line x1="8" y1="7.5" x2="8" y2="24.5" stroke="#1a1d24" stroke-width="1.5"/>
+                <line x1="16" y1="7.5" x2="16" y2="24.5" stroke="#1a1d24" stroke-width="1.5"/>
+                <line x1="24" y1="7.5" x2="24" y2="24.5" stroke="#1a1d24" stroke-width="1.5"/>
+                <polyline points="5,11 10,16 5,21" fill="none" stroke="#9aa5b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <polyline points="14,11 19,16 14,21" fill="none" stroke="#ffd37f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <polyline points="23,11 28,16 23,21" fill="none" stroke="#9aa5b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              `
+            }
+          ]
+        },
+        {
+          id: 'router',
+          name: 'Bộ phân phối (Router)',
+          group: 'Vận chuyển',
+          tiles: [1, 1],
+          viewBox: '0 0 32 32',
+          parts: [
+            {
+              id: 'body',
+              label: 'Thân chia 4 cửa',
+              tag: 'Tĩnh',
+              markup: `
+                <rect x="2" y="2" width="28" height="28" rx="4" fill="#3a414f" stroke="#13161c" stroke-width="1.5"/>
+                <rect x="11" y="1" width="10" height="4" rx="1" fill="#232730" stroke="#7c879b" stroke-width="0.9"/>
+                <rect x="11" y="27" width="10" height="4" rx="1" fill="#232730" stroke="#7c879b" stroke-width="0.9"/>
+                <rect x="1" y="11" width="4" height="10" rx="1" fill="#232730" stroke="#7c879b" stroke-width="0.9"/>
+                <rect x="27" y="11" width="4" height="10" rx="1" fill="#232730" stroke="#7c879b" stroke-width="0.9"/>
+                <rect x="6" y="6" width="20" height="20" rx="3" fill="#525b6e" stroke="#8d98ad" stroke-width="1"/>
+                <rect x="10" y="10" width="12" height="12" rx="2" fill="#3f4654" stroke="#6f7a8f" stroke-width="0.9"/>
+              `
+            }
+          ]
+        },
+        {
+          id: 'junction',
+          name: 'Khối giao nhau (Junction)',
+          group: 'Vận chuyển',
+          tiles: [1, 1],
+          viewBox: '0 0 32 32',
+          parts: [
+            {
+              id: 'tracks',
+              label: '2 rãnh băng cắt nhau',
+              tag: 'Tĩnh',
+              markup: `
+                <rect x="2" y="2" width="28" height="28" rx="3" fill="#485060" stroke="#13161c" stroke-width="1.5"/>
+                <rect x="2" y="10.5" width="28" height="11" fill="#232730" stroke="#6d778a" stroke-width="0.8"/>
+                <rect x="10.5" y="2" width="11" height="28" fill="#232730" stroke="#6d778a" stroke-width="0.8"/>
+                <line x1="4" y1="16" x2="28" y2="16" stroke="#8f9aad" stroke-width="1.6" stroke-dasharray="3 2"/>
+                <line x1="16" y1="4" x2="16" y2="28" stroke="#8f9aad" stroke-width="1.6" stroke-dasharray="3 2"/>
+              `
+            }
+          ]
+        },
+        {
+          id: 'drill',
+          name: 'Dàn khoan (Drill)',
+          group: 'Khai thác',
+          tiles: [2, 2],
+          viewBox: '0 0 64 64',
+          parts: [
+            {
+              id: 'base',
+              label: 'Khung đế máy khoan',
+              tag: 'Tĩnh',
+              markup: `
+                <rect x="2" y="2" width="60" height="60" rx="6" fill="#323742" stroke="#13161c" stroke-width="2"/>
+                <rect x="7" y="7" width="50" height="50" rx="4" fill="#4b5363" stroke="#7c879b" stroke-width="1.2"/>
+                <!-- 4 chân chống góc đồng -->
+                <rect x="4" y="4" width="12" height="12" rx="2" fill="#b45a28" stroke="#1b1f26" stroke-width="1.2"/>
+                <rect x="48" y="4" width="12" height="12" rx="2" fill="#b45a28" stroke="#1b1f26" stroke-width="1.2"/>
+                <rect x="4" y="48" width="12" height="12" rx="2" fill="#b45a28" stroke="#1b1f26" stroke-width="1.2"/>
+                <rect x="48" y="48" width="12" height="12" rx="2" fill="#b45a28" stroke="#1b1f26" stroke-width="1.2"/>
+                <circle cx="32" cy="32" r="21" fill="#1e222a" stroke="#8d98ad" stroke-width="1.5"/>
+              `
+            },
+            {
+              id: 'rotor',
+              label: 'Mũi khoan chữ X',
+              tag: 'Bộ phận quay',
+              markup: `
+                <g transform="translate(32 32)">
+                  <polygon points="-4,-18 4,-18 6,-5 18,-4 18,4 5,6 4,18 -4,18 -6,5 -18,4 -18,-4 -5,-6" transform="rotate(45)" fill="#9aa5b8" stroke="#1c2028" stroke-width="1.5"/>
+                  <polygon points="-2,-14 2,-14 2,14 -2,14" transform="rotate(45)" fill="#e2e8f0"/>
+                  <polygon points="-14,-2 14,-2 14,2 -14,2" transform="rotate(45)" fill="#e2e8f0"/>
+                  <circle cx="0" cy="0" r="7" fill="#d9772b" stroke="#ffd37f" stroke-width="1.5"/>
+                  <circle cx="0" cy="0" r="2.8" fill="#232730"/>
+                </g>
+              `
+            }
+          ]
+        },
+        {
+          id: 'windmill',
+          name: 'Cối xay gió (Windmill)',
+          group: 'Năng lượng',
+          tiles: [2, 2],
+          viewBox: '-30 -30 124 124',
+          zoomPxPerUnit: 1.15,
+          actualNote: 'thân 64px · cánh +1 ô',
+          parts: [
+            {
+              id: 'base',
+              label: 'Tháp & Stator đồng (2×2)',
+              tag: 'Tĩnh',
+              viewBox: '0 0 64 64',
+              markup: `
+                <rect x="3" y="3" width="58" height="58" rx="6" fill="#2e333d" stroke="#13161c" stroke-width="2"/>
+                <rect x="8" y="8" width="48" height="48" rx="4" fill="#464e5e" stroke="#6f7a8f" stroke-width="1.2"/>
+                <rect x="5" y="5" width="9" height="9" rx="1.5" fill="#7c879b" stroke="#1b1f26" stroke-width="1"/>
+                <rect x="50" y="5" width="9" height="9" rx="1.5" fill="#7c879b" stroke="#1b1f26" stroke-width="1"/>
+                <rect x="5" y="50" width="9" height="9" rx="1.5" fill="#7c879b" stroke="#1b1f26" stroke-width="1"/>
+                <rect x="50" y="50" width="9" height="9" rx="1.5" fill="#7c879b" stroke="#1b1f26" stroke-width="1"/>
+                <circle cx="32" cy="32" r="15" fill="#20242c" stroke="#d9772b" stroke-width="3"/>
+                <circle cx="32" cy="32" r="8" fill="#525b6e"/>
+              `
+            },
+            {
+              id: 'rotor',
+              label: '4 cánh quạt (nhô thêm 1 ô)',
+              tag: 'Bộ phận quay',
+              markup: `
+                <g transform="translate(32 32)">
+                  ${[0, 90, 180, 270]
+                    .map(
+                      (deg) => `
+                    <g transform="rotate(${deg})">
+                      <!-- Cán gốc cánh -->
+                      <rect x="6" y="-2.2" width="11" height="4.4" rx="1" fill="#64748b" stroke="#1e222a" stroke-width="0.9"/>
+                      <!-- Thân cánh tuabin khí động học nhô tới bán kính 60 (ra ngoài đế 2x2 gần 1 block) -->
+                      <polygon points="15,-2.6 25,-6.2 59,-2.2 60,0.8 25,2.6 15,2" fill="#dbe3ee" stroke="#334155" stroke-width="1.1" stroke-linejoin="round"/>
+                      <!-- Mép sống cánh sáng & vệt cam công nghiệp đầu cánh -->
+                      <polygon points="16,-2.2 25,-5.3 58,-1.8 58,-0.5 25,-2.2" fill="#f8fafc" fill-opacity="0.85"/>
+                      <polygon points="48,-2.8 57,-2 57.5,0.6 48,1.3" fill="#d9772b"/>
+                    </g>
+                  `
+                    )
+                    .join('')}
+                  <circle cx="0" cy="0" r="8.2" fill="#323742" stroke="#13161c" stroke-width="1.4"/>
+                  <circle cx="0" cy="0" r="5.2" fill="#ffd37f" stroke="#b45a28" stroke-width="1.3"/>
+                  <circle cx="0" cy="0" r="2" fill="#232730"/>
+                </g>
+              `
+            }
+          ]
+        },
+       {
+          id: 'power_node',
+          name: 'Trụ cột nối điện (Power Node)',
+          group: 'Năng lượng',
+          tiles: [1, 1],
+          viewBox: '0 0 32 32',
+          parts: [
+            {
+              id: 'base',
+              label: 'Đế kẹp 4 góc',
+              tag: 'Tĩnh',
+              markup: `
+                <rect x="4" y="4" width="24" height="24" rx="3" fill="#323742" stroke="#13161c" stroke-width="1.4"/>
+                <rect x="2" y="2" width="6.5" height="6.5" rx="1" fill="#7c879b" stroke="#13161c" stroke-width="0.9"/>
+                <rect x="23.5" y="2" width="6.5" height="6.5" rx="1" fill="#7c879b" stroke="#13161c" stroke-width="0.9"/>
+                <rect x="2" y="23.5" width="6.5" height="6.5" rx="1" fill="#7c879b" stroke="#13161c" stroke-width="0.9"/>
+                <rect x="23.5" y="23.5" width="6.5" height="6.5" rx="1" fill="#7c879b" stroke="#13161c" stroke-width="0.9"/>
+              `
+            },
+            {
+              id: 'coil',
+              label: 'Cuộn tụ cao áp',
+              tag: 'Phát sáng',
+              markup: `
+                <circle cx="16" cy="16" r="8.2" fill="#b45a28" stroke="#cbd5e1" stroke-width="1.3"/>
+                <circle cx="16" cy="16" r="5" fill="#ffd37f"/>
+                <circle cx="16" cy="16" r="2.3" fill="#fff7d6"/>
+              `
+            }
+          ]
+        },
+        {
+          id: 'copper_wall',
+          name: 'Tường đồng (Copper Wall)',
+          group: 'Phòng thủ · Chung mẫu tường sắt',
+          tiles: [1, 1],
+          viewBox: '0 0 32 32',
+          parts: [
+            {
+              id: 'body',
+              label: 'Khối giáp (màu đồng)',
+              tag: 'Tĩnh',
+              markup: createWallMarkup({
+                outer: '#7c3a16',
+                mid: '#d9772b',
+                edge: '#f09a52',
+                inner: '#b45a28',
+                innerEdge: '#7c3a16',
+                brace: '#8c4119',
+                rivet: '#4a1f09'
+              })
+            }
+          ]
+        },
+        {
+          id: 'iron_wall',
+          name: 'Tường sắt (Iron Wall)',
+          group: 'Phòng thủ · Mẫu chuẩn',
+          tiles: [1, 1],
+          viewBox: '0 0 32 32',
+          parts: [
+            {
+              id: 'body',
+              label: 'Khối giáp (màu thép)',
+              tag: 'Tĩnh',
+              markup: createWallMarkup({
+                outer: '#4f5869',
+                mid: '#9aa5b8',
+                edge: '#cbd5e1',
+                inner: '#7c879b',
+                innerEdge: '#485060',
+                brace: '#566175',
+                rivet: '#323742'
+              })
+            }
+          ]
+        },
+        {
+          id: 'turret',
+          name: 'Trụ súng đạn (Ballistic Turret)',
+          group: 'Vũ khí · Lắp lên bệ chung',
+          tiles: [1, 1],
+          viewBox: '0 -32 32 64',
+          zoomPxPerUnit: 1.85,
+          actualNote: 'bệ 32px · nòng +1 ô',
+          parts: [
+            {
+              id: 'base',
+              label: 'Bệ súng dùng chung',
+              tag: 'Dùng chung',
+              viewBox: '0 0 32 32',
+              markup: SHARED_TURRET_BASE_SVG
+            },
+            {
+              id: 'head',
+              label: 'Đầu lục giác · 1 nòng (+1 ô)',
+              tag: 'Xoay ngắm',
+              markup: `
+                <!-- 1 nòng pháo đơn nhô ra gần 1 block về phía trước (-Y) -->
+                <rect x="13" y="-8" width="6" height="20" rx="1" fill="#525b6e" stroke="#13161c" stroke-width="1"/>
+                <rect x="13.8" y="-27" width="4.4" height="22" fill="#8d98ad" stroke="#13161c" stroke-width="1"/>
+                <rect x="15.1" y="-26" width="1.6" height="19" fill="#cbd5e1" fill-opacity="0.75"/>
+                <rect x="12.7" y="-30" width="6.6" height="4.5" rx="0.9" fill="#636d80" stroke="#13161c" stroke-width="1"/>
+                <rect x="13.6" y="-29.2" width="4.8" height="1.5" fill="#cbd5e1"/>
+                <!-- Đầu tháp súng lục giác phẳng, không chi tiết lõi ở giữa -->
+                <polygon points="16,5.5 25,10.7 25,21.3 16,26.5 7,21.3 7,10.7" fill="#5b6578" stroke="#13161c" stroke-width="1.3"/>
+                <polygon points="16,8 22.8,12 22.8,20 16,24 9.2,20 9.2,12" fill="#8d98ad" stroke="#cbd5e1" stroke-opacity="0.55" stroke-width="0.8"/>
+              `
+            }
+          ]
+        },
+        {
+          id: 'arc_turret',
+          name: 'Trụ súng điện (Arc Turret)',
+          group: 'Vũ khí · Lắp lên bệ chung',
+          tiles: [1, 1],
+          viewBox: '0 0 32 32',
+          zoomPxPerUnit: 2.35,
+          parts: [
+            {
+              id: 'base',
+              label: 'Bệ súng dùng chung',
+              tag: 'Dùng chung',
+              viewBox: '0 0 32 32',
+              markup: SHARED_TURRET_BASE_SVG
+            },
+            {
+              id: 'head',
+              label: 'Đầu phát hồ quang',
+              tag: 'Xoay ngắm',
+              markup: `
+                <!-- Cặp cực phóng điện hướng lên -->
+                <polygon points="9.2,2.5 12.6,2.5 13.6,13.5 9.6,13.5" fill="#9aa5b8" stroke="#13161c" stroke-width="1"/>
+                <polygon points="19.4,2.5 22.8,2.5 22.4,13.5 18.4,13.5" fill="#9aa5b8" stroke="#13161c" stroke-width="1"/>
+                <circle cx="10.9" cy="4" r="1.6" fill="#35d2e0"/>
+                <circle cx="21.1" cy="4" r="1.6" fill="#35d2e0"/>
+                <!-- Thân tháp tụ hồ quang -->
+                <polygon points="9,10 23,10 25,15 23,23 19,25.5 13,25.5 9,23 7,15" fill="#2f3644" stroke="#13161c" stroke-width="1.3"/>
+                <rect x="9.5" y="12" width="13" height="4" rx="1.2" fill="#b45a28" stroke="#f09a52" stroke-width="0.8"/>
+                <circle cx="16" cy="18.5" r="4.5" fill="#0e7490" stroke="#35d2e0" stroke-width="1.2"/>
+                <circle cx="16" cy="18.5" r="2.1" fill="#bdf3fa"/>
+              `
+            }
+          ]
+        }
+      ];
+
+      function parseViewBox(vb) {
+        const [x, y, w, h] = vb.split(/\s+/).map(Number);
+        return { x, y, w, h };
+      }
+
+      function createSvgElement(viewBox, widthPx, heightPx, innerMarkup) {
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('viewBox', viewBox);
+        svg.setAttribute('width', String(Math.round(widthPx)));
+        svg.setAttribute('height', String(Math.round(heightPx)));
+        svg.style.display = 'block';
+        svg.innerHTML = innerMarkup;
+        return svg;
+      }
+
+      // 1. Dựng khu vực Bệ súng dùng chung + Lắp đầu súng
+      const sharedBaseStage = document.getElementById('shared-base-stage');
+      sharedBaseStage.appendChild(createSvgElement('0 0 32 32', 76, 76, SHARED_TURRET_BASE_SVG));
+
+      const mountedStage = document.getElementById('mounted-preview-stage');
+      const mountedCaption = document.getElementById('mounted-caption');
+      const mountTabs = Array.from(document.querySelectorAll('.head-tab'));
+
+      function renderTurretMount(mode) {
+        mountedStage.innerHTML = '';
+        // Dùng chung khung 32x64 (base nằm 0..32, phần trên -32..0 cho nòng súng nhô +1 block)
+        const stageVb = '0 -32 32 64';
+        const stageScale = 2.15;
+        if (mode === 'base_only') {
+          mountedStage.appendChild(createSvgElement(stageVb, 32 * stageScale, 64 * stageScale, SHARED_TURRET_BASE_SVG));
+          mountedCaption.textContent = 'Chỉ hiển thị Bệ Súng Chung (giữa trống phẳng, chưa lắp đầu súng)';
+          return;
+        }
+        const turret = BUILDINGS.find((b) => b.id === mode);
+        if (!turret) return;
+        const combinedMarkup = turret.parts.map((p) => `<g data-part="${p.id}">${p.markup}</g>`).join('');
+        mountedStage.appendChild(createSvgElement(stageVb, 32 * stageScale, 64 * stageScale, combinedMarkup));
+        mountedCaption.textContent = `Đang lắp: ${turret.name} trên 1 Bệ Súng Chung`;
+      }
+
+      mountTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          for (const other of mountTabs) {
+            other.setAttribute('aria-pressed', String(other === tab));
+          }
+          renderTurretMount(tab.dataset.mount);
+        });
+      });
+      renderTurretMount('turret');
+
+      // 2. Dựng toàn bộ 11 công trình vẽ mới (tĩnh)
+      const gridEl = document.getElementById('building-grid');
+      for (const building of BUILDINGS) {
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.dataset.buildingId = building.id;
+
+        const top = document.createElement('div');
+        top.className = 'card-top';
+        top.innerHTML = `
+          <div>
+            <h3>${building.name}</h3>
+            <div class="card-sub">${building.group}</div>
+          </div>
+          <span class="size-badge">${building.tiles[0]}×${building.tiles[1]} ô</span>
+        `;
+
+        const previewBox = document.createElement('div');
+        previewBox.className = 'preview-box';
+
+        const vb = parseViewBox(building.viewBox);
+        const defaultZoomPerUnit = building.tiles[0] >= 3 ? 1.2 : building.tiles[0] === 2 ? 1.5 : 2.35;
+        const zoomPerUnit = building.zoomPxPerUnit ?? defaultZoomPerUnit;
+        const combinedMarkup = building.parts.map((p) => `<g data-part="${p.id}">${p.markup}</g>`).join('');
+
+        const zoomedSvg = createSvgElement(building.viewBox, vb.w * zoomPerUnit, vb.h * zoomPerUnit, combinedMarkup);
+        const actualWrap = document.createElement('div');
+        actualWrap.className = 'preview-actual';
+        actualWrap.appendChild(createSvgElement(building.viewBox, vb.w, vb.h, combinedMarkup));
+        const actualLabel = document.createElement('span');
+        actualLabel.textContent = building.actualNote ? `1:1 (${building.actualNote})` : `1:1 (${building.tiles[0] * 32}px)`;
+        actualWrap.appendChild(actualLabel);
+
+        previewBox.append(zoomedSvg, actualWrap);
+
+        const partsStrip = document.createElement('div');
+        partsStrip.className = 'parts-strip';
+        for (const part of building.parts) {
+          const item = document.createElement('div');
+          item.className = 'part-item';
+
+          const left = document.createElement('div');
+          left.className = 'part-left';
+
+          const thumb = document.createElement('div');
+          thumb.className = 'part-thumb';
+          thumb.appendChild(createSvgElement(part.viewBox || building.viewBox, 22, 22, part.markup));
+
+          const name = document.createElement('div');
+          name.className = 'part-name';
+          name.textContent = part.label;
+
+          left.append(thumb, name);
+
+          const tag = document.createElement('div');
+          tag.className = 'part-tag';
+          tag.textContent = part.tag;
+
+          item.append(left, tag);
+          partsStrip.appendChild(item);
+        }
+
+        card.append(top, previewBox, partsStrip);
+        gridEl.appendChild(card);
+      }
+
+      // 3. Chuyển đổi nền tối / nền cỏ map
+      const bgBtns = Array.from(document.querySelectorAll('[data-bg]'));
+      bgBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.body.classList.toggle('grass-bg', btn.dataset.bg === 'grass');
+          for (const other of bgBtns) {
+            other.setAttribute('aria-pressed', String(other === btn));
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

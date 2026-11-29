@@ -1,15 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDING_BANNER, BUILDING_CORE, BUILDING_ELECTRIC_TURRET, BUILDING_ROUTER } from '../config';
+import {
+  BUILDING_BANNER,
+  BUILDING_CORE,
+  BUILDING_ELECTRIC_TURRET,
+  BUILDING_JUNCTION,
+  BUILDING_POWER_NODE,
+  BUILDING_ROUTER,
+  BUILDING_WINDMILL,
+} from '../config';
 import { getBuildableTypes } from './getBuildableTypes';
 import { getEntityDefinition } from './getEntityDefinition';
 
 describe('getBuildableTypes', () => {
-  it('có 7 loại công trình, bắt đầu bằng băng chuyền, có router ở thứ 2, kết thúc bằng trụ điện', () => {
+  it('có 10 loại công trình, gồm băng chuyền, router, junction, dàn khoan, cối xay gió, trụ cột nối điện, tường và trụ súng', () => {
     const types = getBuildableTypes();
-    expect(types).toHaveLength(7);
+    expect(types).toHaveLength(10);
     expect(types[0]).toBe(BUILDING_BANNER);
     expect(types[1]).toBe(BUILDING_ROUTER);
-    expect(types[6]).toBe(BUILDING_ELECTRIC_TURRET);
+    expect(types[2]).toBe(BUILDING_JUNCTION);
+    expect(types).toContain(BUILDING_WINDMILL);
+    expect(types).toContain(BUILDING_POWER_NODE);
+    expect(types[9]).toBe(BUILDING_ELECTRIC_TURRET);
   });
 
   it('không có nhà chính và không có đơn vị — chỉ công trình', () => {
@@ -27,6 +38,6 @@ describe('getBuildableTypes', () => {
 
   it('trả mảng mới: sửa kết quả không làm hỏng lần gọi sau', () => {
     getBuildableTypes().pop();
-    expect(getBuildableTypes()).toHaveLength(7);
+    expect(getBuildableTypes()).toHaveLength(10);
   });
 });

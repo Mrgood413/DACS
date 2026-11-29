@@ -24,23 +24,23 @@ export const SPAWN_NODE_GROUPS: SpawnNodeGroupTemplate[] = [
     nodes: [
       {
         id: 1,
-        position: { x: 38, y: -5 },
+        position: { x: 43, y: -1 },
         inwardDirection: { x: 0, y: 1 },
-        darkZone: { center: { x: 38, y: -10 }, radius: 6, visual: { color: 0x000000, alpha: 0.8 } },
+        darkZone: { center: { x: 43, y: -10 }, radius: 6, visual: { color: 0x000000, alpha: 0.8 } },
       },
       {
         id: 2,
-        position: { x: 50, y: -5 },
+        position: { x: 55, y: -1 },
         inwardDirection: { x: 0, y: 1 },
-        darkZone: { center: { x: 50, y: -10 }, radius: 6, visual: { color: 0x000000, alpha: 0.8 } },
+        darkZone: { center: { x: 55, y: -10 }, radius: 6, visual: { color: 0x000000, alpha: 0.8 } },
       },
     ],
-    selectionRule: { kind: 'random' },
+    selectionRule: { kind: 'roundRobin' },
   },
   {
     id: 2,
     nodes: [], // sẽ bổ sung sau nếu cần
-    selectionRule: { kind: 'random' },
+    selectionRule: { kind: 'roundRobin' },
   },
 ];
 

@@ -4,18 +4,21 @@ import {
   AMMO_BAR_COLOR,
   BUILDING_ELECTRIC_TURRET,
   BUILDING_TURRET,
+  ENEMY_HEALTH_BAR_COLOR,
   HEALTH_BAR_BACKGROUND_COLOR,
   HEALTH_BAR_COLOR,
   HEALTH_BAR_HEIGHT,
   HEALTH_BAR_OFFSET,
   TILE_SIZE,
+  UNIT_BUG,
 } from '../config';
 import type { Entity, Point } from '../types';
 import { shouldShowHealthBar } from './shouldShowHealthBar';
 
 /**
- * Xoá hình cũ rồi vẽ thanh máu/đạn dưới các công trình cần hiện. Gọi mỗi khung hình.
+ * Xoá hình cũ rồi vẽ thanh máu/đạn dưới các công trình hoặc enemy đang bị thương. Gọi mỗi khung hình.
  * Công trình thường: thanh máu xanh theo tỉ lệ hp/maxHp.
+ * Enemy (bug) bị thương: thanh máu đỏ theo tỉ lệ hp/maxHp.
  * Trụ súng đã xây xong: thanh đạn (đen → vàng, theo ammo/maxAmmo), dùng cùng luật hiển thị như thanh máu.
  * Trụ súng đang xây: vẫn hiện thanh máu xây dựng như bình thường.
  * graphics phải nằm trong lớp thế giới (di chuyển theo camera).
@@ -43,9 +46,10 @@ export function drawHealthBars(graphics: Graphics, entities: Entity[], mouseWorl
       }
     } else {
       const ratio = entity.maxHp > 0 ? Math.max(0, Math.min(1, entity.hp / entity.maxHp)) : 0;
+      const fillColor = entity.type === UNIT_BUG ? ENEMY_HEALTH_BAR_COLOR : HEALTH_BAR_COLOR;
       graphics.rect(x, y, width, HEALTH_BAR_HEIGHT).fill(HEALTH_BAR_BACKGROUND_COLOR);
       if (ratio > 0) {
-        graphics.rect(x, y, width * ratio, HEALTH_BAR_HEIGHT).fill(HEALTH_BAR_COLOR);
+        graphics.rect(x, y, width * ratio, HEALTH_BAR_HEIGHT).fill(fillColor);
       }
     }
   }

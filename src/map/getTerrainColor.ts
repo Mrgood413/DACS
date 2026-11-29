@@ -8,19 +8,19 @@ import {
 } from '../config';
 
 /**
- * Bảng màu của từng loại địa hình — theo artstyle.png (sprite sheet ID-094).
- * - Cỏ: xanh lá trung bình.
- * - Quặng sắt: nền đá xám xanh đậm (chi tiết đá sáng vẽ ở drawEnvironmentTiles).
- * - Quặng đồng: nền đất nâu (chi tiết cục quặng cam vẽ ở drawEnvironmentTiles).
- * - Cát: kem nhạt.
- * - Nước: xanh ngọc (teal).
+ * Bảng màu của từng loại địa hình — theo thiết kế Figma.
+ * - Cỏ: #76B947.
+ * - Quặng sắt: #748EA4.
+ * - Quặng đồng: #D97A38.
+ * - Cát: #E3CF8E.
+ * - Nước: #4E9ED6.
  */
 const TERRAIN_COLORS: Record<number, number> = {
-  [TERRAIN_GRASS]: 0x55a639,
-  [TERRAIN_IRON_ORE]: 0x454e5c,
-  [TERRAIN_COPPER_ORE]: 0x6e4a33,
-  [TERRAIN_SAND]: 0xf2e3b3,
-  [TERRAIN_WATER]: 0x1f8fa0,
+  [TERRAIN_GRASS]: 0x76b947,
+  [TERRAIN_IRON_ORE]: 0x748ea4,
+  [TERRAIN_COPPER_ORE]: 0xd97a38,
+  [TERRAIN_SAND]: 0xe3cf8e,
+  [TERRAIN_WATER]: 0x4e9ed6,
 };
 
 /**

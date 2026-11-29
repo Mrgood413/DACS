@@ -1,0 +1,2325 @@
+/* ô địa hình */
+
+position: relative;
+width: 615px;
+height: 312px;
+
+background: #FFFFFF;
+
+
+/* ô cỏ */
+
+position: absolute;
+width: 128px;
+height: 128px;
+left: 0px;
+top: 0px;
+
+
+
+/* cỏ */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+background: #76B947;
+
+
+/* ô cát */
+
+position: absolute;
+width: 128px;
+height: 128px;
+left: 256px;
+top: 0px;
+
+
+
+/* cát */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+background: #E3CF8E;
+
+
+/* ô nước */
+
+position: absolute;
+width: 128px;
+height: 128px;
+left: 128px;
+top: 0px;
+
+
+
+/* nước */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+background: #4E9ED6;
+
+
+/* vật thể trên địa hình */
+
+position: relative;
+width: 1111px;
+height: 238px;
+
+background: #FFFFFF;
+
+
+/* vật thể cây */
+
+position: absolute;
+width: 256px;
+height: 256px;
+left: 0px;
+top: 0px;
+
+
+
+/* cây */
+
+position: absolute;
+left: 7.03%;
+right: 7.03%;
+top: 7.03%;
+bottom: 7.03%;
+
+
+
+/* tree_canopy */
+
+position: absolute;
+left: 7.03%;
+right: 7.03%;
+top: 7.03%;
+bottom: 7.03%;
+
+
+
+/* outer_canopy */
+
+position: absolute;
+left: 7.03%;
+right: 7.03%;
+top: 7.03%;
+bottom: 7.03%;
+
+background: #4E8E2C;
+border: 8px solid #4F4B42;
+
+
+/* inner_canopy */
+
+position: absolute;
+left: 21.09%;
+right: 21.09%;
+top: 21.09%;
+bottom: 21.09%;
+
+background: #63A83B;
+
+
+/* vật thể bụi cây */
+
+position: absolute;
+width: 128px;
+height: 128px;
+left: 238px;
+top: 0px;
+
+
+
+/* bụi cây */
+
+position: absolute;
+left: 15.62%;
+right: 16.3%;
+top: 17.97%;
+bottom: 17.69%;
+
+
+
+/* shrub_shape */
+
+position: absolute;
+left: 15.62%;
+right: 16.3%;
+top: 17.97%;
+bottom: 17.69%;
+
+background: #589E32;
+border: 6px solid #4F4B42;
+
+
+/* ô quặng đồng */
+
+position: absolute;
+width: 128px;
+height: 128px;
+left: 494px;
+top: -2px;
+
+
+
+/* quẳng đồng */
+
+position: absolute;
+left: 14.84%;
+right: 14.06%;
+top: 13.28%;
+bottom: 13.28%;
+
+
+
+/* copper_chunks */
+
+position: absolute;
+left: 14.84%;
+right: 14.06%;
+top: 13.28%;
+bottom: 13.28%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 17.19%;
+right: 64.06%;
+top: 14.84%;
+bottom: 63.28%;
+
+background: #EE9958;
+border: 4.5px solid #4F4B42;
+
+
+/* Vector */
+
+position: absolute;
+left: 63.28%;
+right: 19.53%;
+top: 13.28%;
+bottom: 67.19%;
+
+background: #EE9958;
+border: 4.5px solid #4F4B42;
+
+
+/* Vector */
+
+position: absolute;
+left: 36.72%;
+right: 33.59%;
+top: 35.16%;
+bottom: 30.47%;
+
+background: #EE9958;
+border: 4.5px solid #4F4B42;
+
+
+/* Vector */
+
+position: absolute;
+left: 14.84%;
+right: 67.97%;
+top: 61.72%;
+bottom: 18.75%;
+
+background: #EE9958;
+border: 4.5px solid #4F4B42;
+
+
+/* Vector */
+
+position: absolute;
+left: 64.06%;
+right: 14.06%;
+top: 61.72%;
+bottom: 13.28%;
+
+background: #EE9958;
+border: 4.5px solid #4F4B42;
+
+
+/* ô quặng sắt */
+
+position: absolute;
+width: 128px;
+height: 128px;
+left: 366px;
+top: 0px;
+
+
+
+/* quẳng sắt */
+
+position: absolute;
+left: 9.38%;
+right: 8.59%;
+top: 10.94%;
+bottom: 10.94%;
+
+
+
+/* iron_chunks */
+
+position: absolute;
+left: 9.38%;
+right: 8.59%;
+top: 10.94%;
+bottom: 10.94%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 12.5%;
+right: 67.19%;
+top: 12.5%;
+bottom: 67.19%;
+
+background: #94B0C7;
+border: 4.5px solid #4F4B42;
+
+
+/* Vector */
+
+position: absolute;
+left: 60.94%;
+right: 21.88%;
+top: 10.94%;
+bottom: 71.88%;
+
+background: #94B0C7;
+border: 4.5px solid #4F4B42;
+
+
+/* Vector */
+
+position: absolute;
+left: 32.81%;
+right: 37.5%;
+top: 33.59%;
+bottom: 36.72%;
+
+background: #94B0C7;
+border: 4.5px solid #4F4B42;
+
+
+/* Vector */
+
+position: absolute;
+left: 9.38%;
+right: 71.88%;
+top: 70.31%;
+bottom: 10.94%;
+
+background: #94B0C7;
+border: 4.5px solid #4F4B42;
+
+
+/* Vector */
+
+position: absolute;
+left: 69.53%;
+right: 8.59%;
+top: 52.34%;
+bottom: 25.78%;
+
+background: #94B0C7;
+border: 4.5px solid #4F4B42;
+
+
+/* vật thể tường đá */
+
+position: absolute;
+width: 128px;
+height: 128px;
+left: 622px;
+top: 3px;
+
+
+
+/* tường đá */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 0%;
+right: 0%;
+top: 0%;
+bottom: 0%;
+
+background: #9198A2;
+
+
+/* Vector */
+
+position: absolute;
+left: 1.56%;
+right: 1.56%;
+top: 1.56%;
+bottom: 1.56%;
+
+border: 4px solid #464A50;
+
+
+/* GUI trong trận */
+
+position: relative;
+width: 7720px;
+height: 1220px;
+
+
+
+/* GUI tổng thể */
+
+position: absolute;
+left: 0%;
+right: 75.97%;
+top: 3.28%;
+bottom: 2.95%;
+
+
+
+/* màn hình */
+
+position: absolute;
+left: 0%;
+right: 75.97%;
+top: 3.28%;
+bottom: 2.95%;
+
+background: #D9D9D9;
+
+
+/* Map */
+
+position: absolute;
+left: 0.31%;
+right: 94.75%;
+top: 5.25%;
+bottom: 66.48%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 0.31%;
+right: 94.75%;
+top: 5.25%;
+bottom: 66.48%;
+
+background: #141519;
+border: 2px solid #FFD37F;
+
+
+/* thời gian và số wave */
+
+position: absolute;
+left: 0.31%;
+right: 94.75%;
+top: 34.51%;
+bottom: 59.18%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 0.31%;
+right: 94.75%;
+top: 34.51%;
+bottom: 59.18%;
+
+background: rgba(27, 28, 33, 0.94);
+border: 2px solid #FFD37F;
+
+
+/* Wave: 1/3 */
+
+position: absolute;
+left: 0.52%;
+right: 98.37%;
+top: 35.66%;
+bottom: 62.54%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 18px;
+line-height: 22px;
+/* identical to box height */
+
+color: #FFD37F;
+
+
+
+/* Bắt đầu sau: 2:00 */
+
+position: absolute;
+left: 0.52%;
+right: 97.49%;
+top: 37.79%;
+bottom: 60.41%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 18px;
+line-height: 22px;
+/* identical to box height */
+
+color: #FFD37F;
+
+
+
+/* thông tin tài nguyên */
+
+position: absolute;
+left: 0.31%;
+right: 96.92%;
+top: 66.64%;
+bottom: 4.75%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 0.31%;
+right: 96.92%;
+top: 66.64%;
+bottom: 4.75%;
+
+background: rgba(27, 28, 33, 0.94);
+border: 2px solid #3C404D;
+
+
+/* Vector */
+
+position: absolute;
+left: 0.34%;
+right: 96.94%;
+top: 66.8%;
+bottom: 29.92%;
+
+background: #14161C;
+
+
+/* Vector */
+
+position: absolute;
+left: 0.34%;
+right: 96.94%;
+top: 70.08%;
+bottom: 29.92%;
+
+background: #000000;
+border: 1px solid #3C404D;
+
+
+/* TÀI NGUYÊN */
+
+position: absolute;
+left: 0.49%;
+right: 98.55%;
+top: 67.79%;
+bottom: 30.98%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 12px;
+line-height: 15px;
+/* identical to box height */
+
+color: #FFD37F;
+
+
+
+/* đồng */
+
+position: absolute;
+left: 0.31%;
+right: 97.1%;
+top: 70.08%;
+bottom: 25.16%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 0.31%;
+right: 97.1%;
+top: 70.08%;
+bottom: 25.16%;
+
+background: #262932;
+border: 1px solid #3C404D;
+
+
+/* Vector */
+
+position: absolute;
+left: 0.51%;
+right: 99.24%;
+top: 71.72%;
+bottom: 26.8%;
+
+background: #D97A38;
+border: 1px solid rgba(255, 255, 255, 0.2);
+
+
+/* Đồng */
+
+position: absolute;
+left: 0.9%;
+right: 98.59%;
+top: 71.72%;
+bottom: 26.89%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 17px;
+/* identical to box height */
+
+color: #F4F4F6;
+
+
+
+/* 340 */
+
+position: absolute;
+left: 2.14%;
+right: 97.29%;
+top: 71.39%;
+bottom: 26.64%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 20px;
+line-height: 24px;
+text-align: right;
+
+color: #FFD37F;
+
+
+
+/* sắt */
+
+position: absolute;
+left: 0.31%;
+right: 97.1%;
+top: 74.84%;
+bottom: 20.41%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 0.31%;
+right: 97.1%;
+top: 74.84%;
+bottom: 20.41%;
+
+background: #262932;
+border: 1px solid #3C404D;
+
+
+/* Vector */
+
+position: absolute;
+left: 0.51%;
+right: 99.24%;
+top: 76.48%;
+bottom: 22.05%;
+
+background: #8A94A3;
+border: 1px solid rgba(255, 255, 255, 0.2);
+
+
+/* Sắt */
+
+position: absolute;
+left: 0.9%;
+right: 98.78%;
+top: 76.48%;
+bottom: 22.13%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 14px;
+line-height: 17px;
+/* identical to box height */
+
+color: #F4F4F6;
+
+
+
+/* 215 */
+
+position: absolute;
+left: 2.21%;
+right: 97.29%;
+top: 76.15%;
+bottom: 21.89%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 20px;
+line-height: 24px;
+text-align: right;
+
+color: #FFD37F;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 0.49%;
+right: 97.1%;
+top: 91.89%;
+bottom: 8.11%;
+
+background: #000000;
+border: 1px solid #3C404D;
+
+
+/* Tổng tài nguyên */
+
+position: absolute;
+left: 0.49%;
+right: 98.01%;
+top: 92.7%;
+bottom: 6.07%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 400;
+font-size: 12px;
+line-height: 15px;
+/* identical to box height */
+
+color: #9AA2AD;
+
+
+
+/* 555 */
+
+position: absolute;
+left: 2.59%;
+right: 97.1%;
+top: 92.7%;
+bottom: 6.07%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 12px;
+line-height: 15px;
+/* identical to box height */
+text-align: right;
+
+color: #F4F4F6;
+
+
+
+/* cài đặt */
+
+position: absolute;
+left: 22.99%;
+right: 76.28%;
+top: 5.25%;
+bottom: 89.84%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 22.99%;
+right: 76.28%;
+top: 5.25%;
+bottom: 89.84%;
+
+background: rgba(27, 28, 33, 0.94);
+border: 2px solid #3C404D;
+
+
+/* Group */
+
+position: absolute;
+left: 23.2%;
+right: 76.49%;
+top: 6.72%;
+bottom: 91.32%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 23.31%;
+right: 76.6%;
+top: 7.39%;
+bottom: 91.98%;
+
+border: 2px solid #F4F4F6;
+
+
+/* Vector */
+
+position: absolute;
+left: 23.2%;
+right: 76.49%;
+top: 6.72%;
+bottom: 91.32%;
+
+border: 2px solid #F4F4F6;
+
+
+/* lựa chọn chế độ */
+
+position: absolute;
+left: 16.55%;
+right: 76.28%;
+top: 70.74%;
+bottom: 21.64%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 16.55%;
+right: 76.28%;
+top: 70.74%;
+bottom: 21.64%;
+
+background: rgba(27, 28, 33, 0.94);
+border: 2px solid #FFD37F;
+
+
+/* xây dựng */
+
+position: absolute;
+left: 16.76%;
+right: 81.09%;
+top: 72.05%;
+bottom: 22.95%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 16.76%;
+right: 81.09%;
+top: 72.05%;
+bottom: 22.95%;
+
+background: #3A321D;
+border: 2px solid #FFD37F;
+
+
+/* Xây dựng */
+
+position: absolute;
+left: 17.15%;
+right: 81.87%;
+top: 73.69%;
+bottom: 24.75%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 19px;
+text-align: center;
+
+color: #FFD37F;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 18.29%;
+right: 81.37%;
+top: 73.61%;
+bottom: 24.51%;
+
+background: rgba(0, 0, 0, 0.35);
+border: 1px solid rgba(255, 255, 255, 0.18);
+
+
+/* Q */
+
+position: absolute;
+left: 18.39%;
+right: 81.47%;
+top: 73.85%;
+bottom: 24.84%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 13px;
+line-height: 16px;
+/* identical to box height */
+text-align: center;
+
+color: #FFD37F;
+
+
+
+/* xóa công trình */
+
+position: absolute;
+left: 19.06%;
+right: 78.79%;
+top: 72.05%;
+bottom: 22.95%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 19.06%;
+right: 78.79%;
+top: 72.05%;
+bottom: 22.95%;
+
+background: #262932;
+border: 1px solid rgba(255, 91, 91, 0.45);
+
+
+/* Phá bỏ */
+
+position: absolute;
+left: 19.59%;
+right: 79.71%;
+top: 73.69%;
+bottom: 24.75%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 19px;
+text-align: center;
+
+color: #FF9A9A;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 20.54%;
+right: 79.15%;
+top: 73.61%;
+bottom: 24.51%;
+
+background: rgba(0, 0, 0, 0.35);
+border: 1px solid rgba(255, 255, 255, 0.18);
+
+
+/* E */
+
+position: absolute;
+left: 20.64%;
+right: 79.25%;
+top: 73.85%;
+bottom: 24.84%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 13px;
+line-height: 16px;
+/* identical to box height */
+text-align: center;
+
+color: #FF9A9A;
+
+
+
+/* sửa chữa */
+
+position: absolute;
+left: 21.36%;
+right: 76.49%;
+top: 72.05%;
+bottom: 22.95%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 21.36%;
+right: 76.49%;
+top: 72.05%;
+bottom: 22.95%;
+
+background: #262932;
+border: 1px solid rgba(110, 224, 110, 0.45);
+
+
+/* Sửa chữa */
+
+position: absolute;
+left: 21.76%;
+right: 77.27%;
+top: 73.69%;
+bottom: 24.75%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 16px;
+line-height: 19px;
+text-align: center;
+
+color: #9BE89B;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 22.89%;
+right: 76.8%;
+top: 73.61%;
+bottom: 24.51%;
+
+background: rgba(0, 0, 0, 0.35);
+border: 1px solid rgba(255, 255, 255, 0.18);
+
+
+/* R */
+
+position: absolute;
+left: 22.99%;
+right: 76.89%;
+top: 73.85%;
+bottom: 24.84%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 13px;
+line-height: 16px;
+/* identical to box height */
+text-align: center;
+
+color: #9BE89B;
+
+
+
+/* thông tin */
+
+position: absolute;
+left: 16.55%;
+right: 76.28%;
+top: 79.18%;
+bottom: 4.75%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 16.55%;
+right: 76.28%;
+top: 79.18%;
+bottom: 4.75%;
+
+background: rgba(27, 28, 33, 0.94);
+border: 2px solid #3C404D;
+
+
+/* GUI thắng trận */
+
+position: absolute;
+left: 25.32%;
+right: 50.65%;
+top: 3.28%;
+bottom: 2.95%;
+
+
+
+/* màn hình */
+
+position: absolute;
+left: 25.32%;
+right: 50.65%;
+top: 3.28%;
+bottom: 2.95%;
+
+background: #D9D9D9;
+
+
+/* mờ nền */
+
+position: absolute;
+left: 25.32%;
+right: 50.65%;
+top: 3.28%;
+bottom: 2.95%;
+
+background: rgba(12, 13, 17, 0.72);
+
+
+/* Bảng thông tin trận */
+
+position: absolute;
+left: 32.13%;
+right: 57.45%;
+top: 26.97%;
+bottom: 26.64%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 32.13%;
+right: 57.45%;
+top: 26.97%;
+bottom: 26.64%;
+
+background: #1B1C21;
+border: 2px solid #FFD37F;
+
+
+/* bảng thắng trận */
+
+position: absolute;
+left: 32.16%;
+right: 57.48%;
+top: 27.13%;
+bottom: 45.08%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 32.16%;
+right: 57.48%;
+top: 27.13%;
+bottom: 45.08%;
+
+background: #1B1C21;
+
+
+/* Vector */
+
+position: absolute;
+left: 32.16%;
+right: 57.48%;
+top: 54.92%;
+bottom: 45.08%;
+
+background: #000000;
+border: 1px solid #3C404D;
+
+
+/* CHIẾN THẮNG */
+
+position: absolute;
+left: 35.06%;
+right: 60.39%;
+top: 40.41%;
+bottom: 54.59%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 50px;
+line-height: 61px;
+/* identical to box height */
+text-align: center;
+
+color: #6EE06E;
+
+
+
+/* Đã đẩy lùi toàn bộ đợt tấn công */
+
+position: absolute;
+left: 35.61%;
+right: 60.93%;
+top: 46.31%;
+bottom: 51.89%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 400;
+font-size: 18px;
+line-height: 22px;
+/* identical to box height */
+text-align: center;
+
+color: #C3C8D2;
+
+
+
+/* số wave */
+
+position: absolute;
+left: 32.16%;
+right: 64.39%;
+top: 54.92%;
+bottom: 32.95%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 32.16%;
+right: 64.39%;
+top: 54.92%;
+bottom: 32.95%;
+
+background: #22252E;
+
+
+/* Vector */
+
+position: absolute;
+left: 35.61%;
+right: 64.39%;
+top: 54.92%;
+bottom: 32.95%;
+
+background: #000000;
+border: 1px solid #3C404D;
+
+
+/* WAVE */
+
+position: absolute;
+left: 33.63%;
+right: 65.86%;
+top: 58.28%;
+bottom: 40.41%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 13px;
+line-height: 16px;
+/* identical to box height */
+text-align: center;
+
+color: #9AA2AD;
+
+
+
+/* 3/3 */
+
+position: absolute;
+left: 33.46%;
+right: 65.7%;
+top: 60.16%;
+bottom: 36.07%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 38px;
+line-height: 46px;
+/* identical to box height */
+text-align: center;
+
+color: #FFD37F;
+
+
+
+/* tài nguyên thu được */
+
+position: absolute;
+left: 35.61%;
+right: 60.93%;
+top: 54.92%;
+bottom: 32.95%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 35.61%;
+right: 60.93%;
+top: 54.92%;
+bottom: 32.95%;
+
+background: #22252E;
+
+
+/* Vector */
+
+position: absolute;
+left: 39.07%;
+right: 60.93%;
+top: 54.92%;
+bottom: 32.95%;
+
+background: #000000;
+border: 1px solid #3C404D;
+
+
+/* TÀI NGUYÊN */
+
+position: absolute;
+left: 36.82%;
+right: 62.14%;
+top: 58.28%;
+bottom: 40.41%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 13px;
+line-height: 16px;
+/* identical to box height */
+text-align: center;
+
+color: #9AA2AD;
+
+
+
+/* 555 */
+
+position: absolute;
+left: 36.86%;
+right: 62.18%;
+top: 60.16%;
+bottom: 36.07%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 38px;
+line-height: 46px;
+/* identical to box height */
+text-align: center;
+
+color: #FFD37F;
+
+
+
+/* số quái hạ */
+
+position: absolute;
+left: 39.07%;
+right: 57.48%;
+top: 54.92%;
+bottom: 32.95%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 39.07%;
+right: 57.48%;
+top: 54.92%;
+bottom: 32.95%;
+
+background: #22252E;
+
+
+/* ĐỊCH ĐÃ HẠ */
+
+position: absolute;
+left: 40.29%;
+right: 58.7%;
+top: 58.28%;
+bottom: 40.41%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 13px;
+line-height: 16px;
+/* identical to box height */
+text-align: center;
+
+color: #9AA2AD;
+
+
+
+/* 64 */
+
+position: absolute;
+left: 40.46%;
+right: 58.88%;
+top: 60.16%;
+bottom: 36.07%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 38px;
+line-height: 46px;
+/* identical to box height */
+text-align: center;
+
+color: #FFD37F;
+
+
+
+/* nút thoát */
+
+position: absolute;
+left: 32.16%;
+right: 57.48%;
+top: 67.05%;
+bottom: 26.8%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 32.16%;
+right: 57.48%;
+top: 67.05%;
+bottom: 26.8%;
+
+background: #FFD37F;
+
+
+/* Vector */
+
+position: absolute;
+left: 32.16%;
+right: 57.48%;
+top: 67.13%;
+bottom: 32.87%;
+
+background: #000000;
+border: 2px solid #FFE7B3;
+
+
+/* THOÁT */
+
+position: absolute;
+left: 36.84%;
+right: 62.16%;
+top: 68.93%;
+bottom: 28.85%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 22px;
+line-height: 27px;
+/* identical to box height */
+text-align: center;
+
+color: #181A20;
+
+
+
+/* GUI thua trận */
+
+position: absolute;
+left: 50.65%;
+right: 25.32%;
+top: 3.28%;
+bottom: 2.95%;
+
+
+
+/* màn hình */
+
+position: absolute;
+left: 50.65%;
+right: 25.32%;
+top: 3.28%;
+bottom: 2.95%;
+
+background: #D9D9D9;
+
+
+/* mờ nền */
+
+position: absolute;
+left: 50.65%;
+right: 25.32%;
+top: 3.28%;
+bottom: 2.95%;
+
+background: rgba(12, 13, 17, 0.72);
+
+
+/* Bảng thông tin trận */
+
+position: absolute;
+left: 57.45%;
+right: 32.13%;
+top: 26.97%;
+bottom: 26.64%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 57.45%;
+right: 32.13%;
+top: 26.97%;
+bottom: 26.64%;
+
+background: #1B1C21;
+border: 2px solid #FFD37F;
+
+
+/* bảng thua trận */
+
+position: absolute;
+left: 57.48%;
+right: 32.16%;
+top: 27.13%;
+bottom: 45.08%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 57.48%;
+right: 32.16%;
+top: 27.13%;
+bottom: 45.08%;
+
+background: #1B1C21;
+
+
+/* Vector */
+
+position: absolute;
+left: 57.48%;
+right: 32.16%;
+top: 54.92%;
+bottom: 45.08%;
+
+background: #000000;
+border: 1px solid #3C404D;
+
+
+/* THẤT BẠI */
+
+position: absolute;
+left: 61.15%;
+right: 35.82%;
+top: 40.41%;
+bottom: 54.59%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 50px;
+line-height: 61px;
+/* identical to box height */
+text-align: center;
+
+color: #FF5B5B;
+
+
+
+/* Nhà chính đã bị phá hủy */
+
+position: absolute;
+left: 61.33%;
+right: 36%;
+top: 46.31%;
+bottom: 51.89%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 400;
+font-size: 18px;
+line-height: 22px;
+/* identical to box height */
+text-align: center;
+
+color: #C3C8D2;
+
+
+
+/* số wave */
+
+position: absolute;
+left: 57.48%;
+right: 39.07%;
+top: 54.92%;
+bottom: 32.95%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 57.48%;
+right: 39.07%;
+top: 54.92%;
+bottom: 32.95%;
+
+background: #22252E;
+
+
+/* Vector */
+
+position: absolute;
+left: 60.93%;
+right: 39.07%;
+top: 54.92%;
+bottom: 32.95%;
+
+background: #000000;
+border: 1px solid #3C404D;
+
+
+/* WAVE */
+
+position: absolute;
+left: 58.96%;
+right: 40.54%;
+top: 58.28%;
+bottom: 40.41%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 13px;
+line-height: 16px;
+/* identical to box height */
+text-align: center;
+
+color: #9AA2AD;
+
+
+
+/* 2/3 */
+
+position: absolute;
+left: 58.79%;
+right: 40.38%;
+top: 60.16%;
+bottom: 36.07%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 38px;
+line-height: 46px;
+/* identical to box height */
+text-align: center;
+
+color: #FFD37F;
+
+
+
+/* tài nguyên thu được */
+
+position: absolute;
+left: 60.93%;
+right: 35.61%;
+top: 54.92%;
+bottom: 32.95%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 60.93%;
+right: 35.61%;
+top: 54.92%;
+bottom: 32.95%;
+
+background: #22252E;
+
+
+/* Vector */
+
+position: absolute;
+left: 64.39%;
+right: 35.61%;
+top: 54.92%;
+bottom: 32.95%;
+
+background: #000000;
+border: 1px solid #3C404D;
+
+
+/* TÀI NGUYÊN */
+
+position: absolute;
+left: 62.14%;
+right: 36.82%;
+top: 58.28%;
+bottom: 40.41%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 13px;
+line-height: 16px;
+/* identical to box height */
+text-align: center;
+
+color: #9AA2AD;
+
+
+
+/* 290 */
+
+position: absolute;
+left: 62.17%;
+right: 36.85%;
+top: 60.16%;
+bottom: 36.07%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 38px;
+line-height: 46px;
+/* identical to box height */
+text-align: center;
+
+color: #FFD37F;
+
+
+
+/* số quái hạ */
+
+position: absolute;
+left: 64.39%;
+right: 32.16%;
+top: 54.92%;
+bottom: 32.95%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 64.39%;
+right: 32.16%;
+top: 54.92%;
+bottom: 32.95%;
+
+background: #22252E;
+
+
+/* ĐỊCH ĐÃ HẠ */
+
+position: absolute;
+left: 65.61%;
+right: 33.38%;
+top: 58.28%;
+bottom: 40.41%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 13px;
+line-height: 16px;
+/* identical to box height */
+text-align: center;
+
+color: #9AA2AD;
+
+
+
+/* 29 */
+
+position: absolute;
+left: 65.79%;
+right: 33.56%;
+top: 60.16%;
+bottom: 36.07%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 38px;
+line-height: 46px;
+/* identical to box height */
+text-align: center;
+
+color: #FFD37F;
+
+
+
+/* nút thoát */
+
+position: absolute;
+left: 57.48%;
+right: 32.16%;
+top: 67.05%;
+bottom: 26.8%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 57.48%;
+right: 32.16%;
+top: 67.05%;
+bottom: 26.8%;
+
+background: #FFD37F;
+
+
+/* Vector */
+
+position: absolute;
+left: 57.48%;
+right: 32.16%;
+top: 67.13%;
+bottom: 32.87%;
+
+background: #000000;
+border: 2px solid #FFE7B3;
+
+
+/* THOÁT */
+
+position: absolute;
+left: 62.16%;
+right: 36.84%;
+top: 68.93%;
+bottom: 28.85%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 22px;
+line-height: 27px;
+/* identical to box height */
+text-align: center;
+
+color: #181A20;
+
+
+
+/* GUI hộp cài đặt */
+
+position: absolute;
+left: 75.97%;
+right: 0%;
+top: 3.28%;
+bottom: 2.79%;
+
+
+
+/* màn hình */
+
+position: absolute;
+left: 75.97%;
+right: 0%;
+top: 3.28%;
+bottom: 2.95%;
+
+background: #D9D9D9;
+
+
+/* mờ nền */
+
+position: absolute;
+left: 76.28%;
+right: 0.31%;
+top: 5.25%;
+bottom: 4.75%;
+
+opacity: 0.45;
+
+
+/* Vector */
+
+position: absolute;
+left: 76.28%;
+right: 18.78%;
+top: 5.25%;
+bottom: 66.48%;
+
+background: #141519;
+border: 2px solid #FFD37F;
+
+
+/* Group */
+
+position: absolute;
+left: 76.28%;
+right: 18.78%;
+top: 34.51%;
+bottom: 59.18%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 76.28%;
+right: 18.78%;
+top: 34.51%;
+bottom: 59.18%;
+
+background: #1B1C21;
+border: 2px solid #FFD37F;
+
+
+/* Wave: 1/3 */
+
+position: absolute;
+left: 76.49%;
+right: 22.4%;
+top: 35.66%;
+bottom: 62.54%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 18px;
+line-height: 22px;
+/* identical to box height */
+
+color: #FFD37F;
+
+
+
+/* Bắt đầu sau: 2:00 */
+
+position: absolute;
+left: 76.49%;
+right: 21.52%;
+top: 37.79%;
+bottom: 60.41%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 18px;
+line-height: 22px;
+/* identical to box height */
+
+color: #FFD37F;
+
+
+
+/* Group */
+
+position: absolute;
+left: 76.28%;
+right: 20.95%;
+top: 66.64%;
+bottom: 4.75%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 76.28%;
+right: 20.95%;
+top: 66.64%;
+bottom: 4.75%;
+
+background: #1B1C21;
+border: 2px solid #3C404D;
+
+
+/* Vector */
+
+position: absolute;
+left: 76.31%;
+right: 20.97%;
+top: 66.8%;
+bottom: 29.92%;
+
+background: #14161C;
+
+
+/* TÀI NGUYÊN */
+
+position: absolute;
+left: 76.46%;
+right: 22.58%;
+top: 67.79%;
+bottom: 30.98%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 12px;
+line-height: 15px;
+/* identical to box height */
+
+color: #FFD37F;
+
+
+
+/* CORE */
+
+position: absolute;
+left: 78.43%;
+right: 21.13%;
+top: 67.79%;
+bottom: 30.98%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 12px;
+line-height: 15px;
+/* identical to box height */
+text-align: right;
+
+color: #FFD37F;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 92.53%;
+right: 0.31%;
+top: 70.74%;
+bottom: 21.64%;
+
+background: #1B1C21;
+border: 2px solid #FFD37F;
+
+
+/* Vector */
+
+position: absolute;
+left: 92.53%;
+right: 0.31%;
+top: 79.18%;
+bottom: 4.75%;
+
+background: #1B1C21;
+border: 2px solid #3C404D;
+
+
+/* cài đặt ẩn đi */
+
+position: absolute;
+left: 98.96%;
+right: 0.31%;
+top: 5.25%;
+bottom: 89.84%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 98.96%;
+right: 0.31%;
+top: 5.25%;
+bottom: 89.84%;
+
+background: #262932;
+border: 2px solid #FFD37F;
+
+
+/* Group */
+
+position: absolute;
+left: 99.17%;
+right: 0.52%;
+top: 6.72%;
+bottom: 91.32%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 99.28%;
+right: 0.62%;
+top: 7.39%;
+bottom: 91.98%;
+
+border: 2px solid #FFD37F;
+
+
+/* Vector */
+
+position: absolute;
+left: 99.17%;
+right: 0.52%;
+top: 6.72%;
+bottom: 91.32%;
+
+border: 2px solid #FFD37F;
+
+
+/* Backdrop_cai_dat */
+
+position: absolute;
+left: 75.97%;
+right: 0%;
+top: 3.28%;
+bottom: 2.79%;
+
+background: rgba(12, 13, 17, 0.72);
+
+
+/* trang cài đặt */
+
+position: absolute;
+left: 82.48%;
+right: 6.51%;
+top: 5.74%;
+bottom: 5.25%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 82.48%;
+right: 6.51%;
+top: 5.74%;
+bottom: 5.25%;
+
+background: #1B1C21;
+border: 2px solid #FFD37F;
+
+
+/* Header cài đặt */
+
+position: absolute;
+left: 82.51%;
+right: 6.53%;
+top: 5.9%;
+bottom: 87.38%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 82.51%;
+right: 6.53%;
+top: 5.9%;
+bottom: 87.38%;
+
+background: #15171D;
+
+
+/* Vector */
+
+position: absolute;
+left: 82.51%;
+right: 6.53%;
+top: 12.62%;
+bottom: 87.38%;
+
+background: #000000;
+border: 1px solid #3C404D;
+
+
+/* CÀI ĐẶT */
+
+position: absolute;
+left: 87.25%;
+right: 11.28%;
+top: 7.7%;
+bottom: 89.51%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 28px;
+line-height: 34px;
+/* identical to box height */
+text-align: center;
+
+color: #FFD37F;
+
+
+
+/* nút thoát */
+
+position: absolute;
+width: 60px;
+height: 60px;
+left: 7143px;
+top: 83px;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 92.53%;
+right: 6.7%;
+top: 6.8%;
+bottom: 88.28%;
+
+background: #262932;
+border: 2px solid #FF5B5B;
+
+
+/* Vector */
+
+position: absolute;
+left: 92.77%;
+right: 6.94%;
+top: 8.33%;
+bottom: 89.81%;
+
+border: 4px solid #FF5B5B;
+
+
+/* Footer cài đặt */
+
+position: absolute;
+left: 82.51%;
+right: 6.53%;
+top: 86.89%;
+bottom: 5.41%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 82.51%;
+right: 6.53%;
+top: 86.89%;
+bottom: 5.41%;
+
+background: #15171D;
+
+
+/* Vector */
+
+position: absolute;
+left: 82.51%;
+right: 6.53%;
+top: 86.89%;
+bottom: 13.11%;
+
+background: #000000;
+border: 1px solid #3C404D;
+
+
+/* Nut_thoat_tran */
+
+position: absolute;
+left: 86.3%;
+right: 10.33%;
+top: 88.61%;
+bottom: 7.13%;
+
+
+
+/* Vector */
+
+position: absolute;
+left: 86.3%;
+right: 10.33%;
+top: 88.61%;
+bottom: 7.13%;
+
+background: #FFD37F;
+border: 2px solid #FFE7B3;
+
+
+/* THOÁT */
+
+position: absolute;
+left: 87.58%;
+right: 11.61%;
+top: 89.84%;
+bottom: 8.36%;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 700;
+font-size: 18px;
+line-height: 22px;
+/* identical to box height */
+text-align: center;
+
+color: #181A20;
+

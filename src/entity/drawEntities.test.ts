@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Sprite, Texture } from 'pixi.js';
-import { BUILDING_BANNER, BUILDING_CORE, CONVEYOR_FRAME_SECONDS, UNIT_DRONE, TILE_SIZE } from '../config';
+import { BUILDING_BANNER, BUILDING_CORE, CONVEYOR_FRAME_SECONDS, TILE_SIZE, UNIT_BUG, UNIT_DRONE } from '../config';
 import { createConstructionSite } from './createConstructionSite';
 import { createEntity } from './createEntity';
 import { drawEntities } from './drawEntities';
@@ -103,5 +103,27 @@ describe('drawEntities', () => {
 
     layer.updateAnimations(CONVEYOR_FRAME_SECONDS);
     expect(sprite.texture).toBe(Texture.WHITE);
+  });
+
+  it('setMapBounds: ẩn enemy khi còn ở vùng tối ngoài ranh giới và hiện dần khi bước vào map', () => {
+    const bug = { ...createEntity(UNIT_BUG, 0, 0), id: 10, x: 5, y: -5 };
+    const layer = drawEntities([]);
+    layer.setMapBounds(20, 20);
+    layer.addEntity(bug);
+
+    // Ở vùng tối ngoài map (y = -5) → ẩn hoàn toàn.
+    expect(layer.children[0].visible).toBe(false);
+
+    // Bắt đầu bước qua ranh giới (y = -0.6 → 0.4 phần thân nằm trong map).
+    bug.y = -0.6;
+    layer.updateViews([bug]);
+    expect(layer.children[0].visible).toBe(true);
+    expect(layer.children[0].alpha).toBeCloseTo(0.4);
+
+    // Đã bước hẳn vào trong map (y = 0) → hiện rõ hoàn toàn.
+    bug.y = 0;
+    layer.updateViews([bug]);
+    expect(layer.children[0].visible).toBe(true);
+    expect(layer.children[0].alpha).toBe(1);
   });
 });

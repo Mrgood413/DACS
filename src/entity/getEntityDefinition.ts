@@ -5,8 +5,11 @@ import {
   BUILDING_DRILL,
   BUILDING_ELECTRIC_TURRET,
   BUILDING_IRON_WALL,
+  BUILDING_JUNCTION,
+  BUILDING_POWER_NODE,
   BUILDING_ROUTER,
   BUILDING_TURRET,
+  BUILDING_WINDMILL,
   UNIT_BUG,
   UNIT_DRONE,
 } from '../config';
@@ -14,7 +17,7 @@ import type { EntityDefinition, EntityType } from '../types';
 
 /**
  * Bảng định nghĩa chung của từng loại thực thể — nguồn duy nhất về kích thước, nhóm, khả năng xoay.
- * Kích thước tính theo ô: nhà chính 3×3, dàn khoan 2×2, các công trình khác 1×1, đơn vị 1×1.
+ * Kích thước tính theo ô: nhà chính 3×3, dàn khoan & cối xay gió 2×2, các công trình khác 1×1, đơn vị 1×1.
  */
 const ENTITY_DEFINITIONS: Record<EntityType, EntityDefinition> = {
   [BUILDING_CORE]: { type: BUILDING_CORE, width: 3, height: 3, group: 'Architecture', rotatable: false },
@@ -25,6 +28,9 @@ const ENTITY_DEFINITIONS: Record<EntityType, EntityDefinition> = {
   [BUILDING_COPPER_WALL]: { type: BUILDING_COPPER_WALL, width: 1, height: 1, group: 'Architecture', rotatable: false },
   [BUILDING_BANNER]: { type: BUILDING_BANNER, width: 1, height: 1, group: 'Architecture', rotatable: true },
   [BUILDING_ROUTER]: { type: BUILDING_ROUTER, width: 1, height: 1, group: 'Architecture', rotatable: true },
+  [BUILDING_JUNCTION]: { type: BUILDING_JUNCTION, width: 1, height: 1, group: 'Architecture', rotatable: false },
+  [BUILDING_WINDMILL]: { type: BUILDING_WINDMILL, width: 2, height: 2, group: 'Architecture', rotatable: false },
+  [BUILDING_POWER_NODE]: { type: BUILDING_POWER_NODE, width: 1, height: 1, group: 'Architecture', rotatable: false },
   [UNIT_DRONE]: { type: UNIT_DRONE, width: 1, height: 1, group: 'Unit', rotatable: false },
   [UNIT_BUG]: { type: UNIT_BUG, width: 1, height: 1, group: 'Unit', rotatable: false },
 };

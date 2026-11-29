@@ -19,4 +19,21 @@ describe('applyCamera', () => {
     applyCamera(world, { x: 0, y: 0 }, 801, 600);
     expect(world).toEqual({ x: 401, y: 300 });
   });
+
+  it('áp dụng zoom 2x → cập nhật world.scale và world offset theo camera * zoom', () => {
+    let scaleVal = 1;
+    const world = {
+      x: 0,
+      y: 0,
+      scale: {
+        set(v: number) {
+          scaleVal = v;
+        },
+      },
+    };
+    applyCamera(world, { x: 500, y: 300 }, 800, 600, 2);
+    expect(scaleVal).toBe(2);
+    expect(world.x).toBe(-600);
+    expect(world.y).toBe(-300);
+  });
 });

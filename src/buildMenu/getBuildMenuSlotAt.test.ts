@@ -2,20 +2,25 @@ import { describe, expect, it } from 'vitest';
 import { getBuildMenuLayout } from './getBuildMenuLayout';
 import { getBuildMenuSlotAt } from './getBuildMenuSlotAt';
 
-// 6 ô trên màn 800×600: ô 0 ở (580, 484), ô 5 ở (632, 536), mỗi ô 48×48 (xem test getBuildMenuLayout).
-const layout = getBuildMenuLayout(6, 800, 600);
+const layout = getBuildMenuLayout(6, 1280, 720);
 
 describe('getBuildMenuSlotAt', () => {
   it('điểm trong ô đầu tiên → 0', () => {
-    expect(getBuildMenuSlotAt(layout, 600, 500)).toBe(0);
+    const first = layout.slots[0];
+    expect(getBuildMenuSlotAt(layout, first.x + first.width / 2, first.y + first.height / 2)).toBe(0);
   });
 
-  it('điểm trong ô cuối (hàng 2, cột 2) → 5', () => {
-    expect(getBuildMenuSlotAt(layout, 650, 560)).toBe(5);
+  it('điểm trong ô cuối (ô 6 / index 5) → 5', () => {
+    const last = layout.slots[5];
+    expect(getBuildMenuSlotAt(layout, last.x + last.width / 2, last.y + last.height / 2)).toBe(5);
   });
 
   it('điểm ở khe giữa 2 ô (vẫn trong khung) → null', () => {
-    expect(getBuildMenuSlotAt(layout, 629, 500)).toBeNull();
+    const first = layout.slots[0];
+    const second = layout.slots[1];
+    const gapX = (first.x + first.width + second.x) / 2;
+    const midY = first.y + first.height / 2;
+    expect(getBuildMenuSlotAt(layout, gapX, midY)).toBeNull();
   });
 
   it('điểm ngoài menu → null', () => {
