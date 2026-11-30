@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <g transform="rotate(0 32 32)">
+    <polygon points="34,8.5 55.5,30 47,30 34,17" fill="#9AA5B8" stroke="#13161C" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g transform="rotate(90 32 32)">
+    <polygon points="34,8.5 55.5,30 47,30 34,17" fill="#9AA5B8" stroke="#13161C" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g transform="rotate(180 32 32)">
+    <polygon points="34,8.5 55.5,30 47,30 34,17" fill="#9AA5B8" stroke="#13161C" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g transform="rotate(270 32 32)">
+    <polygon points="34,8.5 55.5,30 47,30 34,17" fill="#9AA5B8" stroke="#13161C" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <circle cx="32" cy="32" r="10" fill="#5B6578" stroke="#13161C" stroke-width="1.5"/>
+</svg>

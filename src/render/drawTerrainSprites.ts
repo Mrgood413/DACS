@@ -20,8 +20,8 @@ import { getTerrainColor } from '../map/getTerrainColor';
  */
 export const TERRAIN_TEXTURE_URLS: Record<number, string> = {
   [TERRAIN_GRASS]: './assets/terrain/grass/grass.png',
-  [TERRAIN_IRON_ORE]: './assets/terrain/iron_ore/iron_ore.png',
-  [TERRAIN_COPPER_ORE]: './assets/terrain/copper_ore/copper_ore.png',
+  [TERRAIN_IRON_ORE]: './assets/terrain/iron_ore/iron_ore.svg',
+  [TERRAIN_COPPER_ORE]: './assets/terrain/copper_ore/copper_ore.svg',
   [TERRAIN_SAND]: './assets/terrain/sand/sand.png',
   [TERRAIN_WATER]: './assets/terrain/water/water.png',
 };

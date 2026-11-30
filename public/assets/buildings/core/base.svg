@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" fill="none">
+  <polygon points="10,0.6 86,0.6 95.4,10 95.4,86 86,95.4 10,95.4 0.6,86 0.6,10" fill="#9AA5B8" stroke="#13161C" stroke-width="1.2"/>
+  <g transform="rotate(0 48 48)">
+    <rect x="24" y="0.6" width="48" height="23.4" fill="#262A33" stroke="#13161C" stroke-width="1.2"/>
+    <rect x="21" y="0.4" width="3" height="23.6" fill="#5B6578" stroke="#13161C" stroke-width="0.8"/>
+    <rect x="72" y="0.4" width="3" height="23.6" fill="#5B6578" stroke="#13161C" stroke-width="0.8"/>
+  </g>
+  <g transform="rotate(90 48 48)">
+    <rect x="24" y="0.6" width="48" height="23.4" fill="#262A33" stroke="#13161C" stroke-width="1.2"/>
+    <rect x="21" y="0.4" width="3" height="23.6" fill="#5B6578" stroke="#13161C" stroke-width="0.8"/>
+    <rect x="72" y="0.4" width="3" height="23.6" fill="#5B6578" stroke="#13161C" stroke-width="0.8"/>
+  </g>
+  <g transform="rotate(180 48 48)">
+    <rect x="24" y="0.6" width="48" height="23.4" fill="#262A33" stroke="#13161C" stroke-width="1.2"/>
+    <rect x="21" y="0.4" width="3" height="23.6" fill="#5B6578" stroke="#13161C" stroke-width="0.8"/>
+    <rect x="72" y="0.4" width="3" height="23.6" fill="#5B6578" stroke="#13161C" stroke-width="0.8"/>
+  </g>
+  <g transform="rotate(270 48 48)">
+    <rect x="24" y="0.6" width="48" height="23.4" fill="#262A33" stroke="#13161C" stroke-width="1.2"/>
+    <rect x="21" y="0.4" width="3" height="23.6" fill="#5B6578" stroke="#13161C" stroke-width="0.8"/>
+    <rect x="72" y="0.4" width="3" height="23.6" fill="#5B6578" stroke="#13161C" stroke-width="0.8"/>
+  </g>
+  <rect x="24" y="24" width="48" height="48" fill="#1E222A"/>
+</svg>

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" fill="none">
+  <g id="base">
+    <polygon points="10,0.6 86,0.6 95.4,10 95.4,86 86,95.4 10,95.4 0.6,86 0.6,10" fill="#9AA5B8" stroke="#13161C" stroke-width="1.2"/>
+    <g transform="rotate(0 48 48)">
+      <rect x="24" y="0.6" width="48" height="23.4" fill="#262A33" stroke="#13161C" stroke-width="1.2"/>
+      <rect x="21" y="0.4" width="3" height="23.6" fill="#5B6578" stroke="#13161C" stroke-width="0.8"/>
+      <rect x="72" y="0.4" width="3" height="23.6" fill="#5B6578" stroke="#13161C" stroke-width="0.8"/>
+    </g>
+    <g transform="rotate(90 48 48)">
+      <rect x="24" y="0.6" width="48" height="23.4" fill="#262A33" stroke="#13161C" stroke-width="1.2"/>
+      <rect x="21" y="0.4" width="3" height="23.6" fill="#5B6578" stroke="#13161C" stroke-width="0.8"/>
+      <rect x="72" y="0.4" width="3" height="23.6" fill="#5B6578" stroke="#13161C" stroke-width="0.8"/>
+    </g>
+    <g transform="rotate(180 48 48)">
+      <rect x="24" y="0.6" width="48" height="23.4" fill="#262A33" stroke="#13161C" stroke-width="1.2"/>
+      <rect x="21" y="0.4" width="3" height="23.6" fill="#5B6578" stroke="#13161C" stroke-width="0.8"/>
+      <rect x="72" y="0.4" width="3" height="23.6" fill="#5B6578" stroke="#13161C" stroke-width="0.8"/>
+    </g>
+    <g transform="rotate(270 48 48)">
+      <rect x="24" y="0.6" width="48" height="23.4" fill="#262A33" stroke="#13161C" stroke-width="1.2"/>
+      <rect x="21" y="0.4" width="3" height="23.6" fill="#5B6578" stroke="#13161C" stroke-width="0.8"/>
+      <rect x="72" y="0.4" width="3" height="23.6" fill="#5B6578" stroke="#13161C" stroke-width="0.8"/>
+    </g>
+    <rect x="24" y="24" width="48" height="48" fill="#1E222A"/>
+  </g>
+  <g id="core_command_vault">
+    <rect x="24" y="24" width="23.5" height="48" fill="#636D80" stroke="#13161C" stroke-width="1.2"/>
+    <rect x="48.5" y="24" width="23.5" height="48" fill="#636D80" stroke="#13161C" stroke-width="1.2"/>
+    <line x1="28" y1="34" x2="43" y2="34" stroke="#3A414F" stroke-width="1.5"/>
+    <line x1="53" y1="34" x2="68" y2="34" stroke="#3A414F" stroke-width="1.5"/>
+    <line x1="28" y1="48" x2="43" y2="48" stroke="#3A414F" stroke-width="1.5"/>
+    <line x1="53" y1="48" x2="68" y2="48" stroke="#3A414F" stroke-width="1.5"/>
+    <line x1="28" y1="62" x2="43" y2="62" stroke="#3A414F" stroke-width="1.5"/>
+    <line x1="53" y1="62" x2="68" y2="62" stroke="#3A414F" stroke-width="1.5"/>
+  </g>
+  <g id="core_base">
+    <g transform="rotate(0 48 48)">
+      <polyline points="15,25 10,25 10,71 15,71" fill="none" stroke="#FFD37F" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
+    </g>
+    <g transform="rotate(90 48 48)">
+      <polyline points="15,25 10,25 10,71 15,71" fill="none" stroke="#FFD37F" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
+    </g>
+    <g transform="rotate(180 48 48)">
+      <polyline points="15,25 10,25 10,71 15,71" fill="none" stroke="#FFD37F" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
+    </g>
+    <g transform="rotate(270 48 48)">
+      <polyline points="15,25 10,25 10,71 15,71" fill="none" stroke="#FFD37F" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
+    </g>
+  </g>
+</svg>
