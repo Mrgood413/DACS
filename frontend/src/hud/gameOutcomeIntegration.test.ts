@@ -47,7 +47,7 @@ describe('tích hợp điều kiện thắng / thua trận đấu', () => {
 
     expect(core.hp).toBe(0);
     expect(shouldTriggerGameOver(entities)).toBe(true);
-    expect(shouldTriggerVictory(0, waveTemplates.length, runtime, entities)).toBe(false);
+    expect(shouldTriggerVictory(0, 900, entities)).toBe(false);
   });
 
   it('khi tiêu diệt hết toàn bộ wave và không còn kẻ địch → kích hoạt màn hình thắng', () => {
@@ -117,9 +117,6 @@ describe('tích hợp điều kiện thắng / thua trận đấu', () => {
         }
       }
 
-      if (shouldTriggerVictory(waveIndex, waveTemplates.length, waveRuntime, entities)) {
-        break;
-      }
     }
 
     expect(waveIndex).toBe(waveTemplates.length - 1);
@@ -127,6 +124,7 @@ describe('tích hợp điều kiện thắng / thua trận đấu', () => {
     expect(entities.some((e) => e.type === UNIT_BUG)).toBe(false);
     expect(kills).toBe(12);
     expect(shouldTriggerGameOver(entities)).toBe(false);
-    expect(shouldTriggerVictory(waveIndex, waveTemplates.length, waveRuntime, entities)).toBe(true);
+    expect(shouldTriggerVictory(899, 900, entities)).toBe(false);
+    expect(shouldTriggerVictory(900, 900, entities)).toBe(true);
   });
 });

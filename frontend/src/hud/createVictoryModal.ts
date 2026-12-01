@@ -1,37 +1,53 @@
-import { BUILDING_CORE } from '../config';
+import { MATCH_DURATION_SECONDS } from '../config';
+import { hasMatchDurationElapsed } from '../spawn/hasMatchDurationElapsed';
 import type { Entity } from '../types';
+import { shouldTriggerGameOver } from './createGameOverModal';
 
-export type GameOverStats = {
+export type VictoryStats = {
   waveReached: number;
   totalWaves: number;
   enemiesDefeated: number;
   totalResources: number;
+  durationSeconds: number;
 };
 
-export type GameOverModal = {
+export type VictoryModal = {
   element: HTMLElement;
-  show: (stats: GameOverStats) => void;
+  show: (stats: VictoryStats) => void;
+  setSaveStatus: (message: string) => void;
   hide: () => void;
   isVisible: () => boolean;
   destroy: () => void;
 };
 
-/** Kiểm tra điều kiện thua trận: nhà chính không còn tồn tại hoặc hết máu (hp <= 0). */
-export function shouldTriggerGameOver(entities: Entity[]): boolean {
-  const core = entities.find((entity) => entity.type === BUILDING_CORE);
-  return core === undefined || core.hp <= 0;
+/**
+ * Kiểm tra chiến thắng khi hết thời lượng trận và nhà chính vẫn còn sống.
+ * @param elapsedSeconds Thời gian trận đã chạy.
+ * @param durationSeconds Thời lượng trận được cấu hình.
+ * @param entities Thực thể hiện có trong trận.
+ * @returns true nếu nhà chính còn sống khi trận hết giờ.
+ */
+export function shouldTriggerVictory(
+  elapsedSeconds: number,
+  durationSeconds: number,
+  entities: Entity[],
+): boolean {
+  return (
+    hasMatchDurationElapsed(elapsedSeconds, durationSeconds) &&
+    !shouldTriggerGameOver(entities)
+  );
 }
 
 /**
- * Tạo màn hình thua trận (804×566 theo tỉ lệ Figma):
- * Banner THẤT BẠI (#FF5B5B), 3 ô số liệu WAVE / TÀI NGUYÊN / ĐỊCH ĐÃ HẠ, và nút vàng "THOÁT".
+ * Tạo màn hình chiến thắng (804×566 theo tỉ lệ Figma):
+ * Banner CHIẾN THẮNG (#6EE06E), 3 ô số liệu WAVE / TÀI NGUYÊN / ĐỊCH ĐÃ HẠ, và nút vàng "THOÁT".
  */
-export function createGameOverModal(onRestart: () => void): GameOverModal {
+export function createVictoryModal(onRestart: () => void): VictoryModal {
   const overlay = document.createElement('div');
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-labelledby', 'game-over-title');
-  overlay.dataset.testid = 'game-over-modal';
+  overlay.setAttribute('aria-labelledby', 'victory-title');
+  overlay.dataset.testid = 'victory-modal';
   overlay.style.position = 'fixed';
   overlay.style.inset = '0';
   overlay.style.display = 'none';
@@ -63,19 +79,21 @@ export function createGameOverModal(onRestart: () => void): GameOverModal {
   header.style.borderBottom = '1px solid #3C404D';
   header.style.gap = 'clamp(10px, 1.4vh, 16px)';
   header.innerHTML = `
-    <div style="width:clamp(54px,6.4vh,74px);height:clamp(54px,6.4vh,74px);background:#262932;border:2px solid #FF5B5B;display:flex;align-items:center;justify-content:center;">
-      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#FF5B5B" stroke-width="2.8" aria-hidden="true">
-        <path d="M6 6 L18 18 M18 6 L6 18" stroke-linecap="square" />
+    <div style="width:clamp(54px,6.4vh,74px);height:clamp(54px,6.4vh,74px);background:#262932;border:2px solid #6EE06E;display:flex;align-items:center;justify-content:center;">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#6EE06E" stroke-width="2.8" aria-hidden="true">
+        <path d="M5 12.5 L10 17.5 L19 7.5" stroke-linecap="square" stroke-linejoin="miter" />
       </svg>
     </div>
-    <h1 id="game-over-title" style="margin:0;font-size:clamp(32px,4.4vh,50px);font-weight:700;line-height:1.15;letter-spacing:0.02em;color:#FF5B5B;text-wrap:balance;">THẤT BẠI</h1>
-    <p style="margin:0;font-size:clamp(14px,1.7vh,18px);color:#C3C8D2;">Nhà chính đã bị phá hủy</p>
+    <h1 id="victory-title" style="margin:0;font-size:clamp(32px,4.4vh,50px);font-weight:700;line-height:1.15;letter-spacing:0.02em;color:#6EE06E;text-wrap:balance;">CHIẾN THẮNG</h1>
+    <p style="margin:0;font-size:clamp(14px,1.7vh,18px);color:#C3C8D2;">Đã bảo vệ nhà chính đủ ${Math.floor(
+      MATCH_DURATION_SECONDS / 60,
+    )} phút</p>
   `;
 
   const statsGrid = document.createElement('div');
   statsGrid.style.width = '100%';
   statsGrid.style.display = 'grid';
-  statsGrid.style.gridTemplateColumns = 'repeat(3, minmax(0, 1fr))';
+  statsGrid.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
   statsGrid.style.backgroundColor = '#22252E';
 
   const makeStatTile = (label: string, withRightBorder: boolean) => {
@@ -112,13 +130,21 @@ export function createGameOverModal(onRestart: () => void): GameOverModal {
 
   const waveStat = makeStatTile('WAVE', true);
   const resourceStat = makeStatTile('TÀI NGUYÊN', true);
-  const killsStat = makeStatTile('ĐỊCH ĐÃ HẠ', false);
-  statsGrid.append(waveStat.box, resourceStat.box, killsStat.box);
+  const killsStat = makeStatTile('ĐỊCH ĐÃ HẠ', true);
+  const durationStat = makeStatTile('THỜI GIAN', false);
+  statsGrid.append(waveStat.box, resourceStat.box, killsStat.box, durationStat.box);
+
+  const saveStatus = document.createElement('p');
+  saveStatus.setAttribute('role', 'status');
+  saveStatus.style.minHeight = '1.5em';
+  saveStatus.style.margin = '14px 18px';
+  saveStatus.style.textAlign = 'center';
+  saveStatus.style.color = '#9AA2AD';
 
   const exitButton = document.createElement('button');
   exitButton.type = 'button';
   exitButton.dataset.start = 'true';
-  exitButton.textContent = 'THOÁT';
+  exitButton.textContent = 'VỀ SẢNH';
   exitButton.style.width = '100%';
   exitButton.style.height = 'clamp(52px, 6.7vh, 77px)';
   exitButton.style.padding = '0 24px';
@@ -166,16 +192,22 @@ export function createGameOverModal(onRestart: () => void): GameOverModal {
   };
   window.addEventListener('keydown', handleKeyDown);
 
-  card.append(header, statsGrid, exitButton);
+  card.append(header, statsGrid, saveStatus, exitButton);
   overlay.appendChild(card);
 
   return {
     element: overlay,
-    show(stats: GameOverStats) {
+    show(stats: VictoryStats) {
       waveStat.valueEl.textContent = `${Math.round(stats.waveReached)}/${Math.round(stats.totalWaves)}`;
       resourceStat.valueEl.textContent = `${Math.round(stats.totalResources)}`;
       killsStat.valueEl.textContent = `${Math.round(stats.enemiesDefeated)}`;
+      durationStat.valueEl.textContent = `${Math.floor(stats.durationSeconds / 60)}:${String(
+        Math.floor(stats.durationSeconds % 60),
+      ).padStart(2, '0')}`;
       overlay.style.display = 'flex';
+    },
+    setSaveStatus(message: string) {
+      saveStatus.textContent = message;
     },
     hide() {
       overlay.style.display = 'none';

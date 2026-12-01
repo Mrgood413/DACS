@@ -126,4 +126,21 @@ describe('drawEntities', () => {
     expect(layer.children[0].visible).toBe(true);
     expect(layer.children[0].alpha).toBe(1);
   });
+
+  it('ẩn enemy ngoài tầm nhìn và hiện lại khi vùng nhìn được cập nhật', () => {
+    const bug = { ...createEntity(UNIT_BUG, 5, 5), id: 42 };
+    const layer = drawEntities([]);
+    layer.setMapBounds(20, 20);
+    layer.setVisibleEnemyIds(new Set());
+    layer.addEntity(bug);
+    expect(layer.children[0].visible).toBe(false);
+
+    layer.setVisibleEnemyIds(new Set([bug.id]));
+    layer.updateViews([bug]);
+    expect(layer.children[0].visible).toBe(true);
+
+    layer.setVisibleEnemyIds(new Set());
+    layer.updateViews([bug]);
+    expect(layer.children[0].visible).toBe(false);
+  });
 });

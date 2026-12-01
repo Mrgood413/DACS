@@ -1,0 +1,13 @@
+{
+  "name": "dacs-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=../atlas-credentials.env --env-file-if-exists=.env src/server.js",
+    "start": "node --env-file-if-exists=../atlas-credentials.env --env-file-if-exists=.env src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "mongodb": "^6.17.0"
+  }
+}

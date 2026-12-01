@@ -1,3 +1,4 @@
+import './lobby.css';
 import { Container, Graphics } from 'pixi.js';
 import {
   BORDER_COLOR,
@@ -7,7 +8,11 @@ import {
   DRONE_SPEED,
   MAP_HEIGHT,
   MAP_WIDTH,
+  MATCH_DURATION_SECONDS,
   TILE_SIZE,
+  ITEM_COPPER,
+  ITEM_IRON,
+  LINE_OF_SIGHT_RANGE,
   UNIT_BUG,
 } from './config';
 import type {
@@ -123,6 +128,13 @@ import { createSettingsModal } from './hud/createSettingsModal';
 import { createGameOverModal, shouldTriggerGameOver, type GameOverStats } from './hud/createGameOverModal';
 import { createVictoryModal, shouldTriggerVictory } from './hud/createVictoryModal';
 import { updateEnemyAI } from './enemy/enemyAI';
+import { getNextWaveIndex } from './spawn/getNextWaveIndex';
+import { saveMatchResult, type MatchResult } from './api/matches';
+import { createLobbyUI } from './ui/createLobbyUI';
+import { getVisibilityMap } from './visibility/getVisibilityMap';
+import { getVisibilitySourceKey } from './visibility/getVisibilitySourceKey';
+import { getVisibleEnemyIds } from './visibility/getVisibleEnemyIds';
+import { drawVisibilityShading } from './visibility/drawVisibilityShading';
 import type {
   SpawnGroupRuntime,
   SpawnNodeGroupRuntime,
@@ -135,6 +147,23 @@ import type {
  * nhà chính và drone; camera, minimap, chọn drone, menu xây dựng, xây công trình.
  */
 export async function main(): Promise<void> {
+  let gameReady = false;
+  let hasStarted = false;
+  let currentPlayerName = '';
+  let matchElapsedSeconds = 0;
+  let matchSavePromise: Promise<void> = Promise.resolve();
+  const lobbyUI = createLobbyUI((playerName) => {
+    if (!gameReady) {
+      return;
+    }
+    currentPlayerName = playerName;
+    matchElapsedSeconds = 0;
+    hasStarted = true;
+    document.body.dataset.state = 'playing';
+  });
+  document.body.appendChild(lobbyUI.element);
+  lobbyUI.showStart();
+
   const app = await createApp();
   const map = createLaneEnvironment(createEnvironmentMap(MAP_WIDTH, MAP_HEIGHT));
 
@@ -152,8 +181,14 @@ export async function main(): Promise<void> {
   const world = new Container();
   world.addChild(await drawTerrainSprites(map));
   world.addChild(drawEnvironmentWalls(map, (wallId) => wallTextures.get(wallId)));
+  const worldVisibilityGraphics = new Graphics();
+  world.addChild(worldVisibilityGraphics);
   // Lúc bắt đầu chỉ có nhà chính và drone của người chơi.
   const entities = createStartingEntities(getLaneLayout(map.width, map.height));
+  let visibilityTiles = getVisibilityMap(map, entities, LINE_OF_SIGHT_RANGE);
+  let visibilitySourceKey = getVisibilitySourceKey(entities);
+  let visibleEnemyIds = getVisibleEnemyIds(entities, visibilityTiles, map.width);
+  drawVisibilityShading(worldVisibilityGraphics, map, visibilityTiles);
   const entityLayer = drawEntities(
     entities,
     (type) => entityTextures.get(type),
@@ -162,6 +197,7 @@ export async function main(): Promise<void> {
     (url) => enemyPartTextures.get(url),
   );
   entityLayer.setMapBounds(map.width, map.height);
+  entityLayer.setVisibleEnemyIds(visibleEnemyIds);
   // Cắt vùng hiển thị thực thể theo đúng ranh giới map để kẻ địch chỉ lộ hình khi bước ra từ viền đen.
   const entityMapMask = new Graphics()
     .rect(0, 0, map.width * TILE_SIZE, map.height * TILE_SIZE)
@@ -201,6 +237,7 @@ export async function main(): Promise<void> {
   const minimapFrame = new Graphics();
   const minimapContent = new Container();
   const minimapMapContainer = new Container();
+  const minimapVisibilityGraphics = new Graphics();
   const minimapCamera = new Graphics();
   minimapContent.addChild(minimapMapContainer, minimapCamera);
   minimap.addChild(minimapFrame, minimapContent);
@@ -253,6 +290,23 @@ export async function main(): Promise<void> {
   let minimapOffsetX = 0;
   let minimapOffsetY = 0;
 
+  function updateVisibility(force = false): void {
+    const nextSourceKey = getVisibilitySourceKey(entities);
+    if (force || nextSourceKey !== visibilitySourceKey) {
+      visibilityTiles = getVisibilityMap(map, entities, LINE_OF_SIGHT_RANGE);
+      visibilitySourceKey = nextSourceKey;
+      drawVisibilityShading(worldVisibilityGraphics, map, visibilityTiles);
+      drawVisibilityShading(
+        minimapVisibilityGraphics,
+        map,
+        visibilityTiles,
+        TILE_SIZE * minimapScale,
+      );
+    }
+    visibleEnemyIds = getVisibleEnemyIds(entities, visibilityTiles, map.width);
+    entityLayer.setVisibleEnemyIds(visibleEnemyIds);
+  }
+
   // Lớp 6: HUD Wave, đặt ngay dưới minimap với chiều rộng bằng khung minimap.
   const waveHUD = createWaveHUD(hudLayout.mapRect.width, hudLayout.mapRect.height, hudLayout.waveRect, hudLayout.scale);
   app.stage.addChild(waveHUD);
@@ -287,9 +341,17 @@ export async function main(): Promise<void> {
     minimapOffsetY = Math.round((hudLayout.mapRect.height - minimapInnerH) / 2);
 
     for (const child of minimapMapContainer.removeChildren()) {
-      child.destroy({ children: true });
+      if (child !== minimapVisibilityGraphics) {
+        child.destroy({ children: true });
+      }
     }
-    minimapMapContainer.addChild(drawMinimap(map, minimapMaxSize));
+    drawVisibilityShading(
+      minimapVisibilityGraphics,
+      map,
+      visibilityTiles,
+      TILE_SIZE * minimapScale,
+    );
+    minimapMapContainer.addChild(drawMinimap(map, minimapMaxSize), minimapVisibilityGraphics);
     minimapContent.position.set(minimapOffsetX, minimapOffsetY);
 
     layoutWaveHUD(waveHUD, hudLayout.waveRect, hudLayout.scale);
@@ -429,7 +491,35 @@ export async function main(): Promise<void> {
       totalWaves: waveTemplates.length,
       enemiesDefeated,
       totalResources: getTotalCoreResources(),
+      durationSeconds: Math.floor(matchElapsedSeconds),
     };
+    const matchResult: MatchResult = {
+      playerName: currentPlayerName,
+      outcome,
+      durationSeconds: stats.durationSeconds,
+      resources: {
+        copper: coreResources.get(ITEM_COPPER) ?? 0,
+        iron: coreResources.get(ITEM_IRON) ?? 0,
+      },
+      waveReached: stats.waveReached,
+      enemiesDefeated,
+    };
+    const isOutcomeTest = new URLSearchParams(window.location.search).has('testOutcome');
+    if (!isOutcomeTest) {
+      gameOverModal.setSaveStatus('Đang lưu kết quả trận đấu...');
+      victoryModal.setSaveStatus('Đang lưu kết quả trận đấu...');
+      matchSavePromise = saveMatchResult(matchResult)
+        .then(() => {
+          gameOverModal.setSaveStatus('Đã lưu kết quả vào bảng điểm.');
+          victoryModal.setSaveStatus('Đã lưu kết quả vào bảng điểm.');
+        })
+        .catch((error: unknown) => {
+          const message =
+            error instanceof Error ? error.message : 'Lỗi không xác định khi lưu kết quả.';
+          gameOverModal.setSaveStatus(`Không thể lưu kết quả: ${message}`);
+          victoryModal.setSaveStatus(`Không thể lưu kết quả: ${message}`);
+        });
+    }
     if (outcome === 'defeat') {
       gameOverModal.show(stats);
     } else {
@@ -450,6 +540,7 @@ export async function main(): Promise<void> {
         (url) => enemyPartTextures.get(url),
       );
     }
+    updateVisibility(true);
 
     conveyorItems.clear();
     drillAccumulators.clear();
@@ -457,6 +548,7 @@ export async function main(): Promise<void> {
     bullets.length = 0;
     nextBulletId.current = 1;
     enemiesDefeated = 0;
+    matchElapsedSeconds = 0;
 
     moveOrders.clear();
     buildQueues.clear();
@@ -493,7 +585,7 @@ export async function main(): Promise<void> {
     drawConveyorItems(conveyorItemGraphics, entities, conveyorItems);
     drawPowerLines(powerLineGraphics, [], entities);
     drawBullets(bulletGraphics, bullets);
-    drawHealthBars(healthBars, entities, null);
+    drawHealthBars(healthBars, entities, null, visibleEnemyIds);
     drawSelectedUnits(selectedMarkers, entities, selectedIds);
     resourceCounter.update(coreResources, app.screen.width, app.screen.height);
     updateWaveHUD(waveHUD, waveTemplate, waveRuntime, currentWaveIndex, waveTemplates.length);
@@ -519,6 +611,13 @@ export async function main(): Promise<void> {
     app.canvas.focus?.();
   }
 
+  async function returnToLobby(): Promise<void> {
+    await matchSavePromise;
+    resetGame();
+    hasStarted = false;
+    lobbyUI.showLobby();
+  }
+
   const settingsButton = createSettingsButton(() => {
     if (isSettingsOpen) {
       closeSettings();
@@ -527,8 +626,8 @@ export async function main(): Promise<void> {
     }
   });
   const settingsModal = createSettingsModal(closeSettings, resetGame);
-  const gameOverModal = createGameOverModal(resetGame);
-  const victoryModal = createVictoryModal(resetGame);
+  const gameOverModal = createGameOverModal(returnToLobby);
+  const victoryModal = createVictoryModal(returnToLobby);
   document.body.append(
     settingsButton.element,
     settingsModal.element,
@@ -546,9 +645,15 @@ export async function main(): Promise<void> {
     minimapCamera,
     getMinimapCameraRect(camera, app.screen.width, app.screen.height, map, minimapMaxSize, cameraZoom),
   );
+  gameReady = true;
+  lobbyUI.setReady(true);
 
   const testOutcome = searchParams.get('testOutcome');
   if (testOutcome === 'defeat' || testOutcome === 'victory') {
+    hasStarted = true;
+    currentPlayerName = 'Test Player';
+    lobbyUI.hide();
+    matchElapsedSeconds = testOutcome === 'victory' ? MATCH_DURATION_SECONDS : 60;
     if (testOutcome === 'defeat' && entities[0] !== undefined) {
       entities[0].hp = 0;
     } else if (testOutcome === 'victory' && waveTemplates.length > 0) {
@@ -560,7 +665,7 @@ export async function main(): Promise<void> {
     }
     applyCamera(world, camera, app.screen.width, app.screen.height, cameraZoom);
     entityLayer.updateViews(entities, map);
-    drawHealthBars(healthBars, entities, null);
+    drawHealthBars(healthBars, entities, null, visibleEnemyIds);
     resourceCounter.update(coreResources, app.screen.width, app.screen.height);
     updateWaveHUD(waveHUD, waveTemplate, waveRuntime, currentWaveIndex, waveTemplates.length);
     drawMinimapCameraRect(
@@ -642,7 +747,14 @@ export async function main(): Promise<void> {
       return;
     }
 
+    if (!hasStarted) {
+      clearMouseClicks(clicks);
+      clearToolHotkeys(toolHotkeys);
+      return;
+    }
+
     const deltaSeconds = Math.min(ticker.deltaMS / 1000, 0.05);
+    matchElapsedSeconds += deltaSeconds;
     entityLayer.updateAnimations(deltaSeconds);
 
     // Khung thông tin góc dưới-phải luôn hiển thị; thanh chế độ (Xây dựng / Phá bỏ / Sửa chữa) chỉ hiện khi đã chọn unit.
@@ -860,7 +972,7 @@ export async function main(): Promise<void> {
       entityLayer.removeEntity(deadEnemyId);
     }
     // Wave system: spawn enemy theo Wave → SpawnGroup → SpawnNodeGroup → SpawnNode.
-    if (waveRuntime && waveTemplate) {
+    if (matchElapsedSeconds < MATCH_DURATION_SECONDS && waveRuntime && waveTemplate) {
       if (!isWaveCompleted(waveRuntime)) {
         const countBeforeWave = entities.length;
         updateWave(
@@ -882,10 +994,10 @@ export async function main(): Promise<void> {
             (url) => enemyPartTextures.get(url),
           );
         }
-      } else if (currentWaveIndex < waveTemplates.length - 1) {
+      } else if (waveTemplates.length > 0) {
         waveRuntime.interWaveAccumulator += deltaSeconds;
         if (waveRuntime.interWaveAccumulator >= waveTemplate.interWaveIntervalSeconds) {
-          currentWaveIndex++;
+          currentWaveIndex = getNextWaveIndex(currentWaveIndex, waveTemplates.length);
           waveTemplate = waveTemplates[currentWaveIndex];
           waveRuntime = createWaveRuntime(waveTemplate);
           waveRuntime.waitingBeforeFirstWave = false;
@@ -906,6 +1018,7 @@ export async function main(): Promise<void> {
         }
       }
     }
+    updateVisibility();
     entityLayer.updateViews(entities, map);
     drawConveyorItems(conveyorItemGraphics, entities, conveyorItems);
     drawPowerLines(powerLineGraphics, powerGrid.links, entities);
@@ -915,7 +1028,7 @@ export async function main(): Promise<void> {
     // Cập nhật HUD Wave.
     updateWaveHUD(waveHUD, waveTemplate, waveRuntime, currentWaveIndex, waveTemplates.length);
 
-    drawHealthBars(healthBars, entities, mouseWorld);
+    drawHealthBars(healthBars, entities, mouseWorld, visibleEnemyIds);
     drawSelectedUnits(selectedMarkers, entities, selectedIds);
 
     // Bóng mờ: hàng chờ xây, và bóng xem trước dưới con trỏ ở chế độ xây (một cái, hoặc cả hàng khi giữ Shift kéo).
@@ -1026,7 +1139,7 @@ export async function main(): Promise<void> {
 
     if (shouldTriggerGameOver(entities)) {
       finishGame('defeat');
-    } else if (shouldTriggerVictory(currentWaveIndex, waveTemplates.length, waveRuntime, entities)) {
+    } else if (shouldTriggerVictory(matchElapsedSeconds, MATCH_DURATION_SECONDS, entities)) {
       finishGame('victory');
     }
   });

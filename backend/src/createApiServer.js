@@ -1,0 +1,110 @@
+import { createServer } from 'node:http';
+import { validateMatch } from './validateMatch.js';
+
+const BODY_LIMIT_BYTES = 16 * 1024;
+
+function sendJson(response, statusCode, body) {
+  response.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
+  response.end(JSON.stringify(body));
+}
+
+async function readJsonBody(request) {
+  const chunks = [];
+  let byteLength = 0;
+  for await (const chunk of request) {
+    byteLength += chunk.length;
+    if (byteLength > BODY_LIMIT_BYTES) {
+      throw Object.assign(new Error('Nội dung gửi lên quá lớn.'), { statusCode: 413 });
+    }
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    throw Object.assign(new Error('Nội dung JSON không hợp lệ.'), { statusCode: 400 });
+  }
+}
+
+/**
+ * Tạo HTTP API cho bảng điểm, nhận repository để có thể kiểm thử mà không cần MongoDB.
+ * @param {object} matchStore Repository có các hàm listTop và insert.
+ * @param {{ allowedOrigin?: string }} options Cấu hình origin được phép truy cập.
+ * @returns {import('node:http').Server} HTTP server chưa bắt đầu lắng nghe.
+ */
+export function createApiServer(matchStore, options = {}) {
+  const allowedOrigins = new Set(
+    (options.allowedOrigin ?? 'http://localhost:3000,http://127.0.0.1:3000')
+      .split(',')
+      .map((value) => value.trim()),
+  );
+  return createServer(async (request, response) => {
+    const origin = request.headers.origin;
+    if (origin && !allowedOrigins.has(origin)) {
+      sendJson(response, 403, { error: 'Origin không được phép truy cập API.' });
+      return;
+    }
+    if (origin) {
+      response.setHeader('Access-Control-Allow-Origin', origin);
+      response.setHeader('Vary', 'Origin');
+    }
+    if (request.method === 'OPTIONS') {
+      response.writeHead(204, {
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+      });
+      response.end();
+      return;
+    }
+
+    const url = new URL(request.url ?? '/', 'http://localhost');
+    try {
+      if (request.method === 'GET' && url.pathname === '/api/health') {
+        sendJson(response, 200, { status: 'ok' });
+        return;
+      }
+      if (request.method === 'GET' && url.pathname === '/api/leaderboard') {
+        const requestedLimit = Number(url.searchParams.get('limit') ?? 10);
+        const limit = Number.isInteger(requestedLimit) ? Math.min(50, Math.max(1, requestedLimit)) : 10;
+        const entries = await matchStore.listTop(limit);
+        sendJson(
+          response,
+          200,
+          {
+            entries: entries.map((entry) => ({
+              id: String(entry._id),
+              playerName: entry.playerName,
+              score: entry.score,
+              outcome: entry.outcome,
+              durationSeconds: entry.durationSeconds,
+              resources: entry.resources,
+              waveReached: entry.waveReached,
+              enemiesDefeated: entry.enemiesDefeated,
+              finishedAt: entry.finishedAt.toISOString(),
+            })),
+          },
+        );
+        return;
+      }
+      if (request.method === 'POST' && url.pathname === '/api/matches') {
+        const match = validateMatch(await readJsonBody(request));
+        const insertedId = await matchStore.insert(match);
+        sendJson(response, 201, { id: String(insertedId) });
+        return;
+      }
+      sendJson(response, 404, { error: 'Không tìm thấy API.' });
+    } catch (error) {
+      const statusCode =
+        error !== null && typeof error === 'object' && 'statusCode' in error
+          ? Number(error.statusCode)
+          : 500;
+      if (statusCode >= 500) {
+        console.error('Match API request failed:', error);
+      }
+      const message =
+        statusCode < 500 && error instanceof Error
+          ? error.message
+          : 'Không thể xử lý yêu cầu. Vui lòng thử lại sau.';
+      sendJson(response, statusCode, { error: message });
+    }
+  });
+}

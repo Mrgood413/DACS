@@ -22,6 +22,7 @@ export class EntityLayer extends Container {
   private buildingCount = 0;
   private mapWidth = 0;
   private mapHeight = 0;
+  private visibleEnemyIds: ReadonlySet<number> | null = null;
 
   /**
    * Khai báo kích thước bản đồ (tính bằng ô) để ẩn thực thể nằm ngoài ranh giới đen
@@ -30,6 +31,11 @@ export class EntityLayer extends Container {
   setMapBounds(width: number, height: number): void {
     this.mapWidth = width;
     this.mapHeight = height;
+  }
+
+  /** Cập nhật các kẻ địch được phép hiện theo vùng nhìn hiện tại. */
+  setVisibleEnemyIds(ids: ReadonlySet<number>): void {
+    this.visibleEnemyIds = ids;
   }
 
   /**
@@ -51,10 +57,11 @@ export class EntityLayer extends Container {
     view.position.set(entity.x * TILE_SIZE, entity.y * TILE_SIZE);
     const bounds = this.mapWidth > 0 && this.mapHeight > 0 ? { width: this.mapWidth, height: this.mapHeight } : undefined;
     if (bounds !== undefined) {
-      view.visible = isEntityVisibleInMap(entity, bounds);
+      view.visible = isEntityVisibleInMap(entity, bounds) && this.isEnemyVisible(entity);
       view.alpha = getConstructionAlpha(entity) * getMapOverlapRatio(entity, bounds);
     } else {
       view.alpha = getConstructionAlpha(entity);
+      view.visible = this.isEnemyVisible(entity);
       if (entity.type === UNIT_BUG && (entity.x + entity.width <= 0 || entity.y + entity.height <= 0)) {
         view.visible = false;
       }
@@ -129,13 +136,22 @@ export class EntityLayer extends Container {
         view.updateEnemyFacing(entity.enemyFacingAngle);
         view.setWindmillActive(!entity.constructing);
         if (bounds !== undefined) {
-          view.visible = isEntityVisibleInMap(entity, bounds);
+          view.visible = isEntityVisibleInMap(entity, bounds) && this.isEnemyVisible(entity);
           view.alpha = getConstructionAlpha(entity) * getMapOverlapRatio(entity, bounds);
         } else {
+          view.visible = this.isEnemyVisible(entity);
           view.alpha = getConstructionAlpha(entity);
         }
       }
     }
+  }
+
+  private isEnemyVisible(entity: Entity): boolean {
+    return (
+      entity.type !== UNIT_BUG ||
+      this.visibleEnemyIds === null ||
+      this.visibleEnemyIds.has(entity.id)
+    );
   }
 }
 

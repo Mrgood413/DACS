@@ -6,6 +6,10 @@ export const MAP_WIDTH = 100;
 export const MAP_HEIGHT = 100;
 /** Kích thước một ô, tính bằng pixel. */
 export const TILE_SIZE = 32;
+/** Bán kính tầm nhìn của mỗi công trình và đơn vị đồng minh (ô map). */
+export const LINE_OF_SIGHT_RANGE = 10;
+/** Độ đục của màn sương phủ trên địa hình chưa nhìn thấy. */
+export const VISIBILITY_SHADE_ALPHA = 0.78;
 
 /**
  * Bố cục map: hai bên trái/phải phủ kín tường đá, giữa là hành lang cỏ không có tường.
@@ -274,6 +278,9 @@ export const POWER_LINE_COLOR_ACTIVE = 0xffd37f;
 export const POWER_LINE_COLOR_IDLE = 0x7b8394;
 
 /** ==================== WAVE / SPAWN SYSTEM ==================== */
+
+/** Thời lượng một trận (giây); nếu nhà chính còn sống khi hết giờ thì người chơi thắng. */
+export const MATCH_DURATION_SECONDS = 15 * 60;
 
 /** Loại kẻ địch có thể spawn. */
 export type EnemyKind = 'Bug' | 'Tank';

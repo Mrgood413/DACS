@@ -26,9 +26,21 @@ import { shouldShowHealthBar } from './shouldShowHealthBar';
  * @param entities Danh sách thực thể.
  * @param mouseWorld Vị trí chuột trong thế giới (pixel), hoặc null khi chuột không ở trên map.
  */
-export function drawHealthBars(graphics: Graphics, entities: Entity[], mouseWorld: Point | null): void {
+export function drawHealthBars(
+  graphics: Graphics,
+  entities: Entity[],
+  mouseWorld: Point | null,
+  visibleEnemyIds?: ReadonlySet<number>,
+): void {
   graphics.clear();
   for (const entity of entities) {
+    if (
+      entity.type === UNIT_BUG &&
+      visibleEnemyIds !== undefined &&
+      !visibleEnemyIds.has(entity.id)
+    ) {
+      continue;
+    }
     if (!shouldShowHealthBar(entity, mouseWorld)) {
       continue;
     }
