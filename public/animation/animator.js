@@ -43,7 +43,9 @@ export function buildPartAssembly(entry, options = {}) {
     img.style.height = `${partH}px`;
     img.style.left = `${(width - partW) / 2}px`;
     img.style.top = `${(height - partH) / 2}px`;
-    img.style.transformOrigin = '50% 50%';
+    // pivot: toạ độ khớp xoay theo tỉ lệ khung (0..1). Mặc định là tâm ảnh.
+    const [pivotX, pivotY] = part.pivot ?? [0.5, 0.5];
+    img.style.transformOrigin = `${pivotX * 100}% ${pivotY * 100}%`;
     img.style.imageRendering = entry.pixelArt ? 'pixelated' : 'auto';
     img.style.display = hiddenParts.has(part.id) ? 'none' : 'block';
     stage.appendChild(img);
@@ -69,6 +71,23 @@ export function applyAnimationTick(entry, partElements, timeMs, playing = true) 
   }
 
   for (const anim of animations) {
+    if (anim.type === 'walk') {
+      // Dáng bước 3 chân xen kẽ: hai nhóm lệch pha PI, chân trái/phải xoay ngược chiều nhau.
+      const swing = (id, offset) => {
+        const leg = partElements.get(id);
+        if (leg === undefined) {
+          return;
+        }
+        // id chân kết thúc bằng "l" (trái) hoặc "r" (phải): hai bên xoay ngược chiều để đối xứng.
+        const direction = id.endsWith('l') ? 1 : -1;
+        const phase = (timeMs / 1000) * Math.PI * 2 * (anim.hz ?? 1.75);
+        const rad = Math.sin(phase + offset) * anim.amplitudeRad * direction;
+        leg.el.style.transform = `rotate(${rad.toFixed(4)}rad)`;
+      };
+      (anim.legs ?? []).forEach((id) => swing(id, 0));
+      (anim.opposite ?? []).forEach((id) => swing(id, Math.PI));
+      continue;
+    }
     const target = partElements.get(anim.part);
     if (!target) {
       continue;

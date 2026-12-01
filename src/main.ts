@@ -94,6 +94,7 @@ import {
   ENTITY_BASE_TEXTURE_URLS,
   ENTITY_TEXTURE_URLS,
   ENV_WALL_TEXTURE_URLS,
+  loadEnemyPartTextures,
   loadTextureMap,
 } from './render/loadGameTextures';
 import { createResourceCounter } from './hud/createResourceCounter';
@@ -138,12 +139,14 @@ export async function main(): Promise<void> {
   const map = createLaneEnvironment(createEnvironmentMap(MAP_WIDTH, MAP_HEIGHT));
 
   // Tải sẵn sprite asset cho thực thể và tường môi trường (thiếu loại nào thì loại đó fallback Graphics).
-  const [entityTextures, wallTextures, conveyorMoveTextures, entityBaseTextures] = await Promise.all([
-    loadTextureMap(ENTITY_TEXTURE_URLS),
-    loadTextureMap(ENV_WALL_TEXTURE_URLS),
-    loadTextureMap(CONVEYOR_MOVE_TEXTURE_URLS),
-    loadTextureMap(ENTITY_BASE_TEXTURE_URLS),
-  ]);
+  const [entityTextures, wallTextures, conveyorMoveTextures, entityBaseTextures, enemyPartTextures] =
+    await Promise.all([
+      loadTextureMap(ENTITY_TEXTURE_URLS),
+      loadTextureMap(ENV_WALL_TEXTURE_URLS),
+      loadTextureMap(CONVEYOR_MOVE_TEXTURE_URLS),
+      loadTextureMap(ENTITY_BASE_TEXTURE_URLS),
+      loadEnemyPartTextures(),
+    ]);
 
   // Lớp 1: thế giới game (di chuyển theo camera): địa hình (sprite asset) → tường môi trường → thực thể → viền map.
   const world = new Container();
@@ -156,6 +159,7 @@ export async function main(): Promise<void> {
     (type) => entityTextures.get(type),
     (type) => conveyorMoveTextures.get(type),
     (type) => entityBaseTextures.get(type),
+    (url) => enemyPartTextures.get(url),
   );
   entityLayer.setMapBounds(map.width, map.height);
   // Cắt vùng hiển thị thực thể theo đúng ranh giới map để kẻ địch chỉ lộ hình khi bước ra từ viền đen.
@@ -443,6 +447,7 @@ export async function main(): Promise<void> {
         (type) => entityTextures.get(type),
         (type) => conveyorMoveTextures.get(type),
         (type) => entityBaseTextures.get(type),
+        (url) => enemyPartTextures.get(url),
       );
     }
 
@@ -832,6 +837,7 @@ export async function main(): Promise<void> {
         (type) => entityTextures.get(type),
         (type) => conveyorMoveTextures.get(type),
         (type) => entityBaseTextures.get(type),
+        (url) => enemyPartTextures.get(url),
       );
     }
     for (const removedId of removedBuildEntityIds) {
@@ -873,6 +879,7 @@ export async function main(): Promise<void> {
             (type) => entityTextures.get(type),
             (type) => conveyorMoveTextures.get(type),
             (type) => entityBaseTextures.get(type),
+            (url) => enemyPartTextures.get(url),
           );
         }
       } else if (currentWaveIndex < waveTemplates.length - 1) {

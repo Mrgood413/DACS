@@ -5,7 +5,7 @@
     "turretBase": {
       "id": "turret_base",
       "name": "Bệ súng dùng chung",
-      "src": "/assets/buildings/turret_base/base.png",
+      "src": "/assets/buildings/turret_base/base.svg",
       "tiles": [1, 1],
       "pixelArt": true
     }
@@ -19,7 +19,7 @@
         "tiles": [3, 3],
         "pixelArt": true,
         "parts": [
-          { "id": "body", "label": "Thân nhà chính", "src": "/assets/buildings/core/body.png", "layer": 0, "scale": 1 }
+          { "id": "body", "label": "Thân nhà chính", "src": "/assets/buildings/core/body.svg", "layer": 0, "scale": 1 }
         ],
         "animations": []
       },
@@ -30,21 +30,10 @@
         "tiles": [1, 1],
         "pixelArt": true,
         "parts": [
-          {
-            "id": "belt",
-            "label": "Mặt băng chuyền",
-            "src": "/assets/buildings/conveyor/belt_0.png",
-            "frames": [
-              "/assets/buildings/conveyor/belt_0.png",
-              "/assets/buildings/conveyor/belt_1.png"
-            ],
-            "layer": 0,
-            "scale": 1
-          }
+          { "id": "frame", "label": "Khung băng chuyền", "src": "/assets/buildings/conveyor/frame.svg", "layer": 0, "scale": 1 },
+          { "id": "belt", "label": "Mặt băng chuyền", "src": "/assets/buildings/conveyor/belt.svg", "layer": 1, "scale": 1 }
         ],
-        "animations": [
-          { "part": "belt", "type": "frameSwap", "intervalMs": 83 }
-        ]
+        "animations": []
       },
       {
         "id": "router",
@@ -53,7 +42,7 @@
         "tiles": [1, 1],
         "pixelArt": true,
         "parts": [
-          { "id": "body", "label": "Khối phân phối", "src": "/assets/buildings/router/body.png", "layer": 0, "scale": 1 }
+          { "id": "body", "label": "Khối phân phối", "src": "/assets/buildings/router/body.svg", "layer": 0, "scale": 1 }
         ],
         "animations": []
       },
@@ -75,7 +64,7 @@
         "tiles": [2, 2],
         "pixelArt": true,
         "parts": [
-          { "id": "base", "label": "Khung dàn khoan", "src": "/assets/buildings/drill/base.png", "layer": 0, "scale": 1 }
+          { "id": "body", "label": "Thân máy đào", "src": "/assets/buildings/drill/drill.svg", "layer": 0, "scale": 1 }
         ],
         "animations": []
       },
@@ -114,7 +103,7 @@
         "tiles": [1, 1],
         "pixelArt": true,
         "parts": [
-          { "id": "body", "label": "Tấm đồng", "src": "/assets/buildings/copper_wall/body.png", "layer": 0, "scale": 1 }
+          { "id": "body", "label": "Tấm đồng", "src": "/assets/buildings/copper_wall/body.svg", "layer": 0, "scale": 1 }
         ],
         "animations": []
       },
@@ -125,7 +114,7 @@
         "tiles": [1, 1],
         "pixelArt": true,
         "parts": [
-          { "id": "body", "label": "Tấm sắt", "src": "/assets/buildings/iron_wall/body.png", "layer": 0, "scale": 1 }
+          { "id": "body", "label": "Tấm sắt", "src": "/assets/buildings/iron_wall/body.svg", "layer": 0, "scale": 1 }
         ],
         "animations": []
       },
@@ -137,8 +126,8 @@
         "pixelArt": true,
         "usesSharedTurretBase": true,
         "parts": [
-          { "id": "base", "label": "Bệ súng dùng chung", "src": "/assets/buildings/turret_base/base.png", "layer": 0, "scale": 1, "shared": true },
-          { "id": "head", "label": "Đầu súng đạn", "src": "/assets/buildings/turret/head.png", "layer": 1, "scale": 1.25 }
+          { "id": "base", "label": "Bệ súng dùng chung", "src": "/assets/buildings/turret_base/base.svg", "layer": 0, "scale": 1, "shared": true },
+          { "id": "head", "label": "Đầu súng đạn", "src": "/assets/buildings/turret/head.svg", "layer": 1, "scale": 1 }
         ],
         "animations": [
           { "part": "head", "type": "aimSweep", "amplitudeRad": 0.75, "periodMs": 2400 }
@@ -152,8 +141,8 @@
         "pixelArt": true,
         "usesSharedTurretBase": true,
         "parts": [
-          { "id": "base", "label": "Bệ súng dùng chung", "src": "/assets/buildings/turret_base/base.png", "layer": 0, "scale": 1, "shared": true },
-          { "id": "head", "label": "Đầu súng điện", "src": "/assets/buildings/arc_turret/head.png", "layer": 1, "scale": 1.25 }
+          { "id": "base", "label": "Bệ súng dùng chung", "src": "/assets/buildings/turret_base/base.svg", "layer": 0, "scale": 1, "shared": true },
+          { "id": "head", "label": "Đầu súng điện", "src": "/assets/buildings/arc_turret/head.svg", "layer": 1, "scale": 1 }
         ],
         "animations": [
           { "part": "head", "type": "aimSweep", "amplitudeRad": 0.75, "periodMs": 2000 }
@@ -181,14 +170,26 @@
         "id": "bug",
         "name": "Bọ kẻ địch (Bug)",
         "group": "Kẻ thù",
-        "tiles": [1, 1],
+        "tiles": [3, 2],
         "pixelArt": false,
         "parts": [
-          { "id": "legs", "label": "Chân bọ", "src": "/assets/enemies/bug/legs.svg", "layer": 0, "scale": 1 },
-          { "id": "body", "label": "Thân bọ", "src": "/assets/enemies/bug/body.png", "layer": 1, "scale": 1 }
+          { "id": "leg_fl", "label": "Chân trước trái", "src": "/assets/enemies/Spider/parts/leg_fl.svg", "layer": 0, "pivot": [0.2473, 0.343] },
+          { "id": "leg_ml", "label": "Chân giữa trái", "src": "/assets/enemies/Spider/parts/leg_ml.svg", "layer": 0, "pivot": [0.2258, 0.4789] },
+          { "id": "leg_bl", "label": "Chân sau trái", "src": "/assets/enemies/Spider/parts/leg_bl.svg", "layer": 0, "pivot": [0.2685, 0.5784] },
+          { "id": "leg_fr", "label": "Chân trước phải", "src": "/assets/enemies/Spider/parts/leg_fr.svg", "layer": 0, "pivot": [0.7103, 0.3448] },
+          { "id": "leg_mr", "label": "Chân giữa phải", "src": "/assets/enemies/Spider/parts/leg_mr.svg", "layer": 0, "pivot": [0.7342, 0.4789] },
+          { "id": "leg_br", "label": "Chân sau phải", "src": "/assets/enemies/Spider/parts/leg_br.svg", "layer": 0, "pivot": [0.7103, 0.592] },
+          { "id": "body", "label": "Thân nhện", "src": "/assets/enemies/Spider/parts/body.svg", "layer": 1, "scale": 1 },
+          { "id": "eye", "label": "Bốn mắt", "src": "/assets/enemies/Spider/parts/eye.svg", "layer": 2, "scale": 1 }
         ],
         "animations": [
-          { "part": "legs", "type": "pulse", "minScale": 0.92, "maxScale": 1.08, "periodMs": 500 }
+          {
+            "type": "walk",
+            "legs": ["leg_fl", "leg_mr", "leg_bl"],
+            "opposite": ["leg_fr", "leg_ml", "leg_br"],
+            "amplitudeRad": 0.22,
+            "hz": 1.75
+          }
         ]
       }
     ],

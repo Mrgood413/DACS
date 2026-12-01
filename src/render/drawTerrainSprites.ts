@@ -13,6 +13,7 @@ import {
 } from '../config';
 import type { EnvironmentMap } from '../types';
 import { getTerrainColor } from '../map/getTerrainColor';
+import { isOreTerrain } from '../map/isOreTerrain';
 
 /**
  * Ảnh ô địa hình. Mỗi loại địa hình có một thư mục riêng trong public/assets/terrain.
@@ -28,6 +29,7 @@ export const TERRAIN_TEXTURE_URLS: Record<number, string> = {
 
 /**
  * Tải toàn bộ sprite ô địa hình rồi dựng lớp địa hình dạng sprite.
+ * Ô quặng dùng cỏ làm nền, sau đó vẽ sprite quặng trong suốt đè lên trên.
  * Ô nào không có sprite (hoặc sprite tải lỗi) thì fallback tô màu phẳng theo getTerrainColor,
  * nên map luôn hiển thị được dù thiếu asset.
  * @param map Map môi trường từ createEnvironmentMap.
@@ -46,27 +48,45 @@ export async function drawTerrainSprites(map: EnvironmentMap): Promise<Container
  */
 export function buildTerrainSprites(map: EnvironmentMap, getTexture: (terrainId: number) => Texture | undefined): Container {
   const container = new Container();
-  const fallback = new Graphics();
+  const baseLayer = new Container();
+  const oreLayer = new Container();
+  const baseFallback = new Graphics();
+  const oreFallback = new Graphics();
 
   for (let y = 0; y < map.height; y++) {
     for (let x = 0; x < map.width; x++) {
       const terrainId = map.terrain[y * map.width + x];
       const px = x * TILE_SIZE;
       const py = y * TILE_SIZE;
-      const texture = getTexture(terrainId);
-      if (texture !== undefined) {
-        const sprite = new Sprite(texture);
+      const baseTerrainId = isOreTerrain(terrainId) ? TERRAIN_GRASS : terrainId;
+      const baseTexture = getTexture(baseTerrainId);
+      if (baseTexture !== undefined) {
+        const sprite = new Sprite(baseTexture);
         sprite.position.set(px, py);
         sprite.width = TILE_SIZE;
         sprite.height = TILE_SIZE;
-        container.addChild(sprite);
+        baseLayer.addChild(sprite);
       } else {
-        // Không có sprite cho loại này: tô màu phẳng theo bảng màu như bản vẽ Graphics.
-        fallback.rect(px, py, TILE_SIZE, TILE_SIZE).fill(getTerrainColor(terrainId));
+        baseFallback.rect(px, py, TILE_SIZE, TILE_SIZE).fill(getTerrainColor(baseTerrainId));
+      }
+
+      if (isOreTerrain(terrainId)) {
+        const oreTexture = getTexture(terrainId);
+        if (oreTexture !== undefined) {
+          const sprite = new Sprite(oreTexture);
+          sprite.position.set(px, py);
+          sprite.width = TILE_SIZE;
+          sprite.height = TILE_SIZE;
+          oreLayer.addChild(sprite);
+        } else {
+          oreFallback.rect(px, py, TILE_SIZE, TILE_SIZE).fill(getTerrainColor(terrainId));
+        }
       }
     }
   }
-  container.addChild(fallback);
+  baseLayer.addChild(baseFallback);
+  oreLayer.addChild(oreFallback);
+  container.addChild(baseLayer, oreLayer);
 
   // Đường lưới giữa các ô: pixelLine giúp giữ đủ mọi nét lưới 1px khi zoom out, tránh mất nét làm ô thành hình chữ nhật.
   const grid = new Graphics();

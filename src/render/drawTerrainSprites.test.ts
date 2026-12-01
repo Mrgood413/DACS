@@ -8,7 +8,7 @@ import {
   TERRAIN_WATER,
   TILE_SIZE,
 } from '../config';
-import type { Texture } from 'pixi.js';
+import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
 import { createEnvironmentMap } from '../map/createEnvironmentMap';
 import { buildTerrainSprites, TERRAIN_TEXTURE_URLS } from './drawTerrainSprites';
 
@@ -47,18 +47,44 @@ describe('buildTerrainSprites', () => {
     const fakeTexture = {} as Texture;
     const container = buildTerrainSprites(map, () => fakeTexture);
 
-    // 6 ô → 6 sprite; hai lớp trên cùng là fallback màu phẳng (trống) và Graphics lưới.
-    const lastTwo = container.children.slice(-2);
-    const sprites = container.children.filter((child) => !lastTwo.includes(child));
-    expect(sprites.length).toBe(6);
-    // Sprite đầu tiên ở ô (0, 0), sprite thứ hai ở ô (1, 0).
-    expect(sprites[0].x).toBe(0);
-    expect(sprites[0].y).toBe(0);
-    expect(sprites[1].x).toBe(TILE_SIZE);
-    expect(sprites[1].y).toBe(0);
-    // Hai lớp trên cùng là fallback màu phẳng và Graphics lưới.
-    expect(container.children.at(-2)).toBeDefined();
-    expect(container.children.at(-1)).toBeDefined();
+    const baseLayer = container.children[0] as Container;
+    const oreLayer = container.children[1] as Container;
+    const baseSprites = baseLayer.children.filter((child) => child instanceof Sprite);
+    const oreSprites = oreLayer.children.filter((child) => child instanceof Sprite);
+    expect(baseSprites).toHaveLength(6);
+    expect(oreSprites).toHaveLength(2);
+    expect(baseSprites[0].x).toBe(0);
+    expect(baseSprites[0].y).toBe(0);
+    expect(baseSprites[1].x).toBe(TILE_SIZE);
+    expect(baseSprites[1].y).toBe(0);
+    expect(oreSprites[0].x).toBe(TILE_SIZE);
+    expect(oreSprites[0].y).toBe(0);
+    expect(oreSprites[1].x).toBe(TILE_SIZE * 2);
+    expect(container.children[2]).toBeDefined();
+  });
+
+  it('vẽ nền cỏ bên dưới cả quặng sắt và đồng rồi phủ texture quặng lên trên', () => {
+    const map = createEnvironmentMap(2, 1);
+    map.terrain[0] = TERRAIN_IRON_ORE;
+    map.terrain[1] = TERRAIN_COPPER_ORE;
+    const grassTexture = new Texture({ frame: new Rectangle(0, 0, 8, 8) });
+    const ironTexture = new Texture({ frame: new Rectangle(0, 0, 8, 8) });
+    const copperTexture = new Texture({ frame: new Rectangle(0, 0, 8, 8) });
+    const textures = new Map([
+      [TERRAIN_GRASS, grassTexture],
+      [TERRAIN_IRON_ORE, ironTexture],
+      [TERRAIN_COPPER_ORE, copperTexture],
+    ]);
+
+    const container = buildTerrainSprites(map, (terrainId) => textures.get(terrainId));
+    const baseLayer = container.children[0] as Container;
+    const oreLayer = container.children[1] as Container;
+    const baseSprites = baseLayer.children.filter((child) => child instanceof Sprite) as Sprite[];
+    const oreSprites = oreLayer.children.filter((child) => child instanceof Sprite) as Sprite[];
+
+    expect(baseSprites.map((sprite) => sprite.texture)).toEqual([grassTexture, grassTexture]);
+    expect(oreSprites.map((sprite) => sprite.texture)).toEqual([ironTexture, copperTexture]);
+    expect(oreSprites.map((sprite) => sprite.x)).toEqual([0, TILE_SIZE]);
   });
 
   it('ô nào thiếu texture (loại không có sprite) → ô đó rơi vào fallback màu phẳng, các ô còn lại vẫn là sprite', () => {
@@ -68,10 +94,9 @@ describe('buildTerrainSprites', () => {
     // Chỉ cỏ có sprite, nước không có.
     const fakeTexture = {} as Texture;
     const container = buildTerrainSprites(map, (id) => (id === TERRAIN_GRASS ? fakeTexture : undefined));
-    // Chỉ 1 sprite (ô cỏ); ô nước nằm trong lớp fallback.
-    const fallbackAndGrid = container.children.slice(-2);
-    const sprites = container.children.filter((child) => !fallbackAndGrid.includes(child));
-    expect(sprites.length).toBe(1);
+    const baseLayer = container.children[0] as Container;
+    const sprites = baseLayer.children.filter((child) => child instanceof Sprite);
+    expect(sprites).toHaveLength(1);
     expect(sprites[0].x).toBe(0);
     expect(sprites[0].y).toBe(0);
   });

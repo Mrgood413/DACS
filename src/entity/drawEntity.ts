@@ -18,7 +18,21 @@ import {
   UNIT_DRONE,
   WINDMILL_BLADE_SPEED,
 } from '../config';
-import type { Entity, EntityType } from '../types';
+import type { Entity, EntityType, Point } from '../types';
+import {
+  BUG_PARTS,
+  ENEMY_LEG_SWING_RADIANS,
+  ENEMY_SPRITE_HEIGHT,
+  ENEMY_SPRITE_WIDTH,
+  ENEMY_WALK_RADIANS_PER_SECOND,
+} from './enemyParts';
+
+/** Một chân đang được điều khiển: sprite, phía chân và pha bước. */
+interface EnemyLegRuntime {
+  sprite: Sprite;
+  side: number;
+  phase: number;
+}
 
 export class EntityView extends Container {
   private conveyorSprite: Sprite | TilingSprite | undefined;
@@ -27,9 +41,15 @@ export class EntityView extends Container {
   private turretHead: Sprite | undefined;
   private turretWidth = 0;
   private turretHeight = 0;
-  private enemyVisual: Sprite | Graphics | undefined;
+  private enemyVisual: Sprite | Graphics | Container | undefined;
   private enemyWidth = 0;
   private enemyHeight = 0;
+  private enemyPivot: Point | undefined;
+  /** Góc bù để art hướng đúng chiều di chuyển: art đơn vẽ hướng lên, bộ phận Figma hướng xuống. */
+  private enemyFacingOffset = Math.PI / 2;
+  private enemyLegs: EnemyLegRuntime[] = [];
+  private enemyMoving = false;
+  private walkPhase = 0;
   private windmillRotor: Graphics | undefined;
   private windmillActive = true;
   private animationTime = 0;
@@ -50,6 +70,32 @@ export class EntityView extends Container {
     this.enemyVisual = enemyVisual;
     this.enemyWidth = width;
     this.enemyHeight = height;
+    this.enemyPivot = undefined;
+    this.enemyFacingOffset = Math.PI / 2;
+    this.enemyLegs = [];
+  }
+
+  /**
+   * Gắn hình nhiều lớp (thân, mắt, các chân rời) cho kẻ địch.
+   * @param root Container chứa toàn bộ lớp, toạ độ gốc ở góc trên-trái khung sprite 96×64.
+   * @param legs Danh sách chân cần xoay khi di chuyển.
+   * @param pivot Tâm xoay của cả cụm (giữa khung 96×64) để xoay theo hướng đi.
+   * @param width Chiều rộng thực thể (pixel) để canh tâm cụm vào giữa ô.
+   * @param height Chiều cao thực thể (pixel).
+   */
+  setEnemyParts(root: Container, legs: EnemyLegRuntime[], pivot: Point, width: number, height: number): void {
+    this.enemyVisual = root;
+    this.enemyWidth = width;
+    this.enemyHeight = height;
+    this.enemyPivot = pivot;
+    // Figma đặt 4 mắt ở đáy thân nên art hướng xuống (+PI/2); bù -PI/2 để đầu chỉ về chiều đi.
+    this.enemyFacingOffset = -Math.PI / 2;
+    this.enemyLegs = legs;
+  }
+
+  /** Bật/tắt chu kỳ bước chân: chỉ bước khi kẻ địch thực sự di chuyển. */
+  setEnemyMoving(moving: boolean): void {
+    this.enemyMoving = moving;
   }
 
   updateTurretAim(angle: number | undefined): void {
@@ -68,12 +114,14 @@ export class EntityView extends Container {
     }
     if (this.enemyVisual instanceof Sprite) {
       this.enemyVisual.pivot.set(this.enemyVisual.texture.width / 2, this.enemyVisual.texture.height / 2);
+    } else if (this.enemyPivot !== undefined) {
+      this.enemyVisual.pivot.set(this.enemyPivot.x, this.enemyPivot.y);
     } else {
       this.enemyVisual.pivot.set(this.enemyWidth / 2, this.enemyHeight / 2);
     }
     this.enemyVisual.position.set(this.enemyWidth / 2, this.enemyHeight / 2);
-    // Ảnh gốc và hình vẽ bug hướng lên (-PI/2), nên xoay thêm PI/2 để hướng đúng chiều di chuyển.
-    this.enemyVisual.rotation = angle + Math.PI / 2;
+    // Art đơn vẽ hướng lên, bộ phận Figma hướng xuống — bù bằng enemyFacingOffset.
+    this.enemyVisual.rotation = angle + this.enemyFacingOffset;
   }
 
   setWindmillRotor(rotor: Graphics, active: boolean): void {
@@ -88,6 +136,15 @@ export class EntityView extends Container {
   updateAnimation(deltaSeconds: number): void {
     if (this.windmillRotor !== undefined && this.windmillActive) {
       this.windmillRotor.rotation = (this.windmillRotor.rotation + deltaSeconds * WINDMILL_BLADE_SPEED) % (Math.PI * 2);
+    }
+
+    if (this.enemyLegs.length > 0) {
+      if (this.enemyMoving) {
+        this.walkPhase = (this.walkPhase + deltaSeconds * ENEMY_WALK_RADIANS_PER_SECOND) % (Math.PI * 2);
+      }
+      for (const leg of this.enemyLegs) {
+        leg.sprite.rotation = Math.sin(this.walkPhase + leg.phase) * ENEMY_LEG_SWING_RADIANS * leg.side;
+      }
     }
 
     if (this.conveyorSprite === undefined || this.conveyorBaseTexture === undefined) {
@@ -107,7 +164,7 @@ export class EntityView extends Container {
 /**
  * Vẽ một thực thể theo định nghĩa và kích thước của nó (kích thước hiển thị = số ô × TILE_SIZE).
  * Nếu có sprite asset cho loại thực thể (getTexture trả về texture) thì vẽ bằng sprite,
- * co đúng kích thước thực thể; không có thì dùng hình vẽ Graphics theo artstyle.png như bản cũ.
+ * co đúng kích thước thực thể (nhện hiển thị ở kích thước 96×64); không có thì dùng hình vẽ Graphics theo artstyle.png như bản cũ.
  * Băng chuyền (băng rôn) xoay theo rotation (mỗi bước 90°, container con quay quanh tâm ô)
  * — áp cho cả sprite lẫn Graphics.
  * @param entity Dữ liệu thực thể từ createEntity.
@@ -119,6 +176,7 @@ export function drawEntity(
   getTexture?: (type: EntityType) => Texture | undefined,
   getAnimationTexture?: (type: EntityType) => Texture | undefined,
   getBaseTexture?: (type: EntityType) => Texture | undefined,
+  getEnemyPartTexture?: (url: string) => Texture | undefined,
 ): EntityView {
   const container = new EntityView();
   const width = entity.width * TILE_SIZE;
@@ -128,14 +186,42 @@ export function drawEntity(
   const visual = new Container();
   const texture = getTexture?.(entity.type);
   const baseTexture = getBaseTexture?.(entity.type);
-  if (texture !== undefined && baseTexture !== undefined) {
+  const enemyParts = entity.type === UNIT_BUG ? buildEnemyParts(getEnemyPartTexture) : undefined;
+  if (enemyParts !== undefined) {
+    visual.addChild(enemyParts.root);
+    container.setEnemyParts(
+      enemyParts.root,
+      enemyParts.legs,
+      { x: ENEMY_SPRITE_WIDTH / 2, y: ENEMY_SPRITE_HEIGHT / 2 },
+      width,
+      height,
+    );
+    // Canh giữa cụm 96×64 vào tâm ô (1×1) kể cả khi chưa có hướng di chuyển.
+    enemyParts.root.pivot.set(ENEMY_SPRITE_WIDTH / 2, ENEMY_SPRITE_HEIGHT / 2);
+    enemyParts.root.position.set(width / 2, height / 2);
+    container.updateEnemyFacing(entity.enemyFacingAngle);
+  } else if (texture !== undefined && baseTexture !== undefined && entity.type === BUILDING_BANNER) {
+    const frame = new Sprite(baseTexture);
+    frame.width = width;
+    frame.height = height;
+    visual.addChild(frame);
+
+    const belt = new TilingSprite({ texture, width, height });
+    belt.tileScale.set(width / texture.width, height / texture.height);
+    container.setConveyorSprite(belt, getAnimationTexture?.(entity.type));
+    visual.addChild(belt);
+  } else if (
+    texture !== undefined &&
+    baseTexture !== undefined &&
+    (entity.type === BUILDING_TURRET || entity.type === BUILDING_ELECTRIC_TURRET)
+  ) {
     // Thực thể 2 lớp (trụ súng): bệ phủ kín ô, phần đầu vẽ đè lên ở giữa.
     // Phần đầu giữ đúng tỉ lệ ảnh gốc (1 ô = SOURCE_PIXELS_PER_TILE px) nên có thể lớn hơn ô một chút, giống Mindustry.
     const base = new Sprite(baseTexture);
     base.width = width;
     base.height = height;
     visual.addChild(base);
-    const scale = TILE_SIZE / SOURCE_PIXELS_PER_TILE;
+    const scale = texture.width >= TILE_SIZE ? 1 : TILE_SIZE / SOURCE_PIXELS_PER_TILE;
     const head = new Sprite(texture);
     head.width = texture.width * scale;
     head.height = texture.height * scale;
@@ -153,16 +239,21 @@ export function drawEntity(
       visual.addChild(sprite);
     } else {
       const sprite = new Sprite(texture);
-      sprite.width = width;
-      sprite.height = height;
+      if (entity.type === UNIT_BUG) {
+        sprite.width = ENEMY_SPRITE_WIDTH;
+        sprite.height = ENEMY_SPRITE_HEIGHT;
+        sprite.pivot.set(texture.width / 2, texture.height / 2);
+        sprite.position.set(width / 2, height / 2);
+        container.setEnemyVisual(sprite, width, height);
+        container.updateEnemyFacing(entity.enemyFacingAngle);
+      } else {
+        sprite.width = width;
+        sprite.height = height;
+      }
       if (entity.type === BUILDING_BANNER) {
         container.setConveyorSprite(sprite, animationTexture);
       }
       visual.addChild(sprite);
-      if (entity.type === UNIT_BUG) {
-        container.setEnemyVisual(sprite, width, height);
-        container.updateEnemyFacing(entity.enemyFacingAngle);
-      }
     }
   } else {
     const graphics = drawEntityGraphics(entity, width, height);
@@ -185,12 +276,6 @@ export function drawEntity(
     rotator.position.set(width / 2, height / 2);
     rotator.rotation = (entity.rotation - 1) * (Math.PI / 2);
     rotator.addChild(visual);
-
-    // Mũi tên chỉ hướng di chuyển của conveyor (hoặc hướng dump của router).
-    // Vẽ riêng để luôn rõ ràng dù conveyor có sprite hay không, và xoay theo rotator.
-    const arrow = drawConveyorArrow(width, height, entity.type === BUILDING_ROUTER);
-    rotator.addChild(arrow);
-
     container.addChild(rotator);
   } else {
     container.addChild(visual);
@@ -200,34 +285,51 @@ export function drawEntity(
 }
 
 /**
- * Vẽ mũi tên chỉ hướng di chuyển của conveyor (hoặc hướng dump của router).
- * Mũi tên nằm ở giữa ô, chỉ hướng phải (hướng gốc của ảnh Mindustry).
- * Rotator của container cha sẽ xoay mũi tên theo rotation của game.
- * @param width Chiều rộng ô hiển thị (pixel).
- * @param height Chiều cao ô hiển thị (pixel).
- * @param isRouter true nếu là router (màu vàng), false nếu conveyor (màu xanh bạc).
- * @Graphics chứa mũi tên, (0,0) là góc trên-trái của ô.
+ * Ghép nhện từ các bộ phận rời nếu tải đủ ảnh: 6 chân (dưới) → thân → mắt.
+ * Thiếu bất kỳ ảnh nào thì trả undefined để drawEntity fallback hình vẽ / sprite đơn.
+ * @param getPartTexture Hàm tra texture bộ phận theo đường dẫn (tuỳ chọn).
+ * @returns Container gốc cùng danh sách chân cần xoay, hoặc undefined nếu thiếu ảnh.
  */
-function drawConveyorArrow(width: number, height: number, isRouter: boolean): Graphics {
-  const arrowColor = isRouter ? 0xffd37f : 0x9aa2ad;
-  const graphics = new Graphics();
+function buildEnemyParts(
+  getPartTexture: ((url: string) => Texture | undefined) | undefined,
+): { root: Container; legs: EnemyLegRuntime[] } | undefined {
+  if (getPartTexture === undefined) {
+    return undefined;
+  }
+  const bodyTexture = getPartTexture(BUG_PARTS.bodyUrl);
+  const eyeTexture = getPartTexture(BUG_PARTS.eyeUrl);
+  const legTextures = BUG_PARTS.legs.map((leg) => getPartTexture(leg.url));
+  if (
+    bodyTexture === undefined ||
+    eyeTexture === undefined ||
+    legTextures.some((texture) => texture === undefined)
+  ) {
+    return undefined;
+  }
 
-  // Đường thẳng ngang qua giữa ô.
-  graphics.moveTo(6, height / 2).lineTo(width - 6, height / 2);
-  // Mũi tên phía bên phải (hướng gốc).
-  graphics.moveTo(width - 6, height / 2).lineTo(width / 2 + 3, height / 2 - 7);
-  graphics.moveTo(width - 6, height / 2).lineTo(width / 2 + 3, height / 2 + 7);
-  graphics.stroke({ width: 2, color: arrowColor });
+  const root = new Container();
+  const legs: EnemyLegRuntime[] = [];
+  BUG_PARTS.legs.forEach((leg, index) => {
+    const sprite = createEnemyPartSprite(legTextures[index] as Texture);
+    // Đặt pivot và position cùng toạ độ khớp để ảnh đứng yên tại chỗ mà vẫn xoay quanh háng.
+    const scaleX = ENEMY_SPRITE_WIDTH / sprite.texture.width;
+    const scaleY = ENEMY_SPRITE_HEIGHT / sprite.texture.height;
+    sprite.pivot.set(leg.pivot.x * scaleX, leg.pivot.y * scaleY);
+    sprite.position.set(leg.pivot.x * scaleX, leg.pivot.y * scaleY);
+    root.addChild(sprite);
+    legs.push({ sprite, side: leg.side, phase: leg.phase });
+  });
+  root.addChild(createEnemyPartSprite(bodyTexture));
+  root.addChild(createEnemyPartSprite(eyeTexture));
+  return { root, legs };
+}
 
-  // Hình tam giác mũi tên (đầu mũi) để rõ hơn.
-  const tipSize = 7;
-  graphics.beginFill(arrowColor);
-  graphics.moveTo(width - 6, height / 2);
-  graphics.lineTo(width / 2 + 4, height / 2 - tipSize / 2);
-  graphics.lineTo(width / 2 + 4, height / 2 + tipSize / 2);
-  graphics.endFill();
-
-  return graphics;
+/** Sprite một bộ phận, phủ đúng khung 96×64 mà Figma đã dùng cho mọi lớp. */
+function createEnemyPartSprite(texture: Texture): Sprite {
+  const sprite = new Sprite(texture);
+  sprite.width = ENEMY_SPRITE_WIDTH;
+  sprite.height = ENEMY_SPRITE_HEIGHT;
+  return sprite;
 }
 
 /**
@@ -316,19 +418,14 @@ function drawEntityGraphics(entity: Entity, width: number, height: number): Grap
     }
 
     case BUILDING_BANNER: {
-      // Băng chuyền fallback (không có sprite asset): dải băng tối với mũi tên hướng phải,
-      // cùng hướng với ảnh gốc của Mindustry (rotator sẽ xoay theo rotation của game).
+      // Băng chuyền fallback (không có sprite asset): dải băng tối.
       graphics.rect(4, 4, width - 8, height - 8).fill(0x2e3138);
-      graphics.rect(6, height / 2 - 2, width - 12, 4).fill(0x9aa2ad);
-      graphics.moveTo(width - 6, height / 2).lineTo(width / 2 + 2, height / 2 - 7).lineTo(width / 2 + 2, height / 2 + 7).fill(0x9aa2ad);
       break;
     }
 
     case BUILDING_ROUTER: {
-      // Router: hộp tối với mũi tên chỉ hướng dump (hướng phải, rotator sẽ xoay theo rotation).
+      // Router fallback (không có sprite asset): hộp tối.
       graphics.rect(2, 2, width - 4, height - 4).fill(0x3a3f47);
-      graphics.rect(6, height / 2 - 2, width - 12, 4).fill(0xffd37f);
-      graphics.moveTo(width - 6, height / 2).lineTo(width / 2 + 2, height / 2 - 7).lineTo(width / 2 + 2, height / 2 + 7).fill(0xffd37f);
       break;
     }
 

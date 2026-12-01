@@ -9,6 +9,9 @@ import { isEntityVisibleInMap } from './isEntityVisibleInMap';
 /** Hàm tra texture theo loại thực thể; trả về undefined nếu loại đó không có ảnh. */
 type TextureLookup = (type: EntityType) => Texture | undefined;
 
+/** Hàm tra texture một bộ phận rời của kẻ địch theo đường dẫn ảnh. */
+type EnemyPartLookup = (url: string) => Texture | undefined;
+
 /**
  * Lớp chứa hình của mọi thực thể. Giữ liên kết id → hình để cập nhật vị trí, độ mờ và animation mỗi khung hình.
  * Công trình luôn nằm dưới đơn vị: công trình thêm sau được chèn ngay trên công trình cuối cùng, dưới mọi đơn vị.
@@ -35,14 +38,16 @@ export class EntityLayer extends Container {
    * @param getTexture Tra ảnh chính (tuỳ chọn).
    * @param getAnimationTexture Tra khung hình 1 của animation băng chuyền (tuỳ chọn).
    * @param getBaseTexture Tra ảnh bệ của thực thể nhiều lớp như trụ súng (tuỳ chọn).
+   * @param getEnemyPartTexture Tra ảnh từng bộ phận rời của kẻ địch (tuỳ chọn).
    */
   addEntity(
     entity: Entity,
     getTexture?: TextureLookup,
     getAnimationTexture?: TextureLookup,
     getBaseTexture?: TextureLookup,
+    getEnemyPartTexture?: EnemyPartLookup,
   ): void {
-    const view = drawEntity(entity, getTexture, getAnimationTexture, getBaseTexture);
+    const view = drawEntity(entity, getTexture, getAnimationTexture, getBaseTexture, getEnemyPartTexture);
     view.position.set(entity.x * TILE_SIZE, entity.y * TILE_SIZE);
     const bounds = this.mapWidth > 0 && this.mapHeight > 0 ? { width: this.mapWidth, height: this.mapHeight } : undefined;
     if (bounds !== undefined) {
@@ -115,7 +120,11 @@ export class EntityLayer extends Container {
     for (const entity of entities) {
       const view = this.viewsById.get(entity.id);
       if (view !== undefined) {
-        view.position.set(entity.x * TILE_SIZE, entity.y * TILE_SIZE);
+        const nextX = entity.x * TILE_SIZE;
+        const nextY = entity.y * TILE_SIZE;
+        // Chân chỉ bước khi thực thể thực sự đổi vị trí (đứng bắn thì đứng yên).
+        view.setEnemyMoving(Math.abs(nextX - view.position.x) + Math.abs(nextY - view.position.y) > 0.01);
+        view.position.set(nextX, nextY);
         view.updateTurretAim(entity.turretAimAngle);
         view.updateEnemyFacing(entity.enemyFacingAngle);
         view.setWindmillActive(!entity.constructing);
@@ -164,6 +173,7 @@ function getConstructionAlpha(entity: Entity): number {
  * @param getTexture Tra ảnh chính theo loại thực thể (tuỳ chọn).
  * @param getAnimationTexture Tra khung hình 1 của animation băng chuyền (tuỳ chọn).
  * @param getBaseTexture Tra ảnh bệ của thực thể nhiều lớp như trụ súng (tuỳ chọn).
+ * @param getEnemyPartTexture Tra ảnh từng bộ phận rời của kẻ địch (tuỳ chọn).
  * @returns EntityLayer chứa tất cả thực thể, mỗi thực thể là một con.
  */
 export function drawEntities(
@@ -171,10 +181,11 @@ export function drawEntities(
   getTexture?: TextureLookup,
   getAnimationTexture?: TextureLookup,
   getBaseTexture?: TextureLookup,
+  getEnemyPartTexture?: EnemyPartLookup,
 ): EntityLayer {
   const container = new EntityLayer();
   for (const entity of entities) {
-    container.addEntity(entity, getTexture, getAnimationTexture, getBaseTexture);
+    container.addEntity(entity, getTexture, getAnimationTexture, getBaseTexture, getEnemyPartTexture);
   }
   return container;
 }
