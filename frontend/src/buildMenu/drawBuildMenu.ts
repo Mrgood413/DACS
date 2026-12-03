@@ -58,7 +58,7 @@ export function drawBuildMenu(
 
     // Biểu tượng: co hình thực thể cho vừa ô rồi căn giữa. Tính theo khung bao thật của hình
     // (không theo số ô), vì đầu trụ súng to hơn ô một chút — tính theo ô sẽ bị tràn khỏi ô.
-    const icon = drawEntity(createEntity(type, 0, 0), getTexture, undefined, getBaseTexture);
+    const icon = drawEntity(createEntity(type, 0, 0), getTexture, getBaseTexture);
     const bounds = icon.getLocalBounds();
     const scale = (slot.width - ICON_PADDING * 2) / Math.max(bounds.width, bounds.height, 1);
     icon.scale.set(scale);

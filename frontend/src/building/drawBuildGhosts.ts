@@ -87,7 +87,7 @@ export function drawBuildGhosts(
     }
 
     const entity = toGhostEntity(ghost);
-    const view = drawEntity(entity, getTexture, undefined, getBaseTexture);
+    const view = drawEntity(entity, getTexture, getBaseTexture);
     view.position.set(ghost.x * TILE_SIZE, ghost.y * TILE_SIZE);
     view.alpha = alpha;
     container.addChild(view);

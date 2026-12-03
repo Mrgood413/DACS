@@ -28,7 +28,7 @@ async function readJsonBody(request) {
 /**
  * Tạo HTTP API cho bảng điểm, nhận repository để có thể kiểm thử mà không cần MongoDB.
  * @param {object} matchStore Repository có các hàm listTop và insert.
- * @param {{ allowedOrigin?: string }} options Cấu hình origin được phép truy cập.
+ * @param {{ allowedOrigin?: string, mapData?: object }} options Cấu hình origin và dữ liệu map.
  * @returns {import('node:http').Server} HTTP server chưa bắt đầu lắng nghe.
  */
 export function createApiServer(matchStore, options = {}) {
@@ -60,6 +60,14 @@ export function createApiServer(matchStore, options = {}) {
     try {
       if (request.method === 'GET' && url.pathname === '/api/health') {
         sendJson(response, 200, { status: 'ok' });
+        return;
+      }
+      if (request.method === 'GET' && url.pathname === '/api/map') {
+        if (options.mapData === undefined) {
+          sendJson(response, 503, { error: 'Dữ liệu map chưa được cấu hình.' });
+          return;
+        }
+        sendJson(response, 200, options.mapData);
         return;
       }
       if (request.method === 'GET' && url.pathname === '/api/leaderboard') {
@@ -98,7 +106,7 @@ export function createApiServer(matchStore, options = {}) {
           ? Number(error.statusCode)
           : 500;
       if (statusCode >= 500) {
-        console.error('Match API request failed:', error);
+        console.error('API request failed:', error);
       }
       const message =
         statusCode < 500 && error instanceof Error

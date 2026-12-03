@@ -6,8 +6,6 @@ import {
   BUILD_PREVIEW_ALPHA,
   CAMERA_ZOOM_DEFAULT,
   DRONE_SPEED,
-  MAP_HEIGHT,
-  MAP_WIDTH,
   MATCH_DURATION_SECONDS,
   TILE_SIZE,
   ITEM_COPPER,
@@ -63,9 +61,7 @@ import {
   toggleRepairMode,
 } from './buildMenu/droneToolMode';
 import { isPointInRect } from './geometry/isPointInRect';
-import { createEnvironmentMap } from './map/createEnvironmentMap';
-import { createLaneEnvironment } from './map/createLaneEnvironment';
-import { getLaneLayout } from './map/getLaneLayout';
+import { loadGameMap } from './api/gameMap';
 import { createApp } from './render/createApp';
 import { drawEnvironmentWalls } from './render/drawEnvironmentWalls';
 import { drawMapBorder } from './render/drawMapBorder';
@@ -95,11 +91,9 @@ import { getEntityCenter } from './entity/getEntityCenter';
 import { drawEntities } from './entity/drawEntities';
 import { drawTerrainSprites } from './render/drawTerrainSprites';
 import {
-  CONVEYOR_MOVE_TEXTURE_URLS,
   ENTITY_BASE_TEXTURE_URLS,
   ENTITY_TEXTURE_URLS,
   ENV_WALL_TEXTURE_URLS,
-  loadEnemyPartTextures,
   loadTextureMap,
 } from './render/loadGameTextures';
 import { createResourceCounter } from './hud/createResourceCounter';
@@ -143,8 +137,8 @@ import type {
 } from './spawn/types';
 
 /**
- * Điểm bắt đầu của frontend: map hành lang (hai bên tường đá, giữa là cỏ, đáy có 2 làn quặng),
- * nhà chính và drone; camera, minimap, chọn drone, menu xây dựng, xây công trình.
+ * Điểm bắt đầu của frontend: tải map Tiled từ backend rồi dựng thế giới, nhà chính, drone,
+ * camera, minimap, chọn drone và menu xây dựng.
  */
 export async function main(): Promise<void> {
   let gameReady = false;
@@ -164,18 +158,16 @@ export async function main(): Promise<void> {
   document.body.appendChild(lobbyUI.element);
   lobbyUI.showStart();
 
+  const gameMap = await loadGameMap();
+  const map = gameMap.environment;
   const app = await createApp();
-  const map = createLaneEnvironment(createEnvironmentMap(MAP_WIDTH, MAP_HEIGHT));
 
-  // Tải sẵn sprite asset cho thực thể và tường môi trường (thiếu loại nào thì loại đó fallback Graphics).
-  const [entityTextures, wallTextures, conveyorMoveTextures, entityBaseTextures, enemyPartTextures] =
-    await Promise.all([
-      loadTextureMap(ENTITY_TEXTURE_URLS),
-      loadTextureMap(ENV_WALL_TEXTURE_URLS),
-      loadTextureMap(CONVEYOR_MOVE_TEXTURE_URLS),
-      loadTextureMap(ENTITY_BASE_TEXTURE_URLS),
-      loadEnemyPartTextures(),
-    ]);
+  // Tải asset cho mọi thực thể và tường môi trường trước khi dựng thế giới.
+  const [entityTextures, wallTextures, entityBaseTextures] = await Promise.all([
+    loadTextureMap(ENTITY_TEXTURE_URLS),
+    loadTextureMap(ENV_WALL_TEXTURE_URLS),
+    loadTextureMap(ENTITY_BASE_TEXTURE_URLS),
+  ]);
 
   // Lớp 1: thế giới game (di chuyển theo camera): địa hình (sprite asset) → tường môi trường → thực thể → viền map.
   const world = new Container();
@@ -184,7 +176,7 @@ export async function main(): Promise<void> {
   const worldVisibilityGraphics = new Graphics();
   world.addChild(worldVisibilityGraphics);
   // Lúc bắt đầu chỉ có nhà chính và drone của người chơi.
-  const entities = createStartingEntities(getLaneLayout(map.width, map.height));
+  const entities = createStartingEntities(gameMap.corePosition);
   let visibilityTiles = getVisibilityMap(map, entities, LINE_OF_SIGHT_RANGE);
   let visibilitySourceKey = getVisibilitySourceKey(entities);
   let visibleEnemyIds = getVisibleEnemyIds(entities, visibilityTiles, map.width);
@@ -192,9 +184,7 @@ export async function main(): Promise<void> {
   const entityLayer = drawEntities(
     entities,
     (type) => entityTextures.get(type),
-    (type) => conveyorMoveTextures.get(type),
     (type) => entityBaseTextures.get(type),
-    (url) => enemyPartTextures.get(url),
   );
   entityLayer.setMapBounds(map.width, map.height);
   entityLayer.setVisibleEnemyIds(visibleEnemyIds);
@@ -530,14 +520,12 @@ export async function main(): Promise<void> {
   function resetGame(): void {
     entityLayer.clear();
     entities.length = 0;
-    entities.push(...createStartingEntities(getLaneLayout(map.width, map.height)));
+    entities.push(...createStartingEntities(gameMap.corePosition));
     for (const entity of entities) {
       entityLayer.addEntity(
         entity,
         (type) => entityTextures.get(type),
-        (type) => conveyorMoveTextures.get(type),
         (type) => entityBaseTextures.get(type),
-        (url) => enemyPartTextures.get(url),
       );
     }
     updateVisibility(true);
@@ -755,8 +743,6 @@ export async function main(): Promise<void> {
 
     const deltaSeconds = Math.min(ticker.deltaMS / 1000, 0.05);
     matchElapsedSeconds += deltaSeconds;
-    entityLayer.updateAnimations(deltaSeconds);
-
     // Khung thông tin góc dưới-phải luôn hiển thị; thanh chế độ (Xây dựng / Phá bỏ / Sửa chữa) chỉ hiện khi đã chọn unit.
     buildMenu.visible = true;
     buildModeBar.visible = selectedIds.length > 0;
@@ -947,9 +933,7 @@ export async function main(): Promise<void> {
       entityLayer.addEntity(
         site,
         (type) => entityTextures.get(type),
-        (type) => conveyorMoveTextures.get(type),
         (type) => entityBaseTextures.get(type),
-        (url) => enemyPartTextures.get(url),
       );
     }
     for (const removedId of removedBuildEntityIds) {
@@ -989,9 +973,7 @@ export async function main(): Promise<void> {
           entityLayer.addEntity(
             entities[i],
             (type) => entityTextures.get(type),
-            (type) => conveyorMoveTextures.get(type),
             (type) => entityBaseTextures.get(type),
-            (url) => enemyPartTextures.get(url),
           );
         }
       } else if (waveTemplates.length > 0) {
@@ -1145,4 +1127,12 @@ export async function main(): Promise<void> {
   });
 }
 
-void main();
+void main().catch((error: unknown) => {
+  console.error('Không thể khởi động game:', error);
+  const message = error instanceof Error ? error.message : 'Lỗi không xác định.';
+  const errorElement = document.createElement('p');
+  errorElement.className = 'lobby-status';
+  errorElement.setAttribute('role', 'alert');
+  errorElement.textContent = `Không thể tải dữ liệu game: ${message}`;
+  document.body.appendChild(errorElement);
+});

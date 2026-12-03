@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { createApiServer } from '../src/createApiServer.js';
 
@@ -62,4 +63,24 @@ test('API từ chối payload sai và origin không được phép', async (cont
     headers: { Origin: 'https://not-allowed.example' },
   });
   assert.equal(forbidden.status, 403);
+});
+
+test('API trả map Tiled đã cấu hình', async (context) => {
+  const mapData = JSON.parse(await readFile(new URL('../maps/map.json', import.meta.url), 'utf8'));
+  const server = createApiServer(
+    { listTop: async () => [], insert: async () => 'unused' },
+    { mapData },
+  );
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  context.after(() => new Promise((resolve) => server.close(resolve)));
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+
+  const response = await fetch(`http://127.0.0.1:${address.port}/api/map`);
+  assert.equal(response.status, 200);
+  const responseMap = await response.json();
+  assert.deepEqual(responseMap, mapData);
+  assert.equal(responseMap.width, 100);
+  assert.equal(responseMap.height, 100);
 });

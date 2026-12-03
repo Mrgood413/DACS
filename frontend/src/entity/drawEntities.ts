@@ -9,11 +9,8 @@ import { isEntityVisibleInMap } from './isEntityVisibleInMap';
 /** Hàm tra texture theo loại thực thể; trả về undefined nếu loại đó không có ảnh. */
 type TextureLookup = (type: EntityType) => Texture | undefined;
 
-/** Hàm tra texture một bộ phận rời của kẻ địch theo đường dẫn ảnh. */
-type EnemyPartLookup = (url: string) => Texture | undefined;
-
 /**
- * Lớp chứa hình của mọi thực thể. Giữ liên kết id → hình để cập nhật vị trí, độ mờ và animation mỗi khung hình.
+ * Lớp chứa hình của mọi thực thể. Giữ liên kết id → hình để cập nhật vị trí và độ mờ mỗi khung hình.
  * Công trình luôn nằm dưới đơn vị: công trình thêm sau được chèn ngay trên công trình cuối cùng, dưới mọi đơn vị.
  */
 export class EntityLayer extends Container {
@@ -41,19 +38,15 @@ export class EntityLayer extends Container {
   /**
    * Vẽ thêm một thực thể và đặt nó đúng toạ độ thế giới (ô × TILE_SIZE).
    * @param entity Thực thể cần vẽ.
-   * @param getTexture Tra ảnh chính (tuỳ chọn).
-   * @param getAnimationTexture Tra khung hình 1 của animation băng chuyền (tuỳ chọn).
-   * @param getBaseTexture Tra ảnh bệ của thực thể nhiều lớp như trụ súng (tuỳ chọn).
-   * @param getEnemyPartTexture Tra ảnh từng bộ phận rời của kẻ địch (tuỳ chọn).
+   * @param getTexture Tra ảnh chính.
+   * @param getBaseTexture Tra ảnh bệ của trụ súng.
    */
   addEntity(
     entity: Entity,
     getTexture?: TextureLookup,
-    getAnimationTexture?: TextureLookup,
     getBaseTexture?: TextureLookup,
-    getEnemyPartTexture?: EnemyPartLookup,
   ): void {
-    const view = drawEntity(entity, getTexture, getAnimationTexture, getBaseTexture, getEnemyPartTexture);
+    const view = drawEntity(entity, getTexture, getBaseTexture);
     view.position.set(entity.x * TILE_SIZE, entity.y * TILE_SIZE);
     const bounds = this.mapWidth > 0 && this.mapHeight > 0 ? { width: this.mapWidth, height: this.mapHeight } : undefined;
     if (bounds !== undefined) {
@@ -106,16 +99,6 @@ export class EntityLayer extends Container {
   }
 
   /**
-   * Chạy animation của mọi thực thể (hiện chỉ băng chuyền). Gọi mỗi khung hình.
-   * @param deltaSeconds Thời gian từ khung hình trước (giây).
-   */
-  updateAnimations(deltaSeconds: number): void {
-    for (const view of this.entityViews) {
-      view.updateAnimation(deltaSeconds);
-    }
-  }
-
-  /**
    * Cập nhật hình theo dữ liệu thực thể: vị trí (đơn vị đang di chuyển), độ mờ (công trình đang xây),
    * hướng ngắm/di chuyển và khả năng hiển thị trong ranh giới bản đồ. Gọi mỗi khung hình.
    * Thực thể chưa được vẽ (id không có trong lớp) thì bỏ qua.
@@ -129,12 +112,9 @@ export class EntityLayer extends Container {
       if (view !== undefined) {
         const nextX = entity.x * TILE_SIZE;
         const nextY = entity.y * TILE_SIZE;
-        // Chân chỉ bước khi thực thể thực sự đổi vị trí (đứng bắn thì đứng yên).
-        view.setEnemyMoving(Math.abs(nextX - view.position.x) + Math.abs(nextY - view.position.y) > 0.01);
         view.position.set(nextX, nextY);
         view.updateTurretAim(entity.turretAimAngle);
         view.updateEnemyFacing(entity.enemyFacingAngle);
-        view.setWindmillActive(!entity.constructing);
         if (bounds !== undefined) {
           view.visible = isEntityVisibleInMap(entity, bounds) && this.isEnemyVisible(entity);
           view.alpha = getConstructionAlpha(entity) * getMapOverlapRatio(entity, bounds);
@@ -184,24 +164,20 @@ function getConstructionAlpha(entity: Entity): number {
 
 /**
  * Vẽ toàn bộ thực thể lên một lớp riêng, đặt đúng toạ độ thế giới (ô × TILE_SIZE).
- * Có ảnh thì vẽ sprite, không có thì vẽ hình dự phòng Graphics.
+ * Thực thể chỉ hiển thị khi có asset.
  * @param entities Danh sách thực thể.
  * @param getTexture Tra ảnh chính theo loại thực thể (tuỳ chọn).
- * @param getAnimationTexture Tra khung hình 1 của animation băng chuyền (tuỳ chọn).
- * @param getBaseTexture Tra ảnh bệ của thực thể nhiều lớp như trụ súng (tuỳ chọn).
- * @param getEnemyPartTexture Tra ảnh từng bộ phận rời của kẻ địch (tuỳ chọn).
+ * @param getBaseTexture Tra ảnh bệ của trụ súng.
  * @returns EntityLayer chứa tất cả thực thể, mỗi thực thể là một con.
  */
 export function drawEntities(
   entities: Entity[],
   getTexture?: TextureLookup,
-  getAnimationTexture?: TextureLookup,
   getBaseTexture?: TextureLookup,
-  getEnemyPartTexture?: EnemyPartLookup,
 ): EntityLayer {
   const container = new EntityLayer();
   for (const entity of entities) {
-    container.addEntity(entity, getTexture, getAnimationTexture, getBaseTexture, getEnemyPartTexture);
+    container.addEntity(entity, getTexture, getBaseTexture);
   }
   return container;
 }

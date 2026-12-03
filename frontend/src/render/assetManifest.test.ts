@@ -62,7 +62,7 @@ describe('public/animation/assetManifest.json', () => {
 
   it('tất cả trụ súng đều dùng chung 1 bệ súng duy nhất và chỉ thay đầu súng', () => {
     const sharedBaseSrc = manifest.sharedParts.turretBase.src;
-    expect(sharedBaseSrc).toBe('/assets/buildings/turret_base/base.svg');
+    expect(sharedBaseSrc).toBe('/assets/buildings/turret_base/base.png');
     const turrets = manifest.categories.buildings.filter((b) => b.usesSharedTurretBase);
     expect(turrets.map((t) => t.id)).toEqual(['turret', 'arc_turret']);
     for (const turret of turrets) {

@@ -18,7 +18,7 @@ import { shouldTriggerVictory } from './createVictoryModal';
 describe('tích hợp điều kiện thắng / thua trận đấu', () => {
   it('khi kẻ địch phá hết máu nhà chính → kích hoạt màn hình thua', () => {
     const map = createLaneEnvironment(createEnvironmentMap(MAP_WIDTH, MAP_HEIGHT));
-    const entities = createStartingEntities(getLaneLayout(map.width, map.height));
+    const entities = createStartingEntities(getLaneLayout(map.width, map.height).core);
     const core = entities[0];
     core.hp = 10;
 
@@ -52,7 +52,7 @@ describe('tích hợp điều kiện thắng / thua trận đấu', () => {
 
   it('khi tiêu diệt hết toàn bộ wave và không còn kẻ địch → kích hoạt màn hình thắng', () => {
     const map = createLaneEnvironment(createEnvironmentMap(MAP_WIDTH, MAP_HEIGHT));
-    const entities = createStartingEntities(getLaneLayout(map.width, map.height));
+    const entities = createStartingEntities(getLaneLayout(map.width, map.height).core);
 
     // Đặt 12 trụ súng (2 hàng x 6 trụ) ngay phía trên Core để mọi trụ đều bắn tới vùng tiếp cận Core.
     let nextId = 20;

@@ -16,20 +16,18 @@ describe('TERRAIN_TEXTURE_URLS', () => {
   it('đủ đường dẫn sprite cho cả 5 loại địa hình, đều nằm trong thư mục asset terrain', () => {
     const ids = [TERRAIN_GRASS, TERRAIN_IRON_ORE, TERRAIN_COPPER_ORE, TERRAIN_SAND, TERRAIN_WATER];
     for (const id of ids) {
-      // Mẫu: ./assets/terrain/<tên>/<tên>.(png|svg) (mỗi loại một thư mục).
-      expect(TERRAIN_TEXTURE_URLS[id]).toMatch(/^\.\/assets\/terrain\/([a-z_]+)\/\1\.(png|svg)$/);
+      expect(TERRAIN_TEXTURE_URLS[id]).toMatch(/^\.\/assets\/terrain\/[a-z_]+\/[a-z_]+\.png$/);
     }
-    expect(TERRAIN_TEXTURE_URLS[TERRAIN_COPPER_ORE]).toBe('./assets/terrain/copper_ore/copper_ore.svg');
-    expect(TERRAIN_TEXTURE_URLS[TERRAIN_IRON_ORE]).toBe('./assets/terrain/iron_ore/iron_ore.svg');
+    expect(TERRAIN_TEXTURE_URLS[TERRAIN_COPPER_ORE]).toBe('./assets/terrain/copper_ore/copper_ore.png');
+    expect(TERRAIN_TEXTURE_URLS[TERRAIN_IRON_ORE]).toBe('./assets/terrain/iron_ore/iron_ore.png');
     expect(Object.keys(TERRAIN_TEXTURE_URLS).length).toBe(5);
   });
 });
 
 describe('buildTerrainSprites', () => {
-  it('không có texture nào (tải lỗi) → fallback màu phẳng, kích thước đúng bằng ô × TILE_SIZE (+ lưới lấn 0.5px mỗi mép)', () => {
+  it('không tự vẽ hình thay thế khi thiếu asset; chỉ còn lưới map', () => {
     const map = createEnvironmentMap(2, 3);
     const container = buildTerrainSprites(map, () => undefined);
-    // Bounds xác định bởi fallback Graphics + lưới (sprite thiếu toàn bộ).
     expect(container.getLocalBounds().width).toBeCloseTo(2 * TILE_SIZE + GRID_LINE_WIDTH);
     expect(container.getLocalBounds().height).toBeCloseTo(3 * TILE_SIZE + GRID_LINE_WIDTH);
     expect(container.getLocalBounds().x).toBeCloseTo(-GRID_LINE_WIDTH / 2);
@@ -87,11 +85,11 @@ describe('buildTerrainSprites', () => {
     expect(oreSprites.map((sprite) => sprite.x)).toEqual([0, TILE_SIZE]);
   });
 
-  it('ô nào thiếu texture (loại không có sprite) → ô đó rơi vào fallback màu phẳng, các ô còn lại vẫn là sprite', () => {
+  it('ô thiếu asset không được thay bằng hình vẽ Graphics', () => {
     const map = createEnvironmentMap(2, 1);
     map.terrain[0] = TERRAIN_GRASS;
     map.terrain[1] = TERRAIN_WATER;
-    // Chỉ cỏ có sprite, nước không có.
+    // Chỉ cỏ có asset.
     const fakeTexture = {} as Texture;
     const container = buildTerrainSprites(map, (id) => (id === TERRAIN_GRASS ? fakeTexture : undefined));
     const baseLayer = container.children[0] as Container;
@@ -99,6 +97,7 @@ describe('buildTerrainSprites', () => {
     expect(sprites).toHaveLength(1);
     expect(sprites[0].x).toBe(0);
     expect(sprites[0].y).toBe(0);
+    expect(baseLayer.children).toHaveLength(1);
   });
 
   it('đường lưới bật pixelLine để không bị mất nét khi zoom out', () => {

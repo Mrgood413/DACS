@@ -12,17 +12,15 @@ import {
   TILE_SIZE,
 } from '../config';
 import type { EnvironmentMap } from '../types';
-import { getTerrainColor } from '../map/getTerrainColor';
 import { isOreTerrain } from '../map/isOreTerrain';
 
 /**
- * Ảnh ô địa hình. Mỗi loại địa hình có một thư mục riêng trong public/assets/terrain.
- * Ảnh gốc 8×8 px (phong cách Mindustry), khi vẽ được co về kích thước TILE_SIZE.
+ * Ảnh ô địa hình lấy từ các file PNG trong public/assets/terrain.
  */
 export const TERRAIN_TEXTURE_URLS: Record<number, string> = {
   [TERRAIN_GRASS]: './assets/terrain/grass/grass.png',
-  [TERRAIN_IRON_ORE]: './assets/terrain/iron_ore/iron_ore.svg',
-  [TERRAIN_COPPER_ORE]: './assets/terrain/copper_ore/copper_ore.svg',
+  [TERRAIN_IRON_ORE]: './assets/terrain/iron_ore/iron_ore.png',
+  [TERRAIN_COPPER_ORE]: './assets/terrain/copper_ore/copper_ore.png',
   [TERRAIN_SAND]: './assets/terrain/sand/sand.png',
   [TERRAIN_WATER]: './assets/terrain/water/water.png',
 };
@@ -30,8 +28,7 @@ export const TERRAIN_TEXTURE_URLS: Record<number, string> = {
 /**
  * Tải toàn bộ sprite ô địa hình rồi dựng lớp địa hình dạng sprite.
  * Ô quặng dùng cỏ làm nền, sau đó vẽ sprite quặng trong suốt đè lên trên.
- * Ô nào không có sprite (hoặc sprite tải lỗi) thì fallback tô màu phẳng theo getTerrainColor,
- * nên map luôn hiển thị được dù thiếu asset.
+ * Mọi loại địa hình đều phải có asset; không tự vẽ hình thay thế khi thiếu ảnh.
  * @param map Map môi trường từ createEnvironmentMap.
  * @returns Container chứa các sprite ô + đường lưới, góc trên-trái của ô (0, 0) ở toạ độ (0, 0).
  */
@@ -44,14 +41,12 @@ export async function drawTerrainSprites(map: EnvironmentMap): Promise<Container
  * Dựng lớp địa hình dạng sprite từ một bộ texture cho trước (tách riêng để dễ kiểm thử).
  * @param map Map môi trường từ createEnvironmentMap.
  * @param getTexture Hàm tra texture theo mã địa hình; trả về undefined nếu loại đó không có sprite.
- * @returns Container chứa các sprite ô (hoặc fallback màu phẳng) + đường lưới giữa các ô.
+ * @returns Container chứa các sprite ô + đường lưới giữa các ô.
  */
 export function buildTerrainSprites(map: EnvironmentMap, getTexture: (terrainId: number) => Texture | undefined): Container {
   const container = new Container();
   const baseLayer = new Container();
   const oreLayer = new Container();
-  const baseFallback = new Graphics();
-  const oreFallback = new Graphics();
 
   for (let y = 0; y < map.height; y++) {
     for (let x = 0; x < map.width; x++) {
@@ -66,8 +61,6 @@ export function buildTerrainSprites(map: EnvironmentMap, getTexture: (terrainId:
         sprite.width = TILE_SIZE;
         sprite.height = TILE_SIZE;
         baseLayer.addChild(sprite);
-      } else {
-        baseFallback.rect(px, py, TILE_SIZE, TILE_SIZE).fill(getTerrainColor(baseTerrainId));
       }
 
       if (isOreTerrain(terrainId)) {
@@ -78,14 +71,10 @@ export function buildTerrainSprites(map: EnvironmentMap, getTexture: (terrainId:
           sprite.width = TILE_SIZE;
           sprite.height = TILE_SIZE;
           oreLayer.addChild(sprite);
-        } else {
-          oreFallback.rect(px, py, TILE_SIZE, TILE_SIZE).fill(getTerrainColor(terrainId));
         }
       }
     }
   }
-  baseLayer.addChild(baseFallback);
-  oreLayer.addChild(oreFallback);
   container.addChild(baseLayer, oreLayer);
 
   // Đường lưới giữa các ô: pixelLine giúp giữ đủ mọi nét lưới 1px khi zoom out, tránh mất nét làm ô thành hình chữ nhật.

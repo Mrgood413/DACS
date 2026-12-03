@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Sprite, Texture } from 'pixi.js';
-import { BUILDING_BANNER, BUILDING_CORE, CONVEYOR_FRAME_SECONDS, TILE_SIZE, UNIT_BUG, UNIT_DRONE } from '../config';
+import { Texture } from 'pixi.js';
+import { BUILDING_BANNER, BUILDING_CORE, TILE_SIZE, UNIT_BUG, UNIT_DRONE } from '../config';
 import { createConstructionSite } from './createConstructionSite';
 import { createEntity } from './createEntity';
 import { drawEntities } from './drawEntities';
@@ -80,29 +80,12 @@ describe('drawEntities', () => {
   });
 
   it('băng chuyền: ảnh gốc hướng phải, rotation 0 (lên) xoay -90°, rotation 1 (phải) không xoay', () => {
-    const up = drawEntities([createEntity(BUILDING_BANNER, 0, 0, 0)]);
+    const getTexture = () => Texture.WHITE;
+    const up = drawEntities([createEntity(BUILDING_BANNER, 0, 0, 0)], getTexture);
     expect(up.children[0].children[0].rotation).toBeCloseTo(-Math.PI / 2);
 
-    const right = drawEntities([createEntity(BUILDING_BANNER, 0, 0, 1)]);
+    const right = drawEntities([createEntity(BUILDING_BANNER, 0, 0, 1)], getTexture);
     expect(right.children[0].children[0].rotation).toBeCloseTo(0);
-  });
-
-  it('băng chuyền: luân phiên frame thường và frame chuyển động', () => {
-    const layer = drawEntities(
-      [createEntity(BUILDING_BANNER, 0, 0)],
-      () => Texture.WHITE,
-      () => Texture.EMPTY,
-    );
-    const sprite = layer.children[0].children[0].children[0].children[0];
-    if (!(sprite instanceof Sprite)) {
-      throw new Error('Băng chuyền phải được vẽ bằng Sprite');
-    }
-
-    layer.updateAnimations(CONVEYOR_FRAME_SECONDS);
-    expect(sprite.texture).toBe(Texture.EMPTY);
-
-    layer.updateAnimations(CONVEYOR_FRAME_SECONDS);
-    expect(sprite.texture).toBe(Texture.WHITE);
   });
 
   it('setMapBounds: ẩn enemy khi còn ở vùng tối ngoài ranh giới và hiện dần khi bước vào map', () => {

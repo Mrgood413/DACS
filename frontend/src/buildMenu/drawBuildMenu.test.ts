@@ -26,7 +26,8 @@ describe('drawBuildMenu', () => {
   function drawSingleIcon(type: number, getTexture?: () => Texture, getBaseTexture?: () => Texture) {
     const layout = getBuildMenuLayout(1, 800, 600);
     const container = new Container();
-    drawBuildMenu(container, layout, [type], null, getTexture, getBaseTexture);
+    const asset = getTexture ?? (() => new Texture({ frame: new Rectangle(0, 0, 64, 64) }));
+    drawBuildMenu(container, layout, [type], null, asset, getBaseTexture);
     const icon = container.children[1];
     const slot = layout.slots[0];
     if (icon === undefined || slot === undefined) {

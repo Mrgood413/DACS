@@ -1,4 +1,5 @@
 import { MongoClient } from 'mongodb';
+import { readFile } from 'node:fs/promises';
 import { createApiServer } from './createApiServer.js';
 
 const mongoUri = process.env.MONGODB_URI;
@@ -11,6 +12,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('PORT phải là số nguyên từ 1 đến 65535.');
 }
 
+const mapData = JSON.parse(await readFile(new URL('../maps/map.json', import.meta.url), 'utf8'));
 const client = new MongoClient(mongoUri);
 await client.connect();
 
@@ -30,6 +32,7 @@ const matchStore = {
 
 const server = createApiServer(matchStore, {
   allowedOrigin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:3000',
+  mapData,
 });
 server.listen(port, '127.0.0.1', () => {
   console.log(`DACS backend listening at http://localhost:${port}`);

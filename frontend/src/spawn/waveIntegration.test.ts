@@ -17,7 +17,7 @@ import { createWaveRuntime, updateWave } from './waveManager';
 describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp thực tế)', () => {
   it('wave 1 spawn 4 bug, đi từ spawn node vào hành lang tới sát nhà chính (tầm 0.5 ô) và gây 1 HP/giây', () => {
     const map = createLaneEnvironment(createEnvironmentMap(MAP_WIDTH, MAP_HEIGHT));
-    const entities = createStartingEntities(getLaneLayout(map.width, map.height));
+    const entities = createStartingEntities(getLaneLayout(map.width, map.height).core);
     const core = entities[0];
     expect(core.hp).toBe(100);
 
@@ -63,7 +63,7 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
 
   it('trụ súng có đạn sẽ bắn hạ bug trong tầm trước khi bug chạm Core', () => {
     const map = createLaneEnvironment(createEnvironmentMap(MAP_WIDTH, MAP_HEIGHT));
-    const entities = createStartingEntities(getLaneLayout(map.width, map.height));
+    const entities = createStartingEntities(getLaneLayout(map.width, map.height).core);
     const core = entities[0];
 
     const turret = { ...createEntity(BUILDING_TURRET, 49, 68), id: 10 };
@@ -94,7 +94,7 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
   it('đường tới Core bị tường chặn kín → bug tìm tới block yếu nhất, phá vỡ và tiếp tục tới Core', () => {
     const map = createLaneEnvironment(createEnvironmentMap(MAP_WIDTH, MAP_HEIGHT));
     const layout = getLaneLayout(map.width, map.height);
-    const entities = createStartingEntities(layout);
+    const entities = createStartingEntities(layout.core);
     const core = entities[0];
 
     // Dựng tường kín ngang hành lang tại y = 65; ô x = 54 yếu chỉ còn 5 HP (các ô khác 100 HP).
@@ -130,7 +130,7 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
   it('enemy bước qua border y=0 lập tức tiến xuống hành lang và tự vòng qua tường xây giữa đường', () => {
     const map = createLaneEnvironment(createEnvironmentMap(MAP_WIDTH, MAP_HEIGHT));
     const layout = getLaneLayout(map.width, map.height);
-    const entities = createStartingEntities(layout);
+    const entities = createStartingEntities(layout.core);
     const core = entities[0];
 
     const bug = createEnemy(entities, 43, -1, 1);
