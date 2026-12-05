@@ -103,10 +103,11 @@ export function updateWave(
     return { waveCompleted: false, groupAdvanced: false, waiting: true };
   }
 
-  // 2. Chờ giữa các SpawnGroup (2 giây)
+  // 2. Chờ giữa các SpawnGroup (mặc định 2 giây, hoặc wave.interGroupIntervalSeconds)
+  const interGroupDelay = wave.interGroupIntervalSeconds ?? 2;
   if (runtime.waitingBetweenGroups) {
     runtime.interGroupAccumulator += deltaSeconds;
-    if (runtime.interGroupAccumulator >= 2) {
+    if (runtime.interGroupAccumulator >= interGroupDelay) {
       const advanced = advanceToNextGroup(wave, runtime);
       return { waveCompleted: runtime.completed, groupAdvanced: advanced, waiting: true };
     }
@@ -133,7 +134,12 @@ export function updateWave(
   );
 
   if (result.completed) {
-    // Group xong → chờ 2 giây rồi sang group tiếp
+    if (runtime.currentGroupIndex >= wave.spawnGroups.length - 1) {
+      runtime.completed = true;
+      runtime.waitingBetweenGroups = false;
+      return { waveCompleted: true, groupAdvanced: false, waiting: false };
+    }
+    // Group xong → chờ interGroupDelay giây rồi sang đợt tiếp
     runtime.waitingBetweenGroups = true;
     runtime.interGroupAccumulator = 0;
     return { waveCompleted: false, groupAdvanced: false, waiting: false };

@@ -16,6 +16,7 @@ import {
   ENV_WALL_STONE,
   UNIT_BUG,
   UNIT_DRONE,
+  UNIT_SMALL_SPIDER,
 } from '../config';
 
 /**
@@ -41,6 +42,7 @@ export const ENTITY_TEXTURE_URLS: Record<number, string> = {
   [BUILDING_POWER_NODE]: './assets/buildings/power_node/body.png',
   [UNIT_DRONE]: './assets/units/drone/drone.png',
   [UNIT_BUG]: './assets/enemies/Spider/Spider.png',
+  [UNIT_SMALL_SPIDER]: './assets/enemies/Smaller spider/Smaller Spider.png',
 };
 
 /**

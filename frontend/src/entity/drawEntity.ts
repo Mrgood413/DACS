@@ -5,6 +5,7 @@ import {
   BUILDING_ELECTRIC_TURRET,
   BUILDING_ROUTER,
   BUILDING_TURRET,
+  isEnemyType,
   TILE_SIZE,
   UNIT_BUG,
 } from '../config';
@@ -96,8 +97,10 @@ export function drawEntity(
   }
 
   const sprite = new Sprite(texture);
-  if (entity.type === UNIT_BUG) {
-    const scale = Math.min((TILE_SIZE * 3) / texture.width, (TILE_SIZE * 2) / texture.height);
+  if (isEnemyType(entity.type)) {
+    const maxW = entity.type === UNIT_BUG ? TILE_SIZE * 3 : TILE_SIZE;
+    const maxH = entity.type === UNIT_BUG ? TILE_SIZE * 2 : TILE_SIZE;
+    const scale = Math.min(maxW / texture.width, maxH / texture.height);
     sprite.width = texture.width * scale;
     sprite.height = texture.height * scale;
     sprite.position.set((width - sprite.width) / 2, (height - sprite.height) / 2);

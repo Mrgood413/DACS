@@ -1,6 +1,18 @@
-import { BUILDING_CORE, ENEMY_ATTACK_INTERVAL, ENEMY_ATTACK_RANGE, ENEMY_DAMAGE, ENEMY_SPEED } from '../config';
+import {
+  BUILDING_CORE,
+  ENEMY_ATTACK_INTERVAL,
+  ENEMY_ATTACK_RANGE,
+  ENEMY_DAMAGE,
+  ENEMY_SPEED,
+  SMALL_SPIDER_SPEED,
+  UNIT_SMALL_SPIDER,
+} from '../config';
 import { findPath, findWeakestBreakPath, getBlockingBuildingAt } from '../pathfinding/findPath';
 import type { Entity, EnvironmentMap } from '../types';
+
+function getEnemySpeed(enemy: Entity): number {
+  return enemy.type === UNIT_SMALL_SPIDER ? SMALL_SPIDER_SPEED : ENEMY_SPEED;
+}
 
 /**
  * Khoảng cách từ tâm enemy tới điểm gần nhất trên ranh giới khối công trình đích (tính bằng ô).
@@ -85,7 +97,7 @@ export function updateEnemyAI(
 
     case 'entering': {
       const dir = enemy.enemySpawnDirection ?? { x: 0, y: 1 };
-      const step = ENEMY_SPEED * deltaSeconds;
+      const step = getEnemySpeed(enemy) * deltaSeconds;
       enemy.enemyFacingAngle = Math.atan2(dir.y, dir.x);
 
       enemy.x += dir.x * step;
@@ -160,7 +172,7 @@ export function updateEnemyAI(
       const dx = nextTile.x - enemy.x;
       const dy = nextTile.y - enemy.y;
       const distance = Math.hypot(dx, dy);
-      const step = ENEMY_SPEED * deltaSeconds;
+      const step = getEnemySpeed(enemy) * deltaSeconds;
       if (distance > 1e-4) {
         enemy.enemyFacingAngle = Math.atan2(dy, dx);
       }

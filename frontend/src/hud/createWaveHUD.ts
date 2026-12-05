@@ -125,9 +125,10 @@ export function updateWaveHUD(
     const secs = displaySeconds % 60;
     timerText = `Bắt đầu sau: ${minutes}:${secs.toString().padStart(2, '0')}`;
   } else if (waveRuntime.waitingBetweenGroups) {
-    const remaining = Math.ceil(2 - waveRuntime.interGroupAccumulator);
+    const interGroupDelay = waveTemplate.interGroupIntervalSeconds ?? 2;
+    const remaining = Math.ceil(interGroupDelay - waveRuntime.interGroupAccumulator);
     const displaySeconds = Math.max(0, remaining);
-    timerText = `Group tiếp: ${displaySeconds}s`;
+    timerText = `Đợt tiếp: ${displaySeconds}s`;
   } else if (!waveRuntime.completed) {
     const totalSeconds = waveTemplate.interWaveIntervalSeconds - waveRuntime.interWaveAccumulator;
     const displaySeconds = Math.max(0, Math.ceil(totalSeconds));

@@ -12,6 +12,7 @@ import {
   BUILDING_WINDMILL,
   UNIT_BUG,
   UNIT_DRONE,
+  UNIT_SMALL_SPIDER,
 } from '../config';
 import type { EntityDefinition, EntityType } from '../types';
 
@@ -33,6 +34,7 @@ const ENTITY_DEFINITIONS: Record<EntityType, EntityDefinition> = {
   [BUILDING_POWER_NODE]: { type: BUILDING_POWER_NODE, width: 1, height: 1, group: 'Architecture', rotatable: false },
   [UNIT_DRONE]: { type: UNIT_DRONE, width: 1, height: 1, group: 'Unit', rotatable: false },
   [UNIT_BUG]: { type: UNIT_BUG, width: 1, height: 1, group: 'Unit', rotatable: false },
+  [UNIT_SMALL_SPIDER]: { type: UNIT_SMALL_SPIDER, width: 1, height: 1, group: 'Unit', rotatable: false },
 };
 
 /**

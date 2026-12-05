@@ -1,0 +1,115 @@
+{
+  "mapId": "green-map",
+  "mapFile": "map.json",
+  "spawnNodeLayer": "spawnnode",
+  "spawnNodeGroupId": 4,
+  "matchDurationSeconds": 1800,
+  "interBatchIntervalSeconds": 10,
+  "waves": [
+    {
+      "id": 1,
+      "preWaveDelaySeconds": 180,
+      "interWaveIntervalSeconds": 300,
+      "interGroupIntervalSeconds": 10,
+      "batches": [
+        {
+          "id": 1,
+          "spawnNodeGroupId": 4,
+          "enemies": [
+            { "enemyType": "spider", "count": 1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "preWaveDelaySeconds": 0,
+      "interWaveIntervalSeconds": 300,
+      "interGroupIntervalSeconds": 10,
+      "batches": [
+        {
+          "id": 1,
+          "spawnNodeGroupId": 4,
+          "enemies": [
+            { "enemyType": "spider", "count": 3 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "preWaveDelaySeconds": 0,
+      "interWaveIntervalSeconds": 420,
+      "interGroupIntervalSeconds": 10,
+      "batches": [
+        {
+          "id": 1,
+          "spawnNodeGroupId": 4,
+          "enemies": [
+            { "enemyType": "spider", "count": 3 }
+          ]
+        },
+        {
+          "id": 2,
+          "spawnNodeGroupId": 4,
+          "enemies": [
+            { "enemyType": "spider", "count": 4 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "preWaveDelaySeconds": 0,
+      "interWaveIntervalSeconds": 300,
+      "interGroupIntervalSeconds": 10,
+      "batches": [
+        {
+          "id": 1,
+          "spawnNodeGroupId": 4,
+          "enemies": [
+            { "enemyType": "spider", "count": 4 },
+            { "enemyType": "small_spider", "count": 2 }
+          ]
+        },
+        {
+          "id": 2,
+          "spawnNodeGroupId": 4,
+          "enemies": [
+            { "enemyType": "small_spider", "count": 8 },
+            { "enemyType": "spider", "count": 2 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "preWaveDelaySeconds": 0,
+      "interWaveIntervalSeconds": 300,
+      "interGroupIntervalSeconds": 10,
+      "batches": [
+        {
+          "id": 1,
+          "spawnNodeGroupId": 4,
+          "enemies": [
+            { "enemyType": "spider", "count": 4 }
+          ]
+        },
+        {
+          "id": 2,
+          "spawnNodeGroupId": 4,
+          "enemies": [
+            { "enemyType": "spider", "count": 4 }
+          ]
+        },
+        {
+          "id": 3,
+          "spawnNodeGroupId": 4,
+          "enemies": [
+            { "enemyType": "small_spider", "count": 10 }
+          ]
+        }
+      ]
+    }
+  ]
+}

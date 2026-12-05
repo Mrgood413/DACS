@@ -1,4 +1,4 @@
-import { UNIT_BUG } from '../config';
+import { isEnemyType } from '../config';
 import type { Entity } from '../types';
 
 /**
@@ -15,7 +15,7 @@ export function getVisibleEnemyIds(
 ): Set<number> {
   const visibleIds = new Set<number>();
   for (const entity of entities) {
-    if (entity.type !== UNIT_BUG) {
+    if (!isEnemyType(entity.type)) {
       continue;
     }
     const x = Math.floor(entity.x + entity.width / 2);

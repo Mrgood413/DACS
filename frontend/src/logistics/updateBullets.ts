@@ -1,4 +1,4 @@
-import { TILE_SIZE, TURRET_BULLET_HIT_RADIUS, TURRET_BULLET_SPEED, UNIT_BUG } from '../config';
+import { isEnemyType, TILE_SIZE, TURRET_BULLET_HIT_RADIUS, TURRET_BULLET_SPEED } from '../config';
 import { getEntityCenter } from '../entity/getEntityCenter';
 import type { Bullet, Entity } from '../types';
 
@@ -44,7 +44,7 @@ export function updateBullets(
 
   const hitRadiusPx = TURRET_BULLET_HIT_RADIUS * TILE_SIZE;
   const speedPx = TURRET_BULLET_SPEED * TILE_SIZE;
-  const bugs = entities.filter((e) => e.type === UNIT_BUG && e.hp > 0);
+  const bugs = entities.filter((e) => isEnemyType(e.type) && e.hp > 0);
   const deadIds: number[] = [];
 
   for (let i = bullets.length - 1; i >= 0; i--) {

@@ -7,6 +7,7 @@ import {
   BUILDING_TURRET,
   TILE_SIZE,
   UNIT_BUG,
+  UNIT_SMALL_SPIDER,
 } from '../config';
 import { createEntity } from './createEntity';
 import { drawEntity } from './drawEntity';
@@ -68,5 +69,17 @@ describe('drawEntity', () => {
     expect(spider.position.x).toBe(TILE_SIZE / 2);
     expect(spider.position.y).toBe(TILE_SIZE / 2);
     expect(spider.rotation).toBeCloseTo(Math.PI);
+  });
+
+  it('scales small spider to 1x1 tile and rotates toward its facing angle', () => {
+    const smallSpiderTexture = new Texture({ frame: new Rectangle(0, 0, 16, 16) });
+    const smallSpider = createEntity(UNIT_SMALL_SPIDER, 0, 0);
+    smallSpider.enemyFacingAngle = 0;
+    const view = drawEntity(smallSpider, () => smallSpiderTexture);
+    const sprite = view.children[0] as Sprite;
+
+    expect(sprite.width).toBe(TILE_SIZE);
+    expect(sprite.height).toBe(TILE_SIZE);
+    expect(sprite.rotation).toBeCloseTo(Math.PI / 2);
   });
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { UNIT_BUG, UNIT_SMALL_SPIDER } from '../config';
 import type { Entity, EnvironmentMap } from '../types';
 import {
   createSpawnGroupRuntime,
@@ -136,5 +137,29 @@ describe('spawnGroupManager', () => {
     expect(result.spawned).toBe(false);
     expect(result.completed).toBe(true);
     expect(entities).toHaveLength(2);
+  });
+
+  it('updateSpawnGroup: hỗ trợ nhiều loại kẻ địch (spider + small_spider) trong cùng 1 đợt', () => {
+    const group = makeSpawnGroup({
+      enemyType: 'spider',
+      totalCount: 6,
+      batchSize: 6,
+      entries: [
+        { enemyType: 'spider', count: 4 },
+        { enemyType: 'small_spider', count: 2 },
+      ],
+    });
+    const runtime = createSpawnGroupRuntime(group);
+    const entities: Entity[] = [];
+    const map = makeEmptyMap();
+    const nodeGroups: SpawnNodeGroup[] = [makeSpawnNodeGroup()];
+    const nodeGroupRuntimes = new Map<number, SpawnNodeGroupRuntime>();
+
+    const result = updateSpawnGroup(group, runtime, entities, map, nodeGroups, nodeGroupRuntimes, 0.016);
+
+    expect(result.spawned).toBe(true);
+    expect(result.completed).toBe(true);
+    expect(entities.filter((e) => e.type === UNIT_BUG)).toHaveLength(4);
+    expect(entities.filter((e) => e.type === UNIT_SMALL_SPIDER)).toHaveLength(2);
   });
 });

@@ -1,4 +1,4 @@
-import { ENEMY_MAX_SPAWNS, ENEMY_SPAWN_INTERVAL, UNIT_BUG } from '../config';
+import { ENEMY_MAX_SPAWNS, ENEMY_SPAWN_INTERVAL, isEnemyType } from '../config';
 import { createEnemy } from '../entity/createEnemy';
 import { getRandomSpawnNode, getSpawnPosition } from '../map/enemySpawnNode';
 import { updateEnemyAI } from '../enemy/enemyAI';
@@ -24,7 +24,7 @@ export function updateEnemies(
   enemySpawnAccumulator += deltaSeconds;
 
   // Spawn enemy mới nếu chưa đủ số lượng tối đa và đã đủ thời gian spawn.
-  const currentEnemies = entities.filter((e) => e.type === UNIT_BUG);
+  const currentEnemies = entities.filter((e) => isEnemyType(e.type));
   if (currentEnemies.length < ENEMY_MAX_SPAWNS && enemySpawnAccumulator >= ENEMY_SPAWN_INTERVAL) {
     enemySpawnAccumulator = 0;
     const node = getRandomSpawnNode();
@@ -35,7 +35,7 @@ export function updateEnemies(
 
   // Cập nhật AI cho mỗi enemy.
   for (const enemy of entities) {
-    if (enemy.type === UNIT_BUG) {
+    if (isEnemyType(enemy.type)) {
       updateEnemyAI(enemy, entities, map, deltaSeconds);
     }
   }

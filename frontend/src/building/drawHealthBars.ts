@@ -9,8 +9,8 @@ import {
   HEALTH_BAR_COLOR,
   HEALTH_BAR_HEIGHT,
   HEALTH_BAR_OFFSET,
+  isEnemyType,
   TILE_SIZE,
-  UNIT_BUG,
 } from '../config';
 import type { Entity, Point } from '../types';
 import { shouldShowHealthBar } from './shouldShowHealthBar';
@@ -35,7 +35,7 @@ export function drawHealthBars(
   graphics.clear();
   for (const entity of entities) {
     if (
-      entity.type === UNIT_BUG &&
+      isEnemyType(entity.type) &&
       visibleEnemyIds !== undefined &&
       !visibleEnemyIds.has(entity.id)
     ) {
@@ -58,7 +58,7 @@ export function drawHealthBars(
       }
     } else {
       const ratio = entity.maxHp > 0 ? Math.max(0, Math.min(1, entity.hp / entity.maxHp)) : 0;
-      const fillColor = entity.type === UNIT_BUG ? ENEMY_HEALTH_BAR_COLOR : HEALTH_BAR_COLOR;
+      const fillColor = isEnemyType(entity.type) ? ENEMY_HEALTH_BAR_COLOR : HEALTH_BAR_COLOR;
       graphics.rect(x, y, width, HEALTH_BAR_HEIGHT).fill(HEALTH_BAR_BACKGROUND_COLOR);
       if (ratio > 0) {
         graphics.rect(x, y, width * ratio, HEALTH_BAR_HEIGHT).fill(fillColor);

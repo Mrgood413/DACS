@@ -1,3 +1,4 @@
+import type { EnemyKind } from '../config';
 import { spawnEnemyAtNode } from './spawnManager';
 import type { Entity, EnvironmentMap } from '../types';
 import type {
@@ -109,13 +110,31 @@ export function updateSpawnGroup(
   }
 
   let spawned = 0;
-  for (let i = 0; i < batch; i++) {
-    const node = selectSpawnNode(nodeGroup, nodeRuntime);
-    if (!node) {
-      break;
+  if (group.entries && group.entries.length > 0) {
+    const queue: EnemyKind[] = [];
+    for (const entry of group.entries) {
+      for (let c = 0; c < entry.count; c++) {
+        queue.push(entry.enemyType);
+      }
     }
-    spawnEnemyAtNode(entities, node, group.enemyType);
-    spawned++;
+    const slice = queue.slice(runtime.spawnedCount, runtime.spawnedCount + batch);
+    for (const enemyKind of slice) {
+      const node = selectSpawnNode(nodeGroup, nodeRuntime);
+      if (!node) {
+        break;
+      }
+      spawnEnemyAtNode(entities, node, enemyKind);
+      spawned++;
+    }
+  } else {
+    for (let i = 0; i < batch; i++) {
+      const node = selectSpawnNode(nodeGroup, nodeRuntime);
+      if (!node) {
+        break;
+      }
+      spawnEnemyAtNode(entities, node, group.enemyType);
+      spawned++;
+    }
   }
 
   runtime.spawnedCount += spawned;

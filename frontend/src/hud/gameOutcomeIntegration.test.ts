@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDING_TURRET, MAP_HEIGHT, MAP_WIDTH, TURRET_MAX_AMMO, UNIT_BUG } from '../config';
+import { BUILDING_TURRET, isEnemyType, MAP_HEIGHT, MAP_WIDTH, TURRET_MAX_AMMO } from '../config';
 import { updateEnemyAI } from '../enemy/enemyAI';
 import { createEntity } from '../entity/createEntity';
 import { createStartingEntities } from '../entity/createStartingEntities';
@@ -34,12 +34,12 @@ describe('tích hợp điều kiện thắng / thua trận đấu', () => {
     expect(shouldTriggerGameOver(entities)).toBe(false);
 
     const dt = 0.1;
-    for (let step = 0; step < 600 && !shouldTriggerGameOver(entities); step++) {
+    for (let step = 0; step < 700 && !shouldTriggerGameOver(entities); step++) {
       if (!isWaveCompleted(runtime)) {
         updateWave(wave, runtime, entities, map, spawnNodeGroups, groupRuntimes, nodeGroupRuntimes, dt);
       }
       for (const entity of [...entities]) {
-        if (entity.type === UNIT_BUG) {
+        if (isEnemyType(entity.type)) {
           updateEnemyAI(entity, entities, map, dt);
         }
       }
@@ -68,6 +68,7 @@ describe('tích hợp điều kiện thắng / thua trận đấu', () => {
       ...w,
       preWaveDelaySeconds: 0,
       interWaveIntervalSeconds: 20,
+      interGroupIntervalSeconds: 1,
     }));
     let waveIndex = 0;
     let waveTemplate = waveTemplates[0];
@@ -80,12 +81,12 @@ describe('tích hợp điều kiện thắng / thua trận đấu', () => {
 
     const dt = 0.1;
     let kills = 0;
-    for (let step = 0; step < 1500; step++) {
+    for (let step = 0; step < 2200; step++) {
       const countBeforeSpawn = entities.length;
       if (!isWaveCompleted(waveRuntime)) {
         updateWave(waveTemplate, waveRuntime, entities, map, spawnNodeGroups, groupRuntimes, nodeGroupRuntimes, dt);
         for (let i = countBeforeSpawn; i < entities.length; i++) {
-          if (entities[i].type === UNIT_BUG) {
+          if (isEnemyType(entities[i].type)) {
             entities[i].hp = 4;
             entities[i].maxHp = 4;
           }
@@ -105,7 +106,7 @@ describe('tích hợp điều kiện thắng / thua trận đấu', () => {
       updateTurrets(entities, dt, bullets, nextBulletId);
       kills += updateBullets(bullets, entities, dt).length;
       for (const entity of [...entities]) {
-        if (entity.type === UNIT_BUG && entities.includes(entity)) {
+        if (isEnemyType(entity.type) && entities.includes(entity)) {
           updateEnemyAI(entity, entities, map, dt);
         }
       }
@@ -121,8 +122,8 @@ describe('tích hợp điều kiện thắng / thua trận đấu', () => {
 
     expect(waveIndex).toBe(waveTemplates.length - 1);
     expect(isWaveCompleted(waveRuntime)).toBe(true);
-    expect(entities.some((e) => e.type === UNIT_BUG)).toBe(false);
-    expect(kills).toBe(12);
+    expect(entities.some((e) => isEnemyType(e.type))).toBe(false);
+    expect(kills).toBe(45);
     expect(shouldTriggerGameOver(entities)).toBe(false);
     expect(shouldTriggerVictory(899, 900, entities)).toBe(false);
     expect(shouldTriggerVictory(900, 900, entities)).toBe(true);

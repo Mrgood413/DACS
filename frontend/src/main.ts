@@ -6,12 +6,12 @@ import {
   BUILD_PREVIEW_ALPHA,
   CAMERA_ZOOM_DEFAULT,
   DRONE_SPEED,
+  isEnemyType,
   MATCH_DURATION_SECONDS,
   TILE_SIZE,
   ITEM_COPPER,
   ITEM_IRON,
   LINE_OF_SIGHT_RANGE,
-  UNIT_BUG,
 } from './config';
 import type {
   BuildGhost,
@@ -61,7 +61,7 @@ import {
   toggleRepairMode,
 } from './buildMenu/droneToolMode';
 import { isPointInRect } from './geometry/isPointInRect';
-import { loadGameMap } from './api/gameMap';
+import { loadGameMap, loadGameWaves } from './api/gameMap';
 import { createApp } from './render/createApp';
 import { drawEnvironmentWalls } from './render/drawEnvironmentWalls';
 import { drawMapBorder } from './render/drawMapBorder';
@@ -107,14 +107,7 @@ import { updateJunctions } from './logistics/updateJunctions';
 import { isPowerBuilding, updatePowerGrid } from './logistics/updatePowerGrid';
 import { updateRouters } from './logistics/updateRouters';
 import { updateTurrets } from './logistics/updateTurrets';
-import { createWaveTemplates, SPAWN_NODE_GROUPS } from './spawn/waveConfig';
-import {
-  createWaveRuntime,
-  getCurrentGroup,
-  getOrCreateGroupRuntime,
-  isWaveCompleted,
-  updateWave,
-} from './spawn/waveManager';
+import { createWaveRuntime, isWaveCompleted, updateWave } from './spawn/waveManager';
 import { createWaveHUD, layoutWaveHUD, updateWaveHUD } from './hud/createWaveHUD';
 import { getHudLayout } from './hud/getHudLayout';
 import { createSettingsButton } from './hud/createSettingsButton';
@@ -122,7 +115,6 @@ import { createSettingsModal } from './hud/createSettingsModal';
 import { createGameOverModal, shouldTriggerGameOver, type GameOverStats } from './hud/createGameOverModal';
 import { createVictoryModal, shouldTriggerVictory } from './hud/createVictoryModal';
 import { updateEnemyAI } from './enemy/enemyAI';
-import { getNextWaveIndex } from './spawn/getNextWaveIndex';
 import { saveMatchResult, type MatchResult } from './api/matches';
 import { createLobbyUI } from './ui/createLobbyUI';
 import { getVisibilityMap } from './visibility/getVisibilityMap';
@@ -159,7 +151,10 @@ export async function main(): Promise<void> {
   lobbyUI.showStart();
 
   const gameMap = await loadGameMap();
+  const waveBundle = await loadGameWaves(gameMap);
   const map = gameMap.environment;
+  const spawnNodeGroups = gameMap.spawnNodeGroups;
+  const matchDurationSeconds = waveBundle.matchDurationSeconds || MATCH_DURATION_SECONDS;
   const app = await createApp();
 
   // Tải asset cho mọi thực thể và tường môi trường trước khi dựng thế giới.
@@ -251,17 +246,18 @@ export async function main(): Promise<void> {
   const coreResources: CoreResources = new Map();
   const bullets: Bullet[] = [];
   const nextBulletId = { current: 1 };
-  // Wave system: 3 wave, mỗi wave đợi 2 phút, mỗi wave 2 group cách nhau 2 giây, mỗi group 2 kẻ.
+  // Wave system: tải từ cặp file phụ thuộc green-map (map.json + wave.json).
   const searchParams = new URLSearchParams(window.location.search);
   const hasPreWaveParam = window.location.search.includes('preWave=');
   const preWaveParam = Number(searchParams.get('preWave'));
 
   function createConfiguredWaveTemplates(): Wave[] {
-    const templates = createWaveTemplates();
-    if (hasPreWaveParam && Number.isFinite(preWaveParam) && preWaveParam >= 0) {
-      for (const template of templates) {
-        template.preWaveDelaySeconds = preWaveParam;
-      }
+    const templates = waveBundle.waves.map((wave) => ({
+      ...wave,
+      spawnGroups: wave.spawnGroups.map((group) => ({ ...group })),
+    }));
+    if (hasPreWaveParam && Number.isFinite(preWaveParam) && preWaveParam >= 0 && templates.length > 0) {
+      templates[0].preWaveDelaySeconds = preWaveParam;
     }
     return templates;
   }
@@ -641,7 +637,7 @@ export async function main(): Promise<void> {
     hasStarted = true;
     currentPlayerName = 'Test Player';
     lobbyUI.hide();
-    matchElapsedSeconds = testOutcome === 'victory' ? MATCH_DURATION_SECONDS : 60;
+    matchElapsedSeconds = testOutcome === 'victory' ? matchDurationSeconds : 60;
     if (testOutcome === 'defeat' && entities[0] !== undefined) {
       entities[0].hp = 0;
     } else if (testOutcome === 'victory' && waveTemplates.length > 0) {
@@ -955,8 +951,8 @@ export async function main(): Promise<void> {
     for (const deadEnemyId of deadEnemyIds) {
       entityLayer.removeEntity(deadEnemyId);
     }
-    // Wave system: spawn enemy theo Wave → SpawnGroup → SpawnNodeGroup → SpawnNode.
-    if (matchElapsedSeconds < MATCH_DURATION_SECONDS && waveRuntime && waveTemplate) {
+    // Wave system: spawn enemy theo Wave → SpawnGroup → SpawnNodeGroup → SpawnNode (từ green-map).
+    if (matchElapsedSeconds < matchDurationSeconds && waveRuntime && waveTemplate) {
       if (!isWaveCompleted(waveRuntime)) {
         const countBeforeWave = entities.length;
         updateWave(
@@ -964,7 +960,7 @@ export async function main(): Promise<void> {
           waveRuntime,
           entities,
           map,
-          SPAWN_NODE_GROUPS as import('./spawn/types').SpawnNodeGroup[],
+          spawnNodeGroups,
           groupRuntimes,
           nodeGroupRuntimes,
           deltaSeconds,
@@ -976,10 +972,10 @@ export async function main(): Promise<void> {
             (type) => entityBaseTextures.get(type),
           );
         }
-      } else if (waveTemplates.length > 0) {
+      } else if (currentWaveIndex < waveTemplates.length - 1) {
         waveRuntime.interWaveAccumulator += deltaSeconds;
         if (waveRuntime.interWaveAccumulator >= waveTemplate.interWaveIntervalSeconds) {
-          currentWaveIndex = getNextWaveIndex(currentWaveIndex, waveTemplates.length);
+          currentWaveIndex++;
           waveTemplate = waveTemplates[currentWaveIndex];
           waveRuntime = createWaveRuntime(waveTemplate);
           waveRuntime.waitingBeforeFirstWave = false;
@@ -991,7 +987,7 @@ export async function main(): Promise<void> {
 
     // Enemy AI: cập nhật di chuyển và tấn công cho mọi kẻ địch đang sống; gỡ công trình bị phá khỏi lớp hiển thị.
     for (const enemy of [...entities]) {
-      if (enemy.type === UNIT_BUG && entities.includes(enemy)) {
+      if (isEnemyType(enemy.type) && entities.includes(enemy)) {
         const destroyedId = updateEnemyAI(enemy, entities, map, deltaSeconds);
         if (destroyedId !== null) {
           entityLayer.removeEntity(destroyedId);
@@ -1121,7 +1117,7 @@ export async function main(): Promise<void> {
 
     if (shouldTriggerGameOver(entities)) {
       finishGame('defeat');
-    } else if (shouldTriggerVictory(matchElapsedSeconds, MATCH_DURATION_SECONDS, entities)) {
+    } else if (shouldTriggerVictory(matchElapsedSeconds, matchDurationSeconds, entities)) {
       finishGame('victory');
     }
   });

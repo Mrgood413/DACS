@@ -164,8 +164,12 @@ export const ENEMY_HEALTH_BAR_COLOR = 0xe5484d;
 
 /** Tốc độ di chuyển của enemy (ô mỗi giây). */
 export const ENEMY_SPEED = 2;
-/** Máu tối đa của enemy. */
+/** Máu tối đa của enemy (Spider). */
 export const ENEMY_MAX_HP = 30;
+/** Tốc độ di chuyển của Small Spider (ô mỗi giây). */
+export const SMALL_SPIDER_SPEED = 2.6;
+/** Máu tối đa của Small Spider. */
+export const SMALL_SPIDER_MAX_HP = 15;
 /** Tầm tấn công của enemy (số ô, tính từ tâm enemy tới cạnh công trình mục tiêu). */
 export const ENEMY_ATTACK_RANGE = 0.5;
 /** Đamage enemy gây ra cho mục tiêu mỗi lần tấn công. */
@@ -263,6 +267,13 @@ export const JUNCTION_CAPACITY = 6;
 export const BUILDING_WINDMILL = 12;
 /** Mã thực thể: trụ cột nối điện (1×1). */
 export const BUILDING_POWER_NODE = 13;
+/** Mã thực thể: nhện nhỏ kẻ địch (1×1). */
+export const UNIT_SMALL_SPIDER = 14;
+
+/** Kiểm tra xem một mã thực thể có phải là kẻ địch hay không. */
+export function isEnemyType(type: number): boolean {
+  return type === UNIT_BUG || type === UNIT_SMALL_SPIDER;
+}
 /** Công suất phát điện của một cối xay gió (đơn vị/giây). */
 export const WINDMILL_POWER_OUTPUT = 10;
 /** Tốc độ quay cánh quạt cối xay gió (radian/giây). */
@@ -280,10 +291,10 @@ export const POWER_LINE_COLOR_IDLE = 0x7b8394;
 /** ==================== WAVE / SPAWN SYSTEM ==================== */
 
 /** Thời lượng một trận (giây); nếu nhà chính còn sống khi hết giờ thì người chơi thắng. */
-export const MATCH_DURATION_SECONDS = 15 * 60;
+export const MATCH_DURATION_SECONDS = 30 * 60;
 
 /** Loại kẻ địch có thể spawn. */
-export type EnemyKind = 'Bug' | 'Tank';
+export type EnemyKind = 'Bug' | 'Tank' | 'spider' | 'small_spider';
 
 /** Mã ID của Core (luôn là 1, tạo trong createStartingEntities). */
 export const CORE_ENTITY_ID = 1;

@@ -112,6 +112,16 @@ describe('findPath', () => {
     }
   });
 
+  it('xuất phát từ vùng nước ở mép bản đồ vẫn đi qua nước lên bờ tới đích được', () => {
+    const map = makeEmptyMap();
+    for (let x = 0; x <= 4; x++) {
+      map.terrain[5 * 20 + x] = TERRAIN_WATER;
+    }
+    const path = findPath({ x: 0, y: 5 }, { x: 10, y: 5 }, map, [], 1);
+    expect(path).not.toBeNull();
+    expect(path![path!.length - 1]).toEqual({ x: 10, y: 5 });
+  });
+
   it('toạ độ bắt đầu là số thực (vừa bước vào map) vẫn tìm được đường', () => {
     const map = makeEmptyMap();
     const path = findPath({ x: 2.02, y: 0.016 }, { x: 5, y: 5 }, map, [], 1);

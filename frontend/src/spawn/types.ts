@@ -33,6 +33,12 @@ export interface SpawnNodeGroup {
   selectionRule: SpawnNodeSelectionRule;
 }
 
+/** Thành phần số lượng theo từng loại kẻ địch trong một đợt spawn. */
+export interface EnemyBatchEntry {
+  enemyType: EnemyKind;
+  count: number;
+}
+
 /** Một đợt spawn trong một Wave. */
 export interface SpawnGroup {
   id: SpawnGroupId;
@@ -41,6 +47,8 @@ export interface SpawnGroup {
   batchSize: number;        // số kẻ spawn mỗi đợt (cùng lúc)
   intervalSeconds: number;  // thời gian chờ giữa các đợt (giây); 0 = spawn hết ngay
   spawnNodeGroupId: SpawnNodeGroupId;
+  /** Danh sách chi tiết nhiều loại kẻ địch cùng xuất trong một đợt (tuỳ chọn). */
+  entries?: EnemyBatchEntry[];
 }
 
 /** Một Wave: danh sách SpawnGroup được spawn tuần tự. */
@@ -49,6 +57,8 @@ export interface Wave {
   spawnGroups: SpawnGroup[];
   interWaveIntervalSeconds: number;  // thời gian chờ giữa các wave (giây)
   preWaveDelaySeconds: number;       // thời gian chờ trước wave đầu tiên (giây)
+  /** Thời gian nghỉ giữa các đợt (SpawnGroup) trong cùng wave (giây). Mặc định 2 giây. */
+  interGroupIntervalSeconds?: number;
 }
 
 /** Runtime của SpawnNodeGroup: theo tr índice node đã chọn. */

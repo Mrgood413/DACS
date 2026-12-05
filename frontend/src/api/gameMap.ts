@@ -1,15 +1,13 @@
 import { parseTiledMap, type ParsedTiledMap } from '../map/parseTiledMap';
+import { bindWavesToMap, type GreenMapWaveBundle } from '../spawn/waveConfig';
 
-/**
- * Tải map Tiled duy nhất từ backend và chuyển thành dữ liệu môi trường của game.
- */
-export async function loadGameMap(): Promise<ParsedTiledMap> {
-  const response = await fetch('/api/map');
+async function fetchJson(url: string, fallbackError: string): Promise<unknown> {
+  const response = await fetch(url);
   let body: unknown;
   try {
     body = await response.json();
   } catch {
-    throw new Error(`Backend trả về dữ liệu map không hợp lệ (HTTP ${response.status}).`);
+    throw new Error(`Backend trả về dữ liệu không hợp lệ từ ${url} (HTTP ${response.status}).`);
   }
 
   if (!response.ok) {
@@ -20,9 +18,25 @@ export async function loadGameMap(): Promise<ParsedTiledMap> {
       'error' in body &&
       typeof body.error === 'string'
         ? body.error
-        : `Không thể tải map từ backend (HTTP ${response.status}).`;
+        : `${fallbackError} (HTTP ${response.status}).`;
     throw new Error(errorMessage);
   }
 
+  return body;
+}
+
+/**
+ * Tải map Tiled duy nhất từ backend và chuyển thành dữ liệu môi trường + spawnnode của game.
+ */
+export async function loadGameMap(): Promise<ParsedTiledMap> {
+  const body = await fetchJson('/api/map', 'Không thể tải map từ backend');
   return parseTiledMap(body);
+}
+
+/**
+ * Tải cấu hình wave từ backend và ràng buộc với danh sách spawnnode của map đã nạp.
+ */
+export async function loadGameWaves(parsedMap: ParsedTiledMap): Promise<GreenMapWaveBundle> {
+  const body = await fetchJson('/api/waves', 'Không thể tải cấu hình wave từ backend');
+  return bindWavesToMap(body, parsedMap.spawnNodeGroups, parsedMap.mapId);
 }

@@ -1,4 +1,4 @@
-import { HEALTH_BAR_HOVER_RADIUS, TILE_SIZE, UNIT_BUG } from '../config';
+import { HEALTH_BAR_HOVER_RADIUS, isEnemyType, TILE_SIZE } from '../config';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
 import type { Entity, Point } from '../types';
 
@@ -13,7 +13,7 @@ import type { Entity, Point } from '../types';
  * @returns true nếu cần vẽ thanh máu.
  */
 export function shouldShowHealthBar(entity: Entity, mouseWorld: Point | null): boolean {
-  if (entity.type === UNIT_BUG && entity.hp < entity.maxHp) {
+  if (isEnemyType(entity.type) && entity.hp < entity.maxHp) {
     return true;
   }
   if (getEntityDefinition(entity.type).group === 'Unit') {

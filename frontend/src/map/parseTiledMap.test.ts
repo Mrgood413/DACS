@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   ENV_WALL_NONE,
@@ -71,5 +73,46 @@ describe('parseTiledMap', () => {
     onGround[1] = 17;
     onGround[10] = 17;
     expect(() => parseTiledMap(createTiledMap(onGround))).toThrow('chỉ được chứa một ô đánh dấu nhà chính');
+  });
+
+  it('parses spawnnode edge frame from Tiled objectgroup and filters wall tiles', () => {
+    const tiledMap = createTiledMap([0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 0, 0]);
+    (tiledMap.layers as unknown[]).push({
+      name: 'spawnnode',
+      type: 'objectgroup',
+      objects: [
+        {
+          id: 4,
+          x: -32,
+          y: 32,
+          width: 48,
+          height: 64,
+        },
+      ],
+    });
+
+    const parsed = parseTiledMap(tiledMap);
+    expect(parsed.spawnNodeGroups).toHaveLength(1);
+    expect(parsed.spawnNodeGroups[0].id).toBe(4);
+    expect(parsed.spawnNodeGroups[0].nodes.map((n) => n.position)).toEqual([
+      { x: -1, y: 1 },
+      { x: -1, y: 2 },
+    ]);
+    expect(parsed.spawnNodeGroups[0].nodes[0].inwardDirection).toEqual({ x: 1, y: 0 });
+  });
+
+  it('parses green-map/map.json spawnnode along left edge (y=28..40)', () => {
+    const mapPath = resolve(process.cwd(), '../backend/maps/green-map/map.json');
+    const rawMap = JSON.parse(readFileSync(mapPath, 'utf8'));
+    const parsed = parseTiledMap(rawMap);
+
+    expect(parsed.mapId).toBe('green-map');
+    expect(parsed.waveFile).toBe('wave.json');
+    expect(parsed.spawnNodeGroups).toHaveLength(1);
+    expect(parsed.spawnNodeGroups[0].id).toBe(4);
+    const ys = parsed.spawnNodeGroups[0].nodes.map((n) => n.position.y);
+    expect(ys).toEqual([28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]);
+    expect(parsed.spawnNodeGroups[0].nodes.every((n) => n.position.x === -1)).toBe(true);
+    expect(parsed.spawnNodeGroups[0].nodes.every((n) => n.inwardDirection.x === 1 && n.inwardDirection.y === 0)).toBe(true);
   });
 });

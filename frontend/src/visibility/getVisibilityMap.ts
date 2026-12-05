@@ -1,4 +1,4 @@
-import { ENV_WALL_NONE, UNIT_BUG } from '../config';
+import { ENV_WALL_NONE, isEnemyType } from '../config';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
 import type { Entity, EnvironmentMap } from '../types';
 
@@ -20,7 +20,7 @@ export function getVisibilityMap(
   }
 
   const buildingBlockers = new Uint8Array(map.width * map.height);
-  const sources = entities.filter((entity) => entity.type !== UNIT_BUG);
+  const sources = entities.filter((entity) => !isEnemyType(entity.type));
   for (const entity of entities) {
     if (getEntityDefinition(entity.type).group !== 'Architecture') {
       continue;

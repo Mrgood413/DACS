@@ -194,4 +194,30 @@ describe('waveManager', () => {
     runtime.completed = true;
     expect(isWaveCompleted(runtime)).toBe(true);
   });
+
+  it('updateWave: tôn trọng interGroupIntervalSeconds = 10 giữa 2 đợt', () => {
+    const wave = makeWave({ interGroupIntervalSeconds: 10 });
+    const runtime = createWaveRuntime(wave);
+    runtime.waitingBeforeFirstWave = false;
+    const entities: Entity[] = [];
+    const map = makeEmptyMap();
+    const spawnNodeGroups: SpawnNodeGroup[] = [makeSpawnNodeGroup()];
+    const groupRuntimes = new Map<number, { id: number; spawnedCount: number; accumulator: number; completed: boolean }>();
+    const nodeGroupRuntimes = new Map<number, { id: number; nextNodeIndex: number }>();
+
+    // Đợt 1
+    updateWave(wave, runtime, entities, map, spawnNodeGroups, groupRuntimes, nodeGroupRuntimes, 0.016);
+    expect(entities).toHaveLength(2);
+    expect(runtime.waitingBetweenGroups).toBe(true);
+
+    // Sau 9 giây vẫn chưa sang đợt 2
+    updateWave(wave, runtime, entities, map, spawnNodeGroups, groupRuntimes, nodeGroupRuntimes, 9);
+    expect(entities).toHaveLength(2);
+
+    // Đủ 10 giây → chuyển sang đợt 2
+    updateWave(wave, runtime, entities, map, spawnNodeGroups, groupRuntimes, nodeGroupRuntimes, 1);
+    updateWave(wave, runtime, entities, map, spawnNodeGroups, groupRuntimes, nodeGroupRuntimes, 0.016);
+    expect(entities).toHaveLength(4);
+    expect(runtime.completed).toBe(true);
+  });
 });

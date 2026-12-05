@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Texture } from 'pixi.js';
-import { BUILDING_BANNER, BUILDING_CORE, TILE_SIZE, UNIT_BUG, UNIT_DRONE } from '../config';
+import { BUILDING_BANNER, BUILDING_CORE, TILE_SIZE, UNIT_BUG, UNIT_DRONE, UNIT_SMALL_SPIDER } from '../config';
 import { createConstructionSite } from './createConstructionSite';
 import { createEntity } from './createEntity';
 import { drawEntities } from './drawEntities';
@@ -125,5 +125,20 @@ describe('drawEntities', () => {
     layer.setVisibleEnemyIds(new Set());
     layer.updateViews([bug]);
     expect(layer.children[0].visible).toBe(false);
+  });
+
+  it('small spider cũng bị ẩn khi ngoài edge và chỉ hiện khi bước qua mép vào tầm nhìn', () => {
+    const small = { ...createEntity(UNIT_SMALL_SPIDER, -1, 5), id: 55 };
+    const layer = drawEntities([]);
+    layer.setMapBounds(20, 20);
+    layer.setVisibleEnemyIds(new Set([small.id]));
+    layer.addEntity(small);
+
+    expect(layer.children[0].visible).toBe(false);
+
+    small.x = -0.5;
+    layer.updateViews([small]);
+    expect(layer.children[0].visible).toBe(true);
+    expect(layer.children[0].alpha).toBeCloseTo(0.5);
   });
 });

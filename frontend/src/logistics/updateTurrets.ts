@@ -1,13 +1,13 @@
 import {
   BUILDING_ELECTRIC_TURRET,
   BUILDING_TURRET,
+  isEnemyType,
   TILE_SIZE,
   TURRET_BULLET_COLOR,
   TURRET_BULLET_SPEED,
   TURRET_DAMAGE,
   TURRET_FIRE_INTERVAL,
   TURRET_RANGE,
-  UNIT_BUG,
 } from '../config';
 import { getEntityCenter } from '../entity/getEntityCenter';
 import type { Bullet, Entity, EntityType } from '../types';
@@ -70,7 +70,7 @@ export function updateTurrets(
     (entity) =>
       (entity.type === BUILDING_TURRET || entity.type === BUILDING_ELECTRIC_TURRET) && !entity.constructing,
   );
-  const bugs = entities.filter((entity) => entity.type === UNIT_BUG && entity.hp > 0);
+  const bugs = entities.filter((entity) => isEnemyType(entity.type) && entity.hp > 0);
   const bulletSpeedPx = TURRET_BULLET_SPEED * TILE_SIZE;
   const maxRangePx = (TURRET_RANGE + 1) * TILE_SIZE;
 

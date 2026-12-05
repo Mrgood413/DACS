@@ -1,6 +1,6 @@
 import { Container } from 'pixi.js';
 import type { Texture } from 'pixi.js';
-import { CONSTRUCTION_MIN_ALPHA, TILE_SIZE, UNIT_BUG } from '../config';
+import { CONSTRUCTION_MIN_ALPHA, isEnemyType, TILE_SIZE } from '../config';
 import type { Entity, EntityType, EnvironmentMap } from '../types';
 import { drawEntity, EntityView } from './drawEntity';
 import { getEntityDefinition } from './getEntityDefinition';
@@ -55,7 +55,7 @@ export class EntityLayer extends Container {
     } else {
       view.alpha = getConstructionAlpha(entity);
       view.visible = this.isEnemyVisible(entity);
-      if (entity.type === UNIT_BUG && (entity.x + entity.width <= 0 || entity.y + entity.height <= 0)) {
+      if (isEnemyType(entity.type) && (entity.x + entity.width <= 0 || entity.y + entity.height <= 0)) {
         view.visible = false;
       }
     }
@@ -128,7 +128,7 @@ export class EntityLayer extends Container {
 
   private isEnemyVisible(entity: Entity): boolean {
     return (
-      entity.type !== UNIT_BUG ||
+      !isEnemyType(entity.type) ||
       this.visibleEnemyIds === null ||
       this.visibleEnemyIds.has(entity.id)
     );

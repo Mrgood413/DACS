@@ -1,4 +1,5 @@
 import {
+  ENV_WALL_NONE,
   ENV_WALL_STONE,
   TERRAIN_COPPER_ORE,
   TERRAIN_GRASS,
@@ -7,6 +8,7 @@ import {
   TERRAIN_WATER,
   TILE_SIZE,
 } from '../config';
+import type { SpawnNode, SpawnNodeGroup } from '../spawn/types';
 import type { EnvironmentMap, Point } from '../types';
 import { createEnvironmentMap } from './createEnvironmentMap';
 
@@ -24,7 +26,202 @@ const BASE_HEIGHT_IN_TILES = 3;
 export type ParsedTiledMap = {
   environment: EnvironmentMap;
   corePosition: Point;
+  spawnNodeGroups: SpawnNodeGroup[];
+  mapId?: string;
+  waveFile?: string;
 };
+
+type MapEdge = 'left' | 'right' | 'top' | 'bottom';
+
+function readTiledProperty(entity: Record<string, unknown>, name: string): unknown {
+  const properties = entity.properties;
+  if (!Array.isArray(properties)) {
+    return undefined;
+  }
+  for (const rawProp of properties) {
+    if (rawProp !== null && typeof rawProp === 'object' && !Array.isArray(rawProp)) {
+      const prop = rawProp as Record<string, unknown>;
+      if (prop.name === name) {
+        return prop.value;
+      }
+    }
+  }
+  return undefined;
+}
+
+function readObjectBoundsPx(obj: Record<string, unknown>): {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+} {
+  const baseX = typeof obj.x === 'number' && Number.isFinite(obj.x) ? obj.x : 0;
+  const baseY = typeof obj.y === 'number' && Number.isFinite(obj.y) ? obj.y : 0;
+  const points = Array.isArray(obj.polygon)
+    ? obj.polygon
+    : Array.isArray(obj.polyline)
+      ? obj.polyline
+      : null;
+
+  if (points && points.length > 0) {
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const rawPoint of points) {
+      const pt = asRecord(rawPoint, 'Điểm polygon spawnnode');
+      const px = typeof pt.x === 'number' && Number.isFinite(pt.x) ? pt.x : 0;
+      const py = typeof pt.y === 'number' && Number.isFinite(pt.y) ? pt.y : 0;
+      minX = Math.min(minX, baseX + px);
+      maxX = Math.max(maxX, baseX + px);
+      minY = Math.min(minY, baseY + py);
+      maxY = Math.max(maxY, baseY + py);
+    }
+    return { minX, maxX, minY, maxY };
+  }
+
+  const width = typeof obj.width === 'number' && Number.isFinite(obj.width) ? obj.width : 0;
+  const height = typeof obj.height === 'number' && Number.isFinite(obj.height) ? obj.height : 0;
+  return {
+    minX: Math.min(baseX, baseX + width),
+    maxX: Math.max(baseX, baseX + width),
+    minY: Math.min(baseY, baseY + height),
+    maxY: Math.max(baseY, baseY + height),
+  };
+}
+
+function intervalDistanceToValue(min: number, max: number, value: number): number {
+  if (min <= value && value <= max) {
+    return 0;
+  }
+  return Math.min(Math.abs(min - value), Math.abs(max - value));
+}
+
+function resolveSpawnEdge(
+  bounds: { minX: number; maxX: number; minY: number; maxY: number },
+  mapWidth: number,
+  mapHeight: number,
+): MapEdge {
+  const mapPxW = mapWidth * TILE_SIZE;
+  const mapPxH = mapHeight * TILE_SIZE;
+  const spanX = bounds.maxX - bounds.minX;
+  const spanY = bounds.maxY - bounds.minY;
+
+  const candidates: Array<{ edge: MapEdge; dist: number; span: number }> = [
+    { edge: 'left', dist: intervalDistanceToValue(bounds.minX, bounds.maxX, 0), span: spanY },
+    { edge: 'right', dist: intervalDistanceToValue(bounds.minX, bounds.maxX, mapPxW), span: spanY },
+    { edge: 'top', dist: intervalDistanceToValue(bounds.minY, bounds.maxY, 0), span: spanX },
+    { edge: 'bottom', dist: intervalDistanceToValue(bounds.minY, bounds.maxY, mapPxH), span: spanX },
+  ];
+
+  candidates.sort((a, b) => {
+    if (Math.abs(a.dist - b.dist) > 1e-6) {
+      return a.dist - b.dist;
+    }
+    return b.span - a.span;
+  });
+
+  return candidates[0].edge;
+}
+
+function toTileSpan(minPx: number, maxPx: number, maxTiles: number): [number, number] {
+  let start = Math.max(0, Math.round(minPx / TILE_SIZE));
+  let end = Math.min(maxTiles - 1, Math.round(maxPx / TILE_SIZE) - 1);
+  if (end < start) {
+    start = Math.max(0, Math.min(maxTiles - 1, Math.floor(minPx / TILE_SIZE)));
+    end = Math.max(0, Math.min(maxTiles - 1, Math.floor(Math.max(minPx, maxPx - 1e-6) / TILE_SIZE)));
+  }
+  return [start, end];
+}
+
+function parseSpawnNodeGroups(
+  map: Record<string, unknown>,
+  environment: EnvironmentMap,
+): SpawnNodeGroup[] {
+  const layers = map.layers;
+  if (!Array.isArray(layers)) {
+    return [];
+  }
+  const spawnLayer = layers
+    .map((layer) => asRecord(layer, 'Layer'))
+    .find((layer) => layer.name === 'spawnnode');
+  if (spawnLayer === undefined) {
+    return [];
+  }
+  if (spawnLayer.type !== 'objectgroup' || !Array.isArray(spawnLayer.objects)) {
+    throw new Error('Layer "spawnnode" trong map phải là objectgroup hợp lệ.');
+  }
+
+  let nextNodeId = 1;
+  const groups: SpawnNodeGroup[] = [];
+
+  for (const rawObj of spawnLayer.objects) {
+    const obj = asRecord(rawObj, 'Đối tượng spawnnode');
+    const propGroupId = readTiledProperty(obj, 'spawnNodeGroupId');
+    const objId = typeof obj.id === 'number' && Number.isInteger(obj.id) ? obj.id : groups.length + 1;
+    const groupId = typeof propGroupId === 'number' && Number.isInteger(propGroupId) ? propGroupId : objId;
+
+    const bounds = readObjectBoundsPx(obj);
+    const edge = resolveSpawnEdge(bounds, environment.width, environment.height);
+    const nodes: SpawnNode[] = [];
+
+    if (edge === 'left' || edge === 'right') {
+      const [startY, endY] = toTileSpan(bounds.minY, bounds.maxY, environment.height);
+      const entryX = edge === 'left' ? 0 : environment.width - 1;
+      const spawnX = edge === 'left' ? -1 : environment.width;
+      const inwardDirection: Point = edge === 'left' ? { x: 1, y: 0 } : { x: -1, y: 0 };
+
+      for (let y = startY; y <= endY; y++) {
+        if (environment.wall[y * environment.width + entryX] !== ENV_WALL_NONE) {
+          continue;
+        }
+        nodes.push({
+          id: nextNodeId++,
+          position: { x: spawnX, y },
+          inwardDirection,
+          darkZone: {
+            center: { x: spawnX - inwardDirection.x * 5, y },
+            radius: 6,
+            visual: { color: 0x000000, alpha: 0.8 },
+          },
+        });
+      }
+    } else {
+      const [startX, endX] = toTileSpan(bounds.minX, bounds.maxX, environment.width);
+      const entryY = edge === 'top' ? 0 : environment.height - 1;
+      const spawnY = edge === 'top' ? -1 : environment.height;
+      const inwardDirection: Point = edge === 'top' ? { x: 0, y: 1 } : { x: 0, y: -1 };
+
+      for (let x = startX; x <= endX; x++) {
+        if (environment.wall[entryY * environment.width + x] !== ENV_WALL_NONE) {
+          continue;
+        }
+        nodes.push({
+          id: nextNodeId++,
+          position: { x, y: spawnY },
+          inwardDirection,
+          darkZone: {
+            center: { x, y: spawnY - inwardDirection.y * 5 },
+            radius: 6,
+            visual: { color: 0x000000, alpha: 0.8 },
+          },
+        });
+      }
+    }
+
+    if (nodes.length === 0) {
+      throw new Error(`Spawnnode id=${groupId} nằm trên ô tường kín, không có lối mở ở mép bản đồ.`);
+    }
+
+    groups.push({
+      id: groupId,
+      nodes,
+      selectionRule: { kind: 'random' },
+    });
+  }
+
+  return groups;
+}
 
 function asRecord(value: unknown, label: string): Record<string, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
@@ -122,5 +319,15 @@ export function parseTiledMap(data: unknown): ParsedTiledMap {
     throw new Error('Vị trí nhà chính nằm ngoài kích thước map.');
   }
 
-  return { environment, corePosition };
+  const spawnNodeGroups = parseSpawnNodeGroups(source, environment);
+  const rawMapId = readTiledProperty(source, 'mapId');
+  const rawWaveFile = readTiledProperty(source, 'waveFile');
+
+  return {
+    environment,
+    corePosition,
+    spawnNodeGroups,
+    mapId: typeof rawMapId === 'string' ? rawMapId : undefined,
+    waveFile: typeof rawWaveFile === 'string' ? rawWaveFile : undefined,
+  };
 }

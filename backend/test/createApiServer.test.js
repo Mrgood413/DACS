@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { createApiServer } from '../src/createApiServer.js';
+import { loadMapBundle } from '../src/loadMapBundle.js';
 
 test('API lưu trận và trả leaderboard theo repository', async (context) => {
   const savedMatches = [];
@@ -65,11 +68,11 @@ test('API từ chối payload sai và origin không được phép', async (cont
   assert.equal(forbidden.status, 403);
 });
 
-test('API trả map Tiled đã cấu hình', async (context) => {
-  const mapData = JSON.parse(await readFile(new URL('../maps/map.json', import.meta.url), 'utf8'));
+test('API trả map Tiled và cấu hình wave green-map phụ thuộc lẫn nhau', async (context) => {
+  const { mapData, waveData } = await loadMapBundle(new URL('../maps/green-map', import.meta.url));
   const server = createApiServer(
     { listTop: async () => [], insert: async () => 'unused' },
-    { mapData },
+    { mapData, waveData },
   );
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -83,4 +86,43 @@ test('API trả map Tiled đã cấu hình', async (context) => {
   assert.deepEqual(responseMap, mapData);
   assert.equal(responseMap.width, 100);
   assert.equal(responseMap.height, 100);
+
+  const waveResponse = await fetch(`http://127.0.0.1:${address.port}/api/waves`);
+  assert.equal(waveResponse.status, 200);
+  const responseWave = await waveResponse.json();
+  assert.deepEqual(responseWave, waveData);
+  assert.equal(responseWave.mapId, 'green-map');
+  assert.equal(responseWave.waves.length, 5);
+});
+
+test('loadMapBundle từ chối khi map và wave không khớp tham chiếu spawnnode', async (context) => {
+  const tempDir = await mkdtemp(join(tmpdir(), 'dacs-bundle-'));
+  context.after(() => rm(tempDir, { recursive: true, force: true }));
+
+  await writeFile(
+    join(tempDir, 'map.json'),
+    JSON.stringify({
+      width: 10,
+      height: 10,
+      tilewidth: 32,
+      tileheight: 32,
+      properties: [
+        { name: 'mapId', type: 'string', value: 'green-map' },
+        { name: 'waveFile', type: 'string', value: 'wave.json' },
+      ],
+      layers: [
+        { name: 'spawnnode', type: 'objectgroup', objects: [{ id: 4, x: -16, y: 64, width: 32, height: 64 }] },
+      ],
+    }),
+  );
+  await writeFile(
+    join(tempDir, 'wave.json'),
+    JSON.stringify({
+      mapId: 'green-map',
+      mapFile: 'map.json',
+      waves: [{ id: 1, batches: [{ id: 1, spawnNodeGroupId: 999, enemies: [{ enemyType: 'spider', count: 1 }] }] }],
+    }),
+  );
+
+  await assert.rejects(() => loadMapBundle(tempDir), /spawnNodeGroupId=999/);
 });

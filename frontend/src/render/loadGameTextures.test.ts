@@ -16,6 +16,7 @@ import {
   ENV_WALL_STONE,
   UNIT_BUG,
   UNIT_DRONE,
+  UNIT_SMALL_SPIDER,
 } from '../config';
 import {
   ENTITY_BASE_TEXTURE_URLS,
@@ -42,6 +43,7 @@ describe('ENTITY_TEXTURE_URLS', () => {
       BUILDING_POWER_NODE,
       UNIT_DRONE,
       UNIT_BUG,
+      UNIT_SMALL_SPIDER,
     ];
 
     for (const id of ids) {
@@ -51,6 +53,7 @@ describe('ENTITY_TEXTURE_URLS', () => {
     expect(ENTITY_TEXTURE_URLS[BUILDING_CORE]).toBe('./assets/buildings/core/body.png');
     expect(ENTITY_TEXTURE_URLS[BUILDING_WINDMILL]).toBe('./assets/buildings/windmill/body.png');
     expect(ENTITY_TEXTURE_URLS[UNIT_BUG]).toBe('./assets/enemies/Spider/Spider.png');
+    expect(ENTITY_TEXTURE_URLS[UNIT_SMALL_SPIDER]).toBe('./assets/enemies/Smaller spider/Smaller Spider.png');
   });
 });
 

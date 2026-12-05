@@ -28,7 +28,7 @@ async function readJsonBody(request) {
 /**
  * Tạo HTTP API cho bảng điểm, nhận repository để có thể kiểm thử mà không cần MongoDB.
  * @param {object} matchStore Repository có các hàm listTop và insert.
- * @param {{ allowedOrigin?: string, mapData?: object }} options Cấu hình origin và dữ liệu map.
+ * @param {{ allowedOrigin?: string, mapData?: object, waveData?: object }} options Cấu hình origin, dữ liệu map và wave.
  * @returns {import('node:http').Server} HTTP server chưa bắt đầu lắng nghe.
  */
 export function createApiServer(matchStore, options = {}) {
@@ -68,6 +68,14 @@ export function createApiServer(matchStore, options = {}) {
           return;
         }
         sendJson(response, 200, options.mapData);
+        return;
+      }
+      if (request.method === 'GET' && url.pathname === '/api/waves') {
+        if (options.waveData === undefined) {
+          sendJson(response, 503, { error: 'Dữ liệu wave chưa được cấu hình.' });
+          return;
+        }
+        sendJson(response, 200, options.waveData);
         return;
       }
       if (request.method === 'GET' && url.pathname === '/api/leaderboard') {
