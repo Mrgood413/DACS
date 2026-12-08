@@ -5,6 +5,7 @@ import {
 } from '../config';
 import type { ConveyorItems, CoreResources, Entity } from '../types';
 import { getConveyorTarget } from './getConveyorTarget';
+import type { SinkingItem } from './sinkingItems';
 import { tryDeliverItem } from './tryDeliverItem';
 
 /**
@@ -25,6 +26,7 @@ export function updateConveyors(
   conveyorItems: ConveyorItems,
   coreResources: CoreResources,
   deltaSeconds: number,
+  sinking: SinkingItem[] = [],
 ): void {
   const moveDistance = CONVEYOR_SPEED_TILES_PER_SECOND * deltaSeconds;
 
@@ -53,7 +55,7 @@ export function updateConveyors(
       if (maxMove > 0) {
         item.progress = Math.min(1, item.progress + maxMove);
       }
-      item.progress = Math.max(0, Math.min(1, item.progress));
+      item.progress = Math.min(1, item.progress);
 
       if (item.progress >= 0.9999) {
         itemsAtEnd.push({ conveyor, index: i });
@@ -72,6 +74,9 @@ export function updateConveyors(
     const target = getConveyorTarget(conveyor, entities);
     const delivered = tryDeliverItem(target, item.type, conveyor, conveyorItems, coreResources);
     if (delivered) {
+      if (target.kind === 'turret' || target.kind === 'core') {
+        sinking.push({ block: conveyor, direction: conveyor.rotation, item: { ...item, progress: 1 } });
+      }
       items.splice(index, 1);
       if (items.length === 0) {
         conveyorItems.delete(conveyor.id);

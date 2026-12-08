@@ -68,7 +68,7 @@ function isCoveredByBuilding(entities: Entity[], plans: BuildPlan[], x: number, 
     }
   }
   for (const plan of plans) {
-    if (plan.action === 'deconstruct' || plan.action === 'repair') {
+    if (plan.action === 'deconstruct' || plan.action === 'repair' || plan.action === 'mine') {
       continue;
     }
     const { width, height } = getEntityDefinition(plan.type);

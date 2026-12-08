@@ -1,10 +1,8 @@
-import {
-  CONVEYOR_ACCEPT_BACK_PROGRESS,
-  CONVEYOR_ACCEPT_SIDE_PROGRESS,
-} from '../config';
+import { CONVEYOR_ITEM_CAPACITY, CONVEYOR_ITEM_SPACING } from '../config';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
 import type { ConveyorItem, ConveyorItems, Entity, ItemType, Point } from '../types';
 import { getDirectionBetween } from './getDirectionBetween';
+import { getEntryProgress } from './getEntryProgress';
 import { insertConveyorItem } from './insertConveyorItem';
 
 /**
@@ -33,7 +31,7 @@ function getAdjacentSourceTile(source: Entity, targetX: number, targetY: number)
  */
 function getBackProgress(items: ConveyorItem[]): number {
   if (items.length === 0) {
-    return 1;
+    return Number.POSITIVE_INFINITY;
   }
   let smallest = items[0].progress;
   for (const item of items) {
@@ -45,12 +43,12 @@ function getBackProgress(items: ConveyorItem[]): number {
 }
 
 /**
- * Thử đưa một vật phẩm từ nguồn vào băng chuyền đích theo đúng luật của Mindustry:
- * - Vào từ phía sau đuôi băng: chỉ cần vật phẩm sau cùng đã đi quá CONVEYOR_ACCEPT_BACK_PROGRESS.
- * - Vào từ bên cạnh: nửa sau băng phải trống (vật phẩm sau cùng đi quá CONVEYOR_ACCEPT_SIDE_PROGRESS).
+ * Thử đưa một vật phẩm từ nguồn vào băng chuyền đích:
+ * - Vào từ phía sau hoặc bên cạnh: cần ô còn chỗ (tối đa CONVEYOR_ITEM_CAPACITY) và vật phẩm sau cùng đã đi đủ xa. Vật phẩm bắt đầu ở mép ô phía nguồn
+ *   (progress 0), nên chạy liền mạch từ ô trước sang; vào từ bên cạnh thì ghi thêm `from` để rẽ ở giữa ô.
  * - Vào từ đầu ra (nguồn nằm trước mặt băng): từ chối.
  * - Nguồn xoay được mà đang hướng ra khỏi băng đích (ngược chiều): từ chối, giống Mindustry.
- * Vật phẩm vào từ sau có progress 0, vào từ cạnh có progress 0.5 và lệch ngang về phía nguồn.
+ * - Nguồn là router: vật phẩm bắt đầu từ giữa router (progress −0.5).
  * @param target Băng chuyền đích.
  * @param itemType Loại vật phẩm.
  * @param source Thực thể nguồn (băng chuyền khác, máy đào...).
@@ -81,24 +79,22 @@ export function tryAcceptOnConveyor(
     }
   }
 
-  const list = conveyorItems.get(target.id) ?? [];
-  const backProgress = getBackProgress(list);
-  let progress: number;
-  if (relative === 0) {
-    if (backProgress <= CONVEYOR_ACCEPT_BACK_PROGRESS) {
-      return false;
-    }
-    progress = 0;
-  } else if (relative === 1 || relative === 3) {
-    if (backProgress <= CONVEYOR_ACCEPT_SIDE_PROGRESS) {
-      return false;
-    }
-    progress = 0.5;
-  } else {
+  // relative 0 = từ phía sau, 1 / 3 = từ bên cạnh, 2 = từ đầu ra (từ chối).
+  if (relative === 2) {
     return false;
   }
 
-  insertConveyorItem(list, { type: itemType, progress });
+  const list = conveyorItems.get(target.id) ?? [];
+  const progress = getEntryProgress(source);
+  if (list.length >= CONVEYOR_ITEM_CAPACITY || getBackProgress(list) < progress + CONVEYOR_ITEM_SPACING) {
+    return false;
+  }
+
+  const item: ConveyorItem = { type: itemType, progress };
+  if (relative !== 0) {
+    item.from = (direction + 2) % 4;
+  }
+  insertConveyorItem(list, item);
   conveyorItems.set(target.id, list);
   return true;
 }

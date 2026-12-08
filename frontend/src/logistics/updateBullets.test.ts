@@ -13,10 +13,10 @@ import type { Bullet } from '../types';
 import { updateBullets } from './updateBullets';
 
 describe('updateBullets', () => {
-  it('đạn bay trúng bug sẽ trừ đúng 1 HP và biến mất', () => {
+  it('đạn bay trúng bug sẽ trừ đúng sát thương của đạn và biến mất', () => {
     const bug = createEntity(UNIT_BUG, 15, 10);
     bug.id = 2;
-    bug.hp = 10;
+    bug.hp = 30;
     const entities = [bug];
     const center = getEntityCenter(bug);
     const speedPx = TURRET_BULLET_SPEED * TILE_SIZE;
@@ -40,7 +40,7 @@ describe('updateBullets', () => {
     const removed = updateBullets(bullets, entities, 0.1);
     expect(removed).toEqual([]);
     expect(bullets).toHaveLength(0);
-    expect(bug.hp).toBe(9);
+    expect(bug.hp).toBe(30 - TURRET_DAMAGE);
     expect(entities).toHaveLength(1);
   });
 

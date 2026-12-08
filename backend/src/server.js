@@ -12,7 +12,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('PORT phải là số nguyên từ 1 đến 65535.');
 }
 
-const { mapData, waveData } = await loadMapBundle(new URL('../maps/green-map', import.meta.url));
+const { mapData, waveData } = await loadMapBundle(new URL('../maps/big-lake-map', import.meta.url));
 const client = new MongoClient(mongoUri);
 await client.connect();
 

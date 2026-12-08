@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDING_BANNER, BUILDING_CORE, BUILDING_TURRET, ITEM_COPPER, ITEM_IRON, TURRET_MAX_AMMO } from '../config';
+import { BUILDING_BANNER, BUILDING_CORE, BUILDING_TURRET, ITEM_COPPER, ITEM_IRON, TURRET_COPPER_PER_AMMO, TURRET_MAX_AMMO } from '../config';
 import { createEntity } from '../entity/createEntity';
 import type { ConveyorItems, CoreResources } from '../types';
 import { getConveyorTarget } from './getConveyorTarget';
 import { tryDeliverItem } from './tryDeliverItem';
 
 describe('tryDeliverItem', () => {
-  it('trụ súng nhận đồng: +1 đạn, tối đa 10; từ chối sắt', () => {
+  it('trụ súng nhận đồng: 2 đồng được 1 đạn, tối đa 5; từ chối sắt', () => {
     const turret = createEntity(BUILDING_TURRET, 1, 0);
     turret.id = 11;
     const conveyor = createEntity(BUILDING_BANNER, 0, 0, 1);
@@ -15,10 +15,12 @@ describe('tryDeliverItem', () => {
     const target = getConveyorTarget(conveyor, [conveyor, turret]);
 
     expect(tryDeliverItem(target, ITEM_COPPER, conveyor, items, resources)).toBe(true);
+    expect(turret.ammo).toBe(0);
+    expect(tryDeliverItem(target, ITEM_COPPER, conveyor, items, resources)).toBe(true);
     expect(turret.ammo).toBe(1);
     expect(tryDeliverItem(target, ITEM_IRON, conveyor, items, resources)).toBe(false);
     expect(turret.ammo).toBe(1);
-    for (let i = 0; i < TURRET_MAX_AMMO; i++) {
+    for (let i = 0; i < TURRET_MAX_AMMO * TURRET_COPPER_PER_AMMO; i++) {
       tryDeliverItem(target, ITEM_COPPER, conveyor, items, resources);
     }
     expect(turret.ammo).toBe(TURRET_MAX_AMMO);

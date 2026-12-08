@@ -3,13 +3,13 @@ import { BUILDING_DRILL, BUILDING_IRON_WALL } from '../config';
 import { createConstructionSite } from './createConstructionSite';
 
 describe('createConstructionSite', () => {
-  it('công trình mới: đúng id và vị trí, 0 máu, đang xây, máu tối đa 100', () => {
+  it('công trình mới: đúng id và vị trí, 0 máu, đang xây, máu tối đa 800', () => {
     const site = createConstructionSite(42, BUILDING_IRON_WALL, 5, 6);
     expect(site.id).toBe(42);
     expect(site.x).toBe(5);
     expect(site.y).toBe(6);
     expect(site.hp).toBe(0);
-    expect(site.maxHp).toBe(100);
+    expect(site.maxHp).toBe(800);
     expect(site.constructing).toBe(true);
   });
 

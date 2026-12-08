@@ -108,6 +108,27 @@ export const DEFAULT_MAX_HP = 100;
 /** Thời gian xây một công trình từ 0 tới đầy máu (giây). */
 export const BUILD_TIME_SECONDS = 1;
 
+/** Máu drone cộng vào công trình đang xây mỗi giây. */
+export const BUILD_HP_PER_SECOND = 10;
+/** Tường được xây nhanh gấp từng này lần (chỉ khi xây, không áp dụng khi sửa). */
+export const WALL_BUILD_MULTIPLIER = 20;
+/** Máu hồi mỗi giây khi sửa chữa (mọi công trình). */
+export const REPAIR_HP_PER_SECOND = 10;
+/** Số quặng drone tự đào được mỗi giây. */
+export const DRONE_MINE_PER_SECOND = 5;
+/** Số quặng tối đa drone mang theo. */
+export const DRONE_CARGO_CAPACITY = 40;
+/** Drone cách mép nhà chính trong khoảng này (ô) thì quặng tự chuyển vào kho. */
+export const CORE_DEPOSIT_RANGE = 4;
+/** Gia tốc / hãm của drone (ô trên giây bình phương). */
+export const DRONE_ACCELERATION = 18;
+/** Chuột phải đi quá từng này pixel thì ô đã dịch bằng WASD bám lại theo chuột. */
+export const CURSOR_LOCK_PIXELS = 8;
+/** Kẻ địch tới gần điểm rẽ trong khoảng này (ô) thì bo cua sang điểm kế. */
+export const ENEMY_CORNER_RADIUS = 0.45;
+/** Tốc độ quay đầu của kẻ địch trên màn hình (radian/giây). */
+export const ENEMY_TURN_SPEED = 9;
+
 /** Độ mờ của công trình đang chờ xây (bóng trong hàng chờ). */
 export const BUILD_PLAN_ALPHA = 0.35;
 /** Độ mờ của bóng xem trước dưới con trỏ khi đang chọn công trình để xây. */
@@ -137,15 +158,15 @@ export const ITEM_COLORS: Record<number, number> = {
   [ITEM_IRON]: 0xa0a8b4,
 };
 /** Kích thước hình vuông vật phẩm (pixel). */
-export const ITEM_SIZE = 10;
+export const ITEM_SIZE = 6;
 
-/** Đạn tối đa của trụ súng. */
-export const TURRET_MAX_AMMO = 10;
-/** Tầm bắn của trụ súng (số ô, từ tâm trụ). */
-export const TURRET_RANGE = 10;
+/** Đạn tối đa của trụ súng đạn. */
+export const TURRET_MAX_AMMO = 5;
+/** Tầm bắn của trụ súng đạn (số ô, từ tâm trụ). */
+export const TURRET_RANGE = 8;
 /** Sát thương mỗi phát bắn của trụ súng đạn (HP). */
-export const TURRET_DAMAGE = 1;
-/** Thời gian giữa hai phát bắn (giây). */
+export const TURRET_DAMAGE = 10;
+/** Thời gian giữa hai phát của trụ súng đạn (giây): 15 phát/phút. */
 export const TURRET_FIRE_INTERVAL = 4;
 /** Tốc độ đạn bay của trụ súng (ô mỗi giây). */
 export const TURRET_BULLET_SPEED = 18;
@@ -169,11 +190,11 @@ export const ENEMY_MAX_HP = 30;
 /** Tốc độ di chuyển của Small Spider (ô mỗi giây). */
 export const SMALL_SPIDER_SPEED = 2.6;
 /** Máu tối đa của Small Spider. */
-export const SMALL_SPIDER_MAX_HP = 15;
+export const SMALL_SPIDER_MAX_HP = 5;
 /** Tầm tấn công của enemy (số ô, tính từ tâm enemy tới cạnh công trình mục tiêu). */
 export const ENEMY_ATTACK_RANGE = 0.5;
-/** Đamage enemy gây ra cho mục tiêu mỗi lần tấn công. */
-export const ENEMY_DAMAGE = 1;
+/** Sát thương mỗi đòn của Spider. */
+export const ENEMY_DAMAGE = 30;
 /** Thời gian giữa hai lần tấn công (giây). */
 export const ENEMY_ATTACK_INTERVAL = 1;
 /** Khoảng thời gian giữa hai lần spawn enemy (giây). */
@@ -195,27 +216,15 @@ export const ENEMY_SPAWN_NODES: Point[] = [
  * Mindustry Classic dùng speed = 0.02 mỗi tick ≈ 1.2 ô/giây ở 60 FPS.
  */
 export const CONVEYOR_SPEED_TILES_PER_SECOND = 1.2;
+/** Băng chuyền: khoảng cách tối thiểu giữa 2 vật phẩm liên tiếp (theo đơn vị ô). */
+export const CONVEYOR_ITEM_SPACING = 0.25;
+/** Số vật phẩm tối đa trên một ô băng chuyền. */
+export const CONVEYOR_ITEM_CAPACITY = 4;
 /**
- * Băng chuyền: khoảng cách tối thiểu giữa 2 vật phẩm liên tiếp trên cùng một ô (theo đơn vị ô).
- * Mindustry dùng itemSpace = 0.135, cho phép tối đa ~7 vật phẩm/ô.
+ * Băng chuyền: thời gian (giây) để vạch trên mặt băng trôi hết một chu kỳ (8 px = 0.25 ô), tức là trôi cùng tốc độ
+ * với vật phẩm. Mọi băng chuyền dùng chung một đồng hồ nên luôn cùng pha (đồng bộ như Mindustry).
  */
-export const CONVEYOR_ITEM_SPACING = 0.135;
-/**
- * Băng chuyền: vật phẩm phía sau phải vượt tiến độ này thì mới nhận thêm vật phẩm từ phía sau.
- * Mindustry dùng 0.05 cho cửa vào thẳng sau đuôi băng.
- */
-export const CONVEYOR_ACCEPT_BACK_PROGRESS = 0.05;
-/**
- * Băng chuyền: vật phẩm phía sau phải vượt tiến độ này thì mới nhận thêm vật phẩm từ bên cạnh.
- * Mindustry dùng 0.52 — tức nửa sau băng phải trống mới nhận từ cạnh.
- */
-export const CONVEYOR_ACCEPT_SIDE_PROGRESS = 0.52;
-/**
- * Băng chuyền: thời gian mỗi khung animation (giây).
- * Mindustry đổi giữa 2 khung sọc sau mỗi 5 tick (≈0.083s ở 60 FPS) — dùng cùng nhịp để vân sọc chảy đều,
- * không bị chậm như bản cũ (0.25s/khung).
- */
-export const CONVEYOR_FRAME_SECONDS = 5 / 60;
+export const CONVEYOR_BELT_CYCLE_SECONDS = 0.25 / CONVEYOR_SPEED_TILES_PER_SECOND;
 
 /** Mã địa hình: cỏ. */
 export const TERRAIN_GRASS = 1;
@@ -245,6 +254,16 @@ export const BUILDING_TURRET = 2;
 export const BUILDING_ELECTRIC_TURRET = 3;
 /** Mã thực thể: dàn khoan (2×2). */
 export const BUILDING_DRILL = 4;
+/** Tốc độ quay cánh khoan của máy đào đang hoạt động (radian/giây). */
+export const DRILL_ROTOR_SPEED = 2.5;
+/** Quãng trượt của mỗi cánh cửa nhà chính khi mở hết (px thế giới; bằng nửa bề rộng khoang 40 px). */
+export const CORE_DOOR_SLIDE = 20;
+/** Thời gian (giây) nhà chính mở hết cửa khi bắt đầu ván chơi (animation landing). */
+export const CORE_LANDING_SECONDS = 1.6;
+/** Độ lùi tối đa của nòng súng khi giật lại sau mỗi phát bắn (px thế giới). */
+export const TURRET_RECOIL_DISTANCE = 3.5;
+/** Thời gian (giây) nòng súng trở về vị trí cũ sau khi giật. */
+export const TURRET_RECOIL_SECONDS = 0.35;
 /** Mã thực thể: tường sắt (1×1). */
 export const BUILDING_IRON_WALL = 5;
 /** Mã thực thể: tường đồng (1×1). */
@@ -263,7 +282,7 @@ export const ROUTER_CAPACITY = 20;
 export const BUILDING_JUNCTION = 11;
 /** Sức chứa item tối đa cho mỗi hướng đi qua junction. */
 export const JUNCTION_CAPACITY = 6;
-/** Mã thực thể: cối xay gió phát điện (2×2). */
+/** Mã thực thể: cối xay gió phát điện (1×1). */
 export const BUILDING_WINDMILL = 12;
 /** Mã thực thể: trụ cột nối điện (1×1). */
 export const BUILDING_POWER_NODE = 13;
@@ -279,11 +298,15 @@ export const WINDMILL_POWER_OUTPUT = 10;
 /** Tốc độ quay cánh quạt cối xay gió (radian/giây). */
 export const WINDMILL_BLADE_SPEED = 3.2;
 /** Bán kính nối dây điện của trụ cột nối điện (số ô, tính từ tâm tới tâm). */
-export const POWER_NODE_RANGE = 6;
-/** Công suất tiêu thụ của một trụ súng điện. */
-export const ELECTRIC_TURRET_POWER_DEMAND = 4;
-/** Tốc độ nạp điện thành đạn cho trụ súng điện ở mức 100% điện áp (phát bắn/giây). */
-export const ELECTRIC_TURRET_CHARGE_RATE = 0.5;
+export const POWER_NODE_RANGE = 8;
+/** Điện một trụ điện tiêu thụ liên tục (cần 3 cối xay gió để chạy hết công suất). */
+export const ELECTRIC_TURRET_POWER_DEMAND = 30;
+/** Số dây tối đa của một trụ cột nối điện. */
+export const POWER_NODE_MAX_LINKS = 6;
+/** Trụ điện: tầm (ô), sát thương mỗi mục tiêu, thời gian giữa hai phát (30 phát/phút). Không dùng đạn. */
+export const ELECTRIC_TURRET_RANGE = 4;
+export const ELECTRIC_TURRET_DAMAGE = 3;
+export const ELECTRIC_TURRET_FIRE_INTERVAL = 2;
 /** Màu dây điện khi mạng đang có điện và khi mạng chưa có nguồn phát. */
 export const POWER_LINE_COLOR_ACTIVE = 0xffd37f;
 export const POWER_LINE_COLOR_IDLE = 0x7b8394;
@@ -298,3 +321,56 @@ export type EnemyKind = 'Bug' | 'Tank' | 'spider' | 'small_spider';
 
 /** Mã ID của Core (luôn là 1, tạo trong createStartingEntities). */
 export const CORE_ENTITY_ID = 1;
+
+/** Mức zoom camera giữ gần chỗ nhà chính đáp xuống trong màn mở đầu. */
+export const INTRO_CAMERA_ZOOM = 1.6;
+/** Thời gian đầu súng xoay sang mục tiêu mới (giây); trụ súng đạn chỉ bắn khi đã xoay xong. */
+export const TURRET_TURN_SECONDS = 0.32;
+/** Góc lệch (radian) giữa hai khung hình đủ lớn để coi là đổi mục tiêu. */
+export const TURRET_RETARGET_ANGLE = 0.2;
+/** Số kẻ địch tối đa một phát sét của trụ điện lan tới. */
+export const ELECTRIC_CHAIN_TARGETS = 3;
+/** Khoảng cách tối đa (ô) để sét lan từ kẻ địch này sang kẻ địch kế tiếp. */
+export const ELECTRIC_CHAIN_RANGE = 4;
+/** Màu dây đồng nối điện. */
+export const POWER_WIRE_COLOR = 0xb45a28;
+
+/** Số đồng đổi được một viên đạn của trụ súng đạn. */
+export const TURRET_COPPER_PER_AMMO = 2;
+/** Số vật phẩm máy đào tự giữ được khi chưa đẩy ra được. */
+export const DRILL_ITEM_CAPACITY = 60;
+/** Sát thương mỗi đòn của Small Spider. */
+export const SMALL_SPIDER_DAMAGE = 20;
+/** Cỡ hiển thị của nhện (theo ô): Small Spider là bản thu nhỏ của Spider. */
+export const SPIDER_SIZE_TILES = 1.25;
+export const SMALL_SPIDER_SIZE_TILES = 0.5;
+/** Máu tối đa theo loại công trình; loại không có trong bảng dùng DEFAULT_MAX_HP. */
+export const BUILDING_MAX_HP: Record<number, number> = {
+  [BUILDING_CORE]: 1000,
+  [BUILDING_ELECTRIC_TURRET]: 100,
+  [BUILDING_DRILL]: 50,
+  [BUILDING_IRON_WALL]: 800,
+  [BUILDING_COPPER_WALL]: 800,
+  [BUILDING_BANNER]: 5,
+  [BUILDING_ROUTER]: 5,
+  [BUILDING_JUNCTION]: 5,
+  [BUILDING_WINDMILL]: 20,
+  [BUILDING_POWER_NODE]: 10,
+};
+
+/** Tài nguyên cần để xây mỗi công trình; loại không có trong bảng thì miễn phí. */
+export const BUILDING_COSTS: Record<number, { copper?: number; iron?: number }> = {
+  [BUILDING_BANNER]: { copper: 1 },
+  [BUILDING_ROUTER]: { copper: 3 },
+  [BUILDING_JUNCTION]: { copper: 3 },
+  [BUILDING_DRILL]: { copper: 12 },
+  [BUILDING_COPPER_WALL]: { copper: 6 },
+  [BUILDING_IRON_WALL]: { iron: 6 },
+  [BUILDING_TURRET]: { copper: 20, iron: 10 },
+  [BUILDING_WINDMILL]: { copper: 20, iron: 10 },
+  [BUILDING_POWER_NODE]: { copper: 5, iron: 5 },
+  [BUILDING_ELECTRIC_TURRET]: { copper: 30, iron: 30 },
+};
+
+/** Độ mờ của biểu tượng trong menu xây dựng khi không đủ tài nguyên. */
+export const BUILD_MENU_UNAFFORDABLE_ALPHA = 0.3;

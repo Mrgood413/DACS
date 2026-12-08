@@ -7,6 +7,7 @@ import {
   isEnemyType,
   MAP_HEIGHT,
   MAP_WIDTH,
+  TURRET_DAMAGE,
   TURRET_MAX_AMMO,
   UNIT_BUG,
   UNIT_SMALL_SPIDER,
@@ -28,11 +29,11 @@ import { bindWavesToMap, createWaveTemplates, SPAWN_NODE_GROUPS } from './waveCo
 import { createWaveRuntime, updateWave } from './waveManager';
 
 describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp thực tế)', () => {
-  it('wave 1 spawn 1 spider, đi từ spawn node vào hành lang tới sát nhà chính (tầm 0.5 ô) và gây 1 HP/giây', () => {
+  it('wave 1 spawn 1 spider, đi từ spawn node vào hành lang tới sát nhà chính (tầm 0.5 ô) và gây 30 HP/giây', () => {
     const map = createLaneEnvironment(createEnvironmentMap(MAP_WIDTH, MAP_HEIGHT));
     const entities = createStartingEntities(getLaneLayout(map.width, map.height).core);
     const core = entities[0];
-    expect(core.hp).toBe(100);
+    expect(core.hp).toBe(1000);
 
     const waveTemplates = createWaveTemplates();
     const wave = { ...waveTemplates[0], preWaveDelaySeconds: 0 };
@@ -60,15 +61,15 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     expect(bugs.every((b) => b.enemyState === 'attacking')).toBe(true);
 
     const hpAfter50s = core.hp;
-    expect(hpAfter50s).toBeLessThan(100);
+    expect(hpAfter50s).toBeLessThan(1000);
 
-    // Trong đúng 1 giây tiếp theo, 1 spider tấn công gây thêm 1 damage.
+    // Trong đúng 1 giây tiếp theo, 1 spider tấn công gây thêm 30 damage.
     for (let step = 0; step < 10; step++) {
       for (const bug of bugs) {
         updateEnemyAI(bug, entities, map, dt);
       }
     }
-    expect(core.hp).toBe(hpAfter50s - 1);
+    expect(core.hp).toBe(hpAfter50s - 30);
   });
 
   it('trụ súng có đạn sẽ bắn hạ bug trong tầm trước khi bug chạm Core', () => {
@@ -81,7 +82,7 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     entities.push(turret);
 
     const bug = createEnemy(entities, 49, 55, 1);
-    bug.hp = 3;
+    bug.hp = 2 * TURRET_DAMAGE;
     bug.enemyState = 'seeking';
     entities.push(bug);
 
@@ -97,8 +98,8 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     }
 
     expect(entities.some((e) => e.id === bug.id)).toBe(false);
-    expect(turret.ammo).toBe(TURRET_MAX_AMMO - 3);
-    expect(core.hp).toBe(100);
+    expect(turret.ammo).toBe(TURRET_MAX_AMMO - 2);
+    expect(core.hp).toBe(1000);
   });
 
   it('đường tới Core bị tường chặn kín → bug tìm tới block yếu nhất, phá vỡ và tiếp tục tới Core', () => {
@@ -107,7 +108,7 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     const entities = createStartingEntities(layout.core);
     const core = entities[0];
 
-    // Dựng tường kín ngang hành lang tại y = 65; ô x = 54 yếu chỉ còn 5 HP (các ô khác 100 HP).
+    // Dựng tường kín ngang hành lang tại y = 65; ô x = 54 yếu chỉ còn 5 HP (các ô khác 800 HP).
     let nextId = 100;
     let weakWallId = -1;
     for (let x = layout.corridorLeft; x <= layout.corridorRight; x++) {
@@ -134,7 +135,7 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
       layout.corridorRight - layout.corridorLeft,
     );
     expect(bug.enemyState).toBe('attacking');
-    expect(core.hp).toBeLessThan(100);
+    expect(core.hp).toBeLessThan(1000);
   });
 
   it('enemy bước qua border y=0 lập tức tiến xuống hành lang và tự vòng qua tường xây giữa đường', () => {
@@ -165,12 +166,12 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
       updateEnemyAI(bug, entities, map, 0.1);
     }
     expect(bug.enemyState).toBe('attacking');
-    expect(core.hp).toBeLessThan(100);
+    expect(core.hp).toBeLessThan(1000);
   });
 
   it('green-map: kiểm tra lịch 5 wave, khoảng nghỉ 10s giữa đợt và bot bước từ spawnnode edge qua nước tới Core', () => {
-    const mapRaw = JSON.parse(readFileSync(resolve(process.cwd(), '../backend/maps/green-map/map.json'), 'utf8'));
-    const waveRaw = JSON.parse(readFileSync(resolve(process.cwd(), '../backend/maps/green-map/wave.json'), 'utf8'));
+    const mapRaw = JSON.parse(readFileSync(resolve(process.cwd(), '../backend/maps/big-lake-map/map.json'), 'utf8'));
+    const waveRaw = JSON.parse(readFileSync(resolve(process.cwd(), '../backend/maps/big-lake-map/wave.json'), 'utf8'));
     const parsedMap = parseTiledMap(mapRaw);
     const bundle = bindWavesToMap(waveRaw, parsedMap.spawnNodeGroups, parsedMap.mapId);
 
@@ -230,7 +231,9 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     expect(runtime.completed).toBe(true);
 
     // Chạy tiếp tới khi tất cả địch vượt bờ nước, đi hết map tới tấn công Core.
-    for (let step = 0; step < 1000; step++) {
+    // Giữ Core không bị phá trước khi cả bầy tới nơi (test này chỉ kiểm tra đường đi).
+    core.hp = 1_000_000;
+    for (let step = 0; step < 2000; step++) {
       for (const entity of entities) {
         if (isEnemyType(entity.type)) {
           updateEnemyAI(entity, entities, parsedMap.environment, dt);
@@ -238,6 +241,6 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
       }
     }
     expect(allWave4Enemies.every((e) => e.enemyState === 'attacking')).toBe(true);
-    expect(core.hp).toBeLessThan(100);
-  });
+    expect(core.hp).toBeLessThan(1_000_000);
+  }, 30_000); // mô phỏng dài trên map thật
 });

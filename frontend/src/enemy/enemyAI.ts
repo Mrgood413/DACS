@@ -2,13 +2,45 @@ import {
   BUILDING_CORE,
   ENEMY_ATTACK_INTERVAL,
   ENEMY_ATTACK_RANGE,
+  ENEMY_CORNER_RADIUS,
   ENEMY_DAMAGE,
   ENEMY_SPEED,
+  SMALL_SPIDER_DAMAGE,
   SMALL_SPIDER_SPEED,
+  ENV_WALL_NONE,
+  TERRAIN_WATER,
   UNIT_SMALL_SPIDER,
 } from '../config';
 import { findPath, findWeakestBreakPath, getBlockingBuildingAt } from '../pathfinding/findPath';
 import type { Entity, EnvironmentMap } from '../types';
+
+/**
+ * Gần tới điểm rẽ thì chuyển sớm sang điểm kế để đi vòng cung (đường bậc thang thành đường chéo mượt).
+ * Chỉ bo khi ô phía trong góc cua đi được, nên không bao giờ cắt xuyên tường, nước hay công trình.
+ */
+function roundCorner(enemy: Entity, entities: Entity[], map: EnvironmentMap): void {
+  const path = enemy.enemyPath ?? [];
+  const index = enemy.enemyPathIndex ?? 0;
+  const previous = path[index - 1];
+  const corner = path[index];
+  const after = path[index + 1];
+  if (previous === undefined || corner === undefined || after === undefined) {
+    return;
+  }
+  if (Math.hypot(corner.x - enemy.x, corner.y - enemy.y) > ENEMY_CORNER_RADIUS) {
+    return;
+  }
+  const inner = { x: previous.x + after.x - corner.x, y: previous.y + after.y - corner.y };
+  const tile = inner.y * map.width + inner.x;
+  if (
+    map.terrain[tile] === TERRAIN_WATER ||
+    map.wall[tile] !== ENV_WALL_NONE ||
+    getBlockingBuildingAt(entities, inner.x, inner.y, enemy.id) !== undefined
+  ) {
+    return;
+  }
+  enemy.enemyPathIndex = index + 1;
+}
 
 function getEnemySpeed(enemy: Entity): number {
   return enemy.type === UNIT_SMALL_SPIDER ? SMALL_SPIDER_SPEED : ENEMY_SPEED;
@@ -35,7 +67,7 @@ export function getDistanceToEntityBounds(enemy: Entity, target: Entity): number
  *   để tìm chỗ block yếu nhất và tiến tới phá mở đường.
  * - 'moving': di chuyển theo enemyPath từng ô một; nếu gặp block mới chặn ngang đường thì chuyển 'seeking';
  *   khi vào tầm 0.5 ô của mục tiêu (Core hoặc block cần phá) → chuyển 'attacking'.
- * - 'attacking': tấn công mục tiêu (1 HP/giây trong tầm 0.5 ô). Nếu phá xong block (hp <= 0) thì xoá block
+ * - 'attacking': tấn công mục tiêu mỗi giây trong tầm 0.5 ô (Spider ENEMY_DAMAGE, Small Spider SMALL_SPIDER_DAMAGE). Nếu phá xong block (hp <= 0) thì xoá block
  *   khỏi entities và chuyển 'seeking' đi tiếp tới Core.
  * @returns ID của công trình vừa bị phá huỷ (không phải Core), hoặc null nếu không có.
  */
@@ -153,7 +185,11 @@ export function updateEnemyAI(
         }
       }
 
-      const nextTile = path[index];
+      if (targetEntity.id === core.id) {
+        roundCorner(enemy, entities, map);
+      }
+      const waypoint = enemy.enemyPathIndex ?? 0;
+      const nextTile = path[waypoint];
       const blocker = getBlockingBuildingAt(entities, nextTile.x, nextTile.y, enemy.id);
       if (blocker !== undefined) {
         if (blocker.id === targetEntity.id) {
@@ -180,7 +216,7 @@ export function updateEnemyAI(
       if (distance <= step) {
         enemy.x = nextTile.x;
         enemy.y = nextTile.y;
-        enemy.enemyPathIndex = index + 1;
+        enemy.enemyPathIndex = waypoint + 1;
 
         // Khi đang tiến tới phá tường chắn, mỗi bước kiểm tra lại xem đã có khe hở đi thẳng tới Core chưa.
         if (targetEntity.id !== core.id) {
@@ -233,7 +269,7 @@ export function updateEnemyAI(
         enemy.enemyLastAttackTime = (enemy.enemyLastAttackTime ?? 0) + deltaSeconds;
         while (enemy.enemyLastAttackTime >= ENEMY_ATTACK_INTERVAL) {
           enemy.enemyLastAttackTime -= ENEMY_ATTACK_INTERVAL;
-          target.hp = Math.max(0, target.hp - ENEMY_DAMAGE);
+          target.hp = Math.max(0, target.hp - (enemy.type === UNIT_SMALL_SPIDER ? SMALL_SPIDER_DAMAGE : ENEMY_DAMAGE));
           if (target.type !== BUILDING_CORE && target.hp <= 0) {
             const idx = entities.indexOf(target);
             if (idx !== -1) {

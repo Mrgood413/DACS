@@ -1,4 +1,4 @@
-import { BUILDING_ROUTER } from '../config';
+import { BUILDING_ROUTER, CONVEYOR_SPEED_TILES_PER_SECOND } from '../config';
 import type { ConveyorItems, CoreResources, Entity, ItemType } from '../types';
 import { getConveyorTarget } from './getConveyorTarget';
 import { tryDeliverItem } from './tryDeliverItem';
@@ -8,7 +8,7 @@ const ROUTER_RANDOM_DUMP_CHANCE = 0.35;
 
 /**
  * Cập nhật mọi router theo đúng nghiệp vụ Mindustry Router (Router.java):
- * - Router chứa item trong kho (tối đa ROUTER_CAPACITY). Item trong kho KHÔNG có sprite hiển thị.
+ * - Router chứa item trong kho (tối đa ROUTER_CAPACITY). Item vừa vào phải trôi tới giữa router mới được đẩy ra.
  * - Mỗi khung hình, nếu có item trong kho:
  *   + Nếu hướng item vừa đến (routerExtra) khác rotation, hoặc ngẫu nhiên 35% → dump theo hướng rotation.
  *   + Đích dump có thể là băng chuyền, trụ súng (nạp đạn đồng), router khác hoặc nhà chính.
@@ -33,6 +33,12 @@ export function updateRouters(
     if (router.type !== BUILDING_ROUTER || router.constructing) {
       continue;
     }
+    // Item mới vào trôi từ mép tới giữa router theo tốc độ băng chuyền.
+    const arrivals = (router.routerArrivals ?? []).filter((arrival) => {
+      arrival.progress += CONVEYOR_SPEED_TILES_PER_SECOND * deltaSeconds;
+      return arrival.progress < 0.5;
+    });
+    router.routerArrivals = arrivals;
     const inventory = router.routerInventory;
     if (inventory === undefined || inventory.size === 0) {
       continue;
@@ -50,7 +56,8 @@ export function updateRouters(
       const target = getConveyorTarget(router, entities);
       if (target.kind !== 'none') {
         for (const [itemType, count] of inventory) {
-          if (count <= 0) {
+          const stillArriving = arrivals.filter((arrival) => arrival.type === itemType).length;
+          if (count - stillArriving <= 0) {
             continue;
           }
           if (tryDeliverItem(target, itemType as ItemType, router, conveyorItems, coreResources)) {

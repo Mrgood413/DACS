@@ -1,11 +1,13 @@
 import { Graphics } from 'pixi.js';
-import type { Container, Texture } from 'pixi.js';
+import type { Container } from 'pixi.js';
 import {
+  BUILDING_BANNER,
   BUILDING_ELECTRIC_TURRET,
   BUILDING_POWER_NODE,
   BUILDING_TURRET,
   BUILDING_WINDMILL,
   DEFAULT_MAX_HP,
+  ELECTRIC_TURRET_RANGE,
   POWER_LINE_COLOR_ACTIVE,
   POWER_NODE_RANGE,
   TILE_SIZE,
@@ -14,8 +16,10 @@ import {
   UNBUILDABLE_TILE_COLOR,
 } from '../config';
 import { drawEntity } from '../entity/drawEntity';
+import type { ArtLookup } from '../entity/drawEntity';
 import { getEntityCenter } from '../entity/getEntityCenter';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
+import { getConveyorDirection } from '../logistics/getConveyorDirection';
 import { canPowerConnect } from '../logistics/updatePowerGrid';
 import type { BuildGhost, Entity, EntityType } from '../types';
 
@@ -26,16 +30,14 @@ import type { BuildGhost, Entity, EntityType } from '../types';
  * @param container Container dùng riêng cho nhóm bóng này.
  * @param ghosts Danh sách bóng.
  * @param alpha Độ mờ của bóng (BUILD_PLAN_ALPHA hoặc BUILD_PREVIEW_ALPHA); ô đỏ dùng độ mờ riêng.
- * @param getTexture Tra ảnh chính theo loại thực thể (tuỳ chọn).
- * @param getBaseTexture Tra ảnh bệ theo loại thực thể (tuỳ chọn).
+ * @param getArt Tra ảnh theo khoá (tuỳ chọn).
  * @param showRange Hiện vòng tròn tầm bắn 10 ô cho trụ súng khi xem trước vị trí đặt.
  */
 export function drawBuildGhosts(
   container: Container,
   ghosts: BuildGhost[],
   alpha: number,
-  getTexture?: (type: EntityType) => Texture | undefined,
-  getBaseTexture?: (type: EntityType) => Texture | undefined,
+  getArt?: ArtLookup,
   showRange = false,
   powerEntities?: Entity[],
 ): void {
@@ -47,6 +49,9 @@ export function drawBuildGhosts(
   let hasRangeRing = false;
   const blockedMarks = new Graphics();
   const actionOverlay = new Graphics();
+  // Mũi tên chỉ hướng chạy của băng chuyền khi còn ở giai đoạn lên kế hoạch/xem trước (không có trên băng đã xây).
+  const directionArrows = new Graphics();
+  let hasDirectionArrow = false;
   let hasActionOverlay = false;
 
   for (const ghost of ghosts) {
@@ -87,15 +92,20 @@ export function drawBuildGhosts(
     }
 
     const entity = toGhostEntity(ghost);
-    const view = drawEntity(entity, getTexture, getBaseTexture);
+    const view = drawEntity(entity, getArt);
     view.position.set(ghost.x * TILE_SIZE, ghost.y * TILE_SIZE);
     view.alpha = alpha;
     container.addChild(view);
 
+    if (ghost.type === BUILDING_BANNER) {
+      drawDirectionArrow(directionArrows, (ghost.x + 0.5) * TILE_SIZE, (ghost.y + 0.5) * TILE_SIZE, ghost.rotation);
+      hasDirectionArrow = true;
+    }
+
     if (rangeRings !== null && (ghost.type === BUILDING_TURRET || ghost.type === BUILDING_ELECTRIC_TURRET)) {
       const cx = (ghost.x + entity.width / 2) * TILE_SIZE;
       const cy = (ghost.y + entity.height / 2) * TILE_SIZE;
-      const radius = TURRET_RANGE * TILE_SIZE;
+      const radius = (ghost.type === BUILDING_ELECTRIC_TURRET ? ELECTRIC_TURRET_RANGE : TURRET_RANGE) * TILE_SIZE;
       const color = ghost.type === BUILDING_ELECTRIC_TURRET ? 0x35d2e0 : 0xffd37f;
       rangeRings.circle(cx, cy, radius).fill({ color, alpha: 0.06 });
       rangeRings.circle(cx, cy, radius).stroke({ width: 1.5, color, alpha: 0.55 });
@@ -145,6 +155,12 @@ export function drawBuildGhosts(
     actionOverlay.destroy();
   }
 
+  if (hasDirectionArrow) {
+    container.addChild(directionArrows);
+  } else {
+    directionArrows.destroy();
+  }
+
   if (rangeRings !== null) {
     if (hasRangeRing) {
       container.addChild(rangeRings);
@@ -180,4 +196,26 @@ function toGhostEntity(ghost: BuildGhost): Entity {
     maxHp: DEFAULT_MAX_HP,
     constructing: false,
   };
+}
+
+/**
+ * Vẽ mũi tên chữ V (viền tối + nét vàng) ở tâm ô, chỉ về hướng chạy của băng chuyền.
+ * @param graphics Nơi vẽ.
+ * @param cx Toạ độ x tâm ô (px thế giới).
+ * @param cy Toạ độ y tâm ô (px thế giới).
+ * @param rotation Hướng băng chuyền (0 = lên, 1 = phải, 2 = xuống, 3 = trái).
+ */
+function drawDirectionArrow(graphics: Graphics, cx: number, cy: number, rotation: number): void {
+  const dir = getConveyorDirection(rotation);
+  const perp = { x: -dir.y, y: dir.x };
+  const tip = { x: cx + dir.x * 7, y: cy + dir.y * 7 };
+  const armA = { x: cx - dir.x * 5 + perp.x * 7, y: cy - dir.y * 5 + perp.y * 7 };
+  const armB = { x: cx - dir.x * 5 - perp.x * 7, y: cy - dir.y * 5 - perp.y * 7 };
+  for (const [width, color] of [[5, 0x13161c], [2.5, 0xffd37f]] as const) {
+    graphics
+      .moveTo(armA.x, armA.y)
+      .lineTo(tip.x, tip.y)
+      .lineTo(armB.x, armB.y)
+      .stroke({ width, color, cap: 'round', join: 'round' });
+  }
 }

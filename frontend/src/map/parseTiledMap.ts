@@ -223,6 +223,25 @@ function parseSpawnNodeGroups(
   return groups;
 }
 
+/**
+ * Đọc vị trí nhà chính từ khung hình chữ nhật trong object layer "spawnbase" (góc trên-trái làm tròn theo ô).
+ * @returns Toạ độ ô, hoặc undefined nếu map không có layer này.
+ */
+function readSpawnBase(map: Record<string, unknown>): Point | undefined {
+  if (!Array.isArray(map.layers)) {
+    return undefined;
+  }
+  const layer = map.layers.map((raw) => asRecord(raw, 'Layer')).find((raw) => raw.name === 'spawnbase');
+  if (layer === undefined) {
+    return undefined;
+  }
+  if (!Array.isArray(layer.objects) || layer.objects.length !== 1) {
+    throw new Error('Layer "spawnbase" phải có đúng một khung đánh dấu nhà chính.');
+  }
+  const bounds = readObjectBoundsPx(asRecord(layer.objects[0], 'Đối tượng spawnbase'));
+  return { x: Math.round(bounds.minX / TILE_SIZE), y: Math.round(bounds.minY / TILE_SIZE) };
+}
+
 function asRecord(value: unknown, label: string): Record<string, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error(`${label} trong map không hợp lệ.`);
@@ -261,7 +280,7 @@ function readTileLayer(map: Record<string, unknown>, name: string, tileCount: nu
 
 /**
  * Chuyển các GID của Tiled terrain.tsx thành dữ liệu map dùng bởi game.
- * GID 17 là base 3×3; tile lớn của Tiled được neo theo cạnh dưới ô dữ liệu.
+ * Vị trí nhà chính lấy từ layer "spawnbase"; map kiểu cũ dùng GID 17 (base 3×3, neo theo cạnh dưới ô dữ liệu).
  */
 export function parseTiledMap(data: unknown): ParsedTiledMap {
   const source = asRecord(data, 'Dữ liệu map');
@@ -305,13 +324,16 @@ export function parseTiledMap(data: unknown): ParsedTiledMap {
     }
   }
 
-  if (baseIndex === -1) {
-    throw new Error('Map thiếu ô đánh dấu nhà chính (GID 17).');
+  const spawnBase = readSpawnBase(source);
+  if (spawnBase === undefined && baseIndex === -1) {
+    throw new Error('Map thiếu layer "spawnbase" hoặc ô đánh dấu nhà chính (GID 17).');
   }
-  const baseX = baseIndex % width;
-  const baseY = Math.floor(baseIndex / width);
-  const corePosition = { x: baseX, y: baseY - (BASE_HEIGHT_IN_TILES - 1) };
+  const corePosition = spawnBase ?? {
+    x: baseIndex % width,
+    y: Math.floor(baseIndex / width) - (BASE_HEIGHT_IN_TILES - 1),
+  };
   if (
+    corePosition.x < 0 ||
     corePosition.y < 0 ||
     corePosition.x + BASE_HEIGHT_IN_TILES > width ||
     corePosition.y + BASE_HEIGHT_IN_TILES > height

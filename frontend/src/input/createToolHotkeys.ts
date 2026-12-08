@@ -1,22 +1,40 @@
 export type ToolHotkeys = {
   buildPressed: boolean;
   deconstructPressed: boolean;
-  repairPressed: boolean;
+  interactPressed: boolean;
+  /** Số ô cần dịch ô xem trước theo WASD kể từ khung hình trước. */
+  nudgeX: number;
+  nudgeY: number;
+};
+
+const NUDGE_BY_CODE: Record<string, [number, number]> = {
+  KeyW: [0, -1],
+  KeyA: [-1, 0],
+  KeyS: [0, 1],
+  KeyD: [1, 0],
 };
 
 /**
- * Ghi nhận phím tắt thao tác công trình một lần (Q: xây dựng, E: xóa, R: sửa chữa).
- * Bỏ qua sự kiện lặp khi giữ phím (event.repeat) để chế độ không bị bật/tắt liên tục.
+ * Ghi nhận phím tắt: Q (xây dựng), E (xóa), R (tương tác) và WASD (dịch ô muốn xây).
+ * Q/E/R bỏ qua sự kiện lặp khi giữ phím; WASD thì giữ phím sẽ dịch liên tục.
  */
 export function createToolHotkeys(target: EventTarget): ToolHotkeys {
   const hotkeys: ToolHotkeys = {
     buildPressed: false,
     deconstructPressed: false,
-    repairPressed: false,
+    interactPressed: false,
+    nudgeX: 0,
+    nudgeY: 0,
   };
 
   target.addEventListener('keydown', (event) => {
     const e = event as KeyboardEvent;
+    const nudge = NUDGE_BY_CODE[e.code];
+    if (nudge !== undefined) {
+      hotkeys.nudgeX += nudge[0];
+      hotkeys.nudgeY += nudge[1];
+      return;
+    }
     if (e.repeat) {
       return;
     }
@@ -25,7 +43,7 @@ export function createToolHotkeys(target: EventTarget): ToolHotkeys {
     } else if (e.code === 'KeyE' || e.key === 'e' || e.key === 'E') {
       hotkeys.deconstructPressed = true;
     } else if (e.code === 'KeyR' || e.key === 'r' || e.key === 'R') {
-      hotkeys.repairPressed = true;
+      hotkeys.interactPressed = true;
     }
   });
 
@@ -36,5 +54,7 @@ export function createToolHotkeys(target: EventTarget): ToolHotkeys {
 export function clearToolHotkeys(hotkeys: ToolHotkeys): void {
   hotkeys.buildPressed = false;
   hotkeys.deconstructPressed = false;
-  hotkeys.repairPressed = false;
+  hotkeys.interactPressed = false;
+  hotkeys.nudgeX = 0;
+  hotkeys.nudgeY = 0;
 }

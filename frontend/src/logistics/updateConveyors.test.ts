@@ -28,22 +28,26 @@ describe('updateConveyors', () => {
   it('nhiều item trên một ô: item trước đi trước, item sau giữ khoảng cách', () => {
     const conveyor = createEntity(BUILDING_BANNER, 0, 0, 1);
     const items: ConveyorItems = new Map([
-      [conveyor.id, [item(ITEM_COPPER, 0), item(ITEM_IRON, 0.1)]],
+      [conveyor.id, [item(ITEM_COPPER, 0), item(ITEM_IRON, 0.25)]],
     ]);
     updateConveyors([conveyor], items, new Map(), 0.1);
     const list = items.get(conveyor.id) ?? [];
-    const frontProgress = 0.1 + CONVEYOR_SPEED_TILES_PER_SECOND * 0.1;
+    const frontProgress = 0.25 + CONVEYOR_SPEED_TILES_PER_SECOND * 0.1;
     expect(list[1].progress).toBeCloseTo(frontProgress);
     expect(list[1].progress - list[0].progress).toBeCloseTo(CONVEYOR_ITEM_SPACING);
     expect(list[0].progress).toBeCloseTo(frontProgress - CONVEYOR_ITEM_SPACING);
   });
 
-  it('tới đầu băng và có trụ súng nhận đồng → item biến mất, đạn +1', () => {
+  it('tới đầu băng và có trụ súng nhận đồng → item biến mất, đủ 2 đồng được 1 đạn', () => {
     const conveyor = createEntity(BUILDING_BANNER, 0, 0, 1);
     const turret = createEntity(BUILDING_TURRET, 1, 0);
     const items: ConveyorItems = new Map([[conveyor.id, [item(ITEM_COPPER, 1)]]]);
     updateConveyors([conveyor, turret], items, new Map(), 0.1);
     expect(items.has(conveyor.id)).toBe(false);
+    expect(turret.ammo).toBe(0);
+
+    items.set(conveyor.id, [item(ITEM_COPPER, 1)]);
+    updateConveyors([conveyor, turret], items, new Map(), 0.1);
     expect(turret.ammo).toBe(1);
   });
 

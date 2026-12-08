@@ -5,6 +5,7 @@ import {
 } from '../config';
 import type { ConveyorItems, CoreResources, Entity } from '../types';
 import { getTargetInDirection } from './getConveyorTarget';
+import type { SinkingItem } from './sinkingItems';
 import { tryDeliverItem } from './tryDeliverItem';
 
 /**
@@ -23,6 +24,7 @@ export function updateJunctions(
   conveyorItems: ConveyorItems,
   coreResources: CoreResources,
   deltaSeconds: number,
+  sinking: SinkingItem[] = [],
 ): void {
   const moveDistance = CONVEYOR_SPEED_TILES_PER_SECOND * deltaSeconds;
   type ItemAtEnd = { junction: Entity; direction: number; index: number };
@@ -49,7 +51,7 @@ export function updateJunctions(
         if (maxMove > 0) {
           item.progress = Math.min(1, item.progress + maxMove);
         }
-        item.progress = Math.max(0, Math.min(1, item.progress));
+        item.progress = Math.min(1, item.progress);
 
         if (item.progress >= 0.9999) {
           itemsAtEnd.push({ junction, direction, index: i });
@@ -68,6 +70,9 @@ export function updateJunctions(
     const item = lane[index];
     const target = getTargetInDirection(junction, direction, entities);
     if (tryDeliverItem(target, item.type, junction, conveyorItems, coreResources)) {
+      if (target.kind === 'turret' || target.kind === 'core') {
+        sinking.push({ block: junction, direction, item: { ...item, progress: 1 } });
+      }
       lane.splice(index, 1);
       if (lane.length === 0) {
         buffers.delete(direction);

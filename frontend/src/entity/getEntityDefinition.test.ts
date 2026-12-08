@@ -48,8 +48,8 @@ describe('getEntityDefinition', () => {
     expect(getEntityDefinition(BUILDING_JUNCTION)).toEqual({ type: BUILDING_JUNCTION, width: 1, height: 1, group: 'Architecture', rotatable: false });
   });
 
-  it('cối xay gió: 2×2, Architecture, không xoay được', () => {
-    expect(getEntityDefinition(BUILDING_WINDMILL)).toEqual({ type: BUILDING_WINDMILL, width: 2, height: 2, group: 'Architecture', rotatable: false });
+  it('cối xay gió: 1×1, Architecture, không xoay được', () => {
+    expect(getEntityDefinition(BUILDING_WINDMILL)).toEqual({ type: BUILDING_WINDMILL, width: 1, height: 1, group: 'Architecture', rotatable: false });
   });
 
   it('trụ cột nối điện: 1×1, Architecture, không xoay được', () => {

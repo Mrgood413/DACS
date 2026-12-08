@@ -1,5 +1,4 @@
 import { Container, Graphics, Text, TextStyle } from 'pixi.js';
-import { isPointInRect } from '../geometry/isPointInRect';
 import type { DroneToolMode, Rect } from '../types';
 
 export type BuildModeButton = {
@@ -22,38 +21,30 @@ const MODE_SPECS: Array<{
   hotkey: string;
   activeFill: number;
   inactiveFill: number;
-  borderColor: number;
-  inactiveBorderAlpha: number;
   textColor: number;
 }> = [
   {
     mode: 'build',
     label: 'Xây dựng',
     hotkey: 'Q',
-    activeFill: 0x3a321d,
+    activeFill: 0x6b5a2a,
     inactiveFill: 0x262932,
-    borderColor: 0xffd37f,
-    inactiveBorderAlpha: 0.45,
     textColor: 0xffd37f,
   },
   {
     mode: 'deconstruct',
     label: 'Phá bỏ',
     hotkey: 'E',
-    activeFill: 0x3c1e22,
+    activeFill: 0x6e2c33,
     inactiveFill: 0x262932,
-    borderColor: 0xff5b5b,
-    inactiveBorderAlpha: 0.45,
     textColor: 0xff9a9a,
   },
   {
-    mode: 'repair',
-    label: 'Sửa chữa',
+    mode: 'interact',
+    label: 'Tương tác',
     hotkey: 'R',
-    activeFill: 0x1b3524,
+    activeFill: 0x2c6140,
     inactiveFill: 0x262932,
-    borderColor: 0x6ee06e,
-    inactiveBorderAlpha: 0.45,
     textColor: 0x9be89b,
   },
 ];
@@ -98,21 +89,7 @@ export function getBuildModeBarLayout(buildPanel: Rect, customScale?: number): B
   return { panel, buttons };
 }
 
-/** Kiểm tra chuột có bấm trúng nút chế độ nào không. */
-export function getBuildModeButtonAt(
-  layout: BuildModeBarLayout,
-  x: number,
-  y: number,
-): Exclude<DroneToolMode, 'none'> | null {
-  for (const btn of layout.buttons) {
-    if (isPointInRect(btn.rect, x, y)) {
-      return btn.mode;
-    }
-  }
-  return null;
-}
-
-/** Vẽ thanh lựa chọn chế độ (Xây dựng Q / Phá bỏ E / Sửa chữa R) theo thiết kế Figma. */
+/** Vẽ thanh chỉ báo chế độ (chỉ đổi bằng phím, không bấm được): (Xây dựng Q / Phá bỏ E / Tương tác R) theo thiết kế Figma. */
 export function drawBuildModeBar(
   container: Container,
   layout: BuildModeBarLayout,
@@ -126,8 +103,7 @@ export function drawBuildModeBar(
   const bg = new Graphics();
   const { panel, buttons } = layout;
   bg.rect(panel.x, panel.y, panel.width, panel.height)
-    .fill({ color: 0x1b1c21, alpha: 0.94 })
-    .stroke({ width: 2, color: 0xffd37f });
+    .fill({ color: 0x1b1c21, alpha: 0.94 });
   container.addChild(bg);
 
   const labelFontSize = Math.max(10, Math.round(16 * scale));
@@ -141,12 +117,8 @@ export function drawBuildModeBar(
     const spec = MODE_SPECS[i];
     const isActive = activeMode === btn.mode;
     const fill = isActive ? spec.activeFill : spec.inactiveFill;
-    const strokeWidth = isActive ? 2 : 1;
-    const strokeAlpha = isActive ? 1 : spec.inactiveBorderAlpha;
 
-    bg.rect(btn.rect.x, btn.rect.y, btn.rect.width, btn.rect.height)
-      .fill(fill)
-      .stroke({ width: strokeWidth, color: spec.borderColor, alpha: strokeAlpha });
+    bg.rect(btn.rect.x, btn.rect.y, btn.rect.width, btn.rect.height).fill(fill);
 
     const label = new Text({
       text: btn.label,
@@ -170,9 +142,7 @@ export function drawBuildModeBar(
 
     const badgeX = groupStartX + labelWidth + keyGap;
     const badgeY = Math.round(centerY - keyH / 2);
-    bg.rect(badgeX, badgeY, keyW, keyH)
-      .fill({ color: 0x000000, alpha: 0.35 })
-      .stroke({ width: 1, color: 0xffffff, alpha: 0.18 });
+    bg.rect(badgeX, badgeY, keyW, keyH).fill({ color: 0x000000, alpha: 0.35 });
 
     const keyLabel = new Text({
       text: btn.hotkey,

@@ -4,10 +4,9 @@ import {
   createDroneToolState,
   exitDroneToolMode,
   selectBuildTypeInMenu,
-  selectModeFromBar,
   toggleBuildMode,
   toggleDeconstructMode,
-  toggleRepairMode,
+  toggleInteractMode,
 } from './droneToolMode';
 
 describe('droneToolMode', () => {
@@ -44,12 +43,12 @@ describe('droneToolMode', () => {
 
   it('nhấn R → bật chế độ repair; nhấn R lần nữa → tắt về none', () => {
     let state = selectBuildTypeInMenu(createDroneToolState(), BUILDING_DRILL);
-    state = toggleRepairMode(state);
-    expect(state.mode).toBe('repair');
+    state = toggleInteractMode(state);
+    expect(state.mode).toBe('interact');
     expect(state.selectedBuildType).toBeNull();
     expect(state.lastBuildType).toBe(BUILDING_DRILL);
 
-    state = toggleRepairMode(state);
+    state = toggleInteractMode(state);
     expect(state.mode).toBe('none');
     expect(state.selectedBuildType).toBeNull();
     expect(state.lastBuildType).toBe(BUILDING_DRILL);
@@ -62,8 +61,8 @@ describe('droneToolMode', () => {
     state = toggleDeconstructMode(state);
     expect(state.mode).toBe('deconstruct');
 
-    state = toggleRepairMode(state);
-    expect(state.mode).toBe('repair');
+    state = toggleInteractMode(state);
+    expect(state.mode).toBe('interact');
 
     state = toggleBuildMode(state, BUILDING_DRILL);
     expect(state.mode).toBe('build');
@@ -85,22 +84,6 @@ describe('droneToolMode', () => {
       selectedBuildType: null,
       lastBuildType: BUILDING_DRILL,
     });
-  });
-
-  it('selectModeFromBar → chuyển chế độ trực tiếp và tắt khi click lại chế độ đang bật', () => {
-    let state = createDroneToolState();
-    state = selectModeFromBar(state, 'deconstruct', BUILDING_IRON_WALL);
-    expect(state.mode).toBe('deconstruct');
-
-    state = selectModeFromBar(state, 'repair', BUILDING_IRON_WALL);
-    expect(state.mode).toBe('repair');
-
-    state = selectModeFromBar(state, 'repair', BUILDING_IRON_WALL);
-    expect(state.mode).toBe('none');
-
-    state = selectModeFromBar(state, 'build', BUILDING_IRON_WALL);
-    expect(state.mode).toBe('build');
-    expect(state.selectedBuildType).toBe(BUILDING_IRON_WALL);
   });
 
   it('exitDroneToolMode → đưa về none nhưng giữ lastBuildType', () => {

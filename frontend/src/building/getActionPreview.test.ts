@@ -39,7 +39,7 @@ describe('getActionPreview', () => {
     const core = { ...createEntity(BUILDING_CORE, 2, 2), id: 1 };
     core.hp = 60;
     const damagedWall = wallAt(2, 6, 2, 50, false);
-    const healthyWall = wallAt(3, 7, 2, 100, false);
+    const healthyWall = wallAt(3, 7, 2, 800, false);
     const constructingWall = wallAt(4, 8, 2, 20, true);
 
     const targets = getActionTargets(

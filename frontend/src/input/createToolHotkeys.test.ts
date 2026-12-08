@@ -10,23 +10,25 @@ describe('createToolHotkeys', () => {
     expect(createToolHotkeys(new EventTarget())).toEqual({
       buildPressed: false,
       deconstructPressed: false,
-      repairPressed: false,
+      interactPressed: false,
+      nudgeX: 0,
+      nudgeY: 0,
     });
   });
 
-  it('nhấn Q → buildPressed = true; E → deconstructPressed = true; R → repairPressed = true', () => {
+  it('nhấn Q → buildPressed = true; E → deconstructPressed = true; R → interactPressed = true', () => {
     const target = new EventTarget();
     const hotkeys = createToolHotkeys(target);
     target.dispatchEvent(keyEvent({ code: 'KeyQ', key: 'q', repeat: false }));
     expect(hotkeys.buildPressed).toBe(true);
     expect(hotkeys.deconstructPressed).toBe(false);
-    expect(hotkeys.repairPressed).toBe(false);
+    expect(hotkeys.interactPressed).toBe(false);
 
     target.dispatchEvent(keyEvent({ code: 'KeyE', key: 'e', repeat: false }));
     expect(hotkeys.deconstructPressed).toBe(true);
 
     target.dispatchEvent(keyEvent({ code: 'KeyR', key: 'r', repeat: false }));
-    expect(hotkeys.repairPressed).toBe(true);
+    expect(hotkeys.interactPressed).toBe(true);
   });
 
   it('nhấn B cũ → không kích hoạt chế độ xây/xóa nữa', () => {
@@ -36,7 +38,9 @@ describe('createToolHotkeys', () => {
     expect(hotkeys).toEqual({
       buildPressed: false,
       deconstructPressed: false,
-      repairPressed: false,
+      interactPressed: false,
+      nudgeX: 0,
+      nudgeY: 0,
     });
   });
 
@@ -48,7 +52,7 @@ describe('createToolHotkeys', () => {
     target.dispatchEvent(keyEvent({ code: 'KeyR', key: 'r', repeat: true }));
     expect(hotkeys.buildPressed).toBe(false);
     expect(hotkeys.deconstructPressed).toBe(false);
-    expect(hotkeys.repairPressed).toBe(false);
+    expect(hotkeys.interactPressed).toBe(false);
   });
 
   it('clearToolHotkeys → đặt lại cả ba cờ về false', () => {
@@ -58,6 +62,6 @@ describe('createToolHotkeys', () => {
     target.dispatchEvent(keyEvent({ code: 'KeyE', key: 'e', repeat: false }));
     target.dispatchEvent(keyEvent({ code: 'KeyR', key: 'r', repeat: false }));
     clearToolHotkeys(hotkeys);
-    expect(hotkeys).toEqual({ buildPressed: false, deconstructPressed: false, repairPressed: false });
+    expect(hotkeys).toEqual({ buildPressed: false, deconstructPressed: false, interactPressed: false, nudgeX: 0, nudgeY: 0 });
   });
 });

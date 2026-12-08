@@ -28,7 +28,6 @@ describe('updateTurrets', () => {
     expect(turret.turretAimAngle).toBeCloseTo(0);
     expect(bullets).toHaveLength(1);
     expect(bullets[0].damage).toBe(TURRET_DAMAGE);
-    expect(bullets[0].damage).toBe(1);
     expect(bullets[0].targetId).toBe(2);
   });
 
@@ -94,17 +93,17 @@ describe('updateTurrets', () => {
       updateBullets(bullets, entities, 0.05);
     }
     expect(bullets).toHaveLength(0);
-    expect(bug.hp).toBe(ENEMY_MAX_HP - 1);
+    expect(bug.hp).toBe(ENEMY_MAX_HP - TURRET_DAMAGE);
   });
 
   it('đang hạ nhiệt hoặc hết đạn thì không bắn; hạ nhiệt xong thì bắn tiếp', () => {
     const turret = createEntity(BUILDING_TURRET, 10, 10);
     turret.ammo = TURRET_MAX_AMMO;
-    turret.cooldown = 2;
+    turret.cooldown = TURRET_FIRE_INTERVAL;
     const bug = createEntity(UNIT_BUG, 11, 10);
     updateTurrets([turret, bug], 1);
     expect(turret.ammo).toBe(TURRET_MAX_AMMO);
-    updateTurrets([turret, bug], 1.1);
+    updateTurrets([turret, bug], TURRET_FIRE_INTERVAL);
     expect(turret.ammo).toBe(TURRET_MAX_AMMO - 1);
 
     turret.cooldown = 0;

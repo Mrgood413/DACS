@@ -194,7 +194,7 @@ describe('updateEnemyAI', () => {
     expect(enemy.enemyState).toBe('attacking');
   });
 
-  it('attacking: trong tầm 0.5 ô tính từ mép Core và đủ 1 giây → giảm 1 hp Core', () => {
+  it('attacking: trong tầm 0.5 ô tính từ mép Core và đủ 1 giây → spider trừ 30 hp Core', () => {
     const enemy = makeEnemy(2, 11, 9, 'attacking');
     enemy.enemyLastAttackTime = 0;
     const core = makeCore(1, 10, 10, 100);
@@ -202,16 +202,16 @@ describe('updateEnemyAI', () => {
 
     updateEnemyAI(enemy, [core, enemy], map, 1);
 
-    expect(core.hp).toBe(99);
+    expect(core.hp).toBe(70);
     expect(enemy.enemyLastAttackTime).toBe(0);
 
     updateEnemyAI(enemy, [core, enemy], map, 2);
-    expect(core.hp).toBe(97);
+    expect(core.hp).toBe(10);
   });
 
   it('attacking: phá block yếu cho tới khi hp về 0 → xoá block khỏi entities và quay lại seeking Core', () => {
     const core = makeCore(1, 10, 10, 100);
-    const wall = makeWall(3, 5, 5, 2);
+    const wall = makeWall(3, 5, 5, 40);
     const enemy = makeEnemy(2, 5, 4, 'attacking');
     enemy.enemyTargetId = wall.id;
     const entities: Entity[] = [core, wall, enemy];
@@ -219,7 +219,7 @@ describe('updateEnemyAI', () => {
 
     const firstHit = updateEnemyAI(enemy, entities, map, 1);
     expect(firstHit).toBeNull();
-    expect(wall.hp).toBe(1);
+    expect(wall.hp).toBe(10);
     expect(enemy.enemyState).toBe('attacking');
 
     const secondHit = updateEnemyAI(enemy, entities, map, 1);

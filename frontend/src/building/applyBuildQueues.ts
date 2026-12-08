@@ -1,5 +1,6 @@
-import type { BuildQueues, Entity, EnvironmentMap, MoveOrders } from '../types';
+import type { BuildQueues, CoreResources, Entity, EnvironmentMap, MoveOrders } from '../types';
 import { applyBuildStep } from './applyBuildStep';
+import { depositCargo } from './mining';
 
 /**
  * Cho mọi drone làm tiếp hàng chờ xây của mình. Gọi mỗi khung hình.
@@ -21,8 +22,13 @@ export function applyBuildQueues(
   speed: number,
   deltaSeconds: number,
   removedIds?: number[],
+  resources?: CoreResources,
 ): Entity[] {
   const created: Entity[] = [];
+  // Tia đào chỉ hiện ở khung hình drone thật sự đang đào.
+  for (const entity of entities) {
+    delete entity.miningTile;
+  }
   for (const [droneId, queue] of buildQueues) {
     const drone = entities.find((entity) => entity.id === droneId);
     if (drone === undefined || queue.length === 0) {
@@ -32,10 +38,13 @@ export function applyBuildQueues(
     if (moveOrders.has(droneId)) {
       continue;
     }
-    const site = applyBuildStep(drone, queue, entities, map, speed, deltaSeconds, removedIds);
+    const site = applyBuildStep(drone, queue, entities, map, speed, deltaSeconds, removedIds, resources);
     if (site !== null) {
       created.push(site);
     }
+  }
+  if (resources !== undefined) {
+    depositCargo(entities, resources);
   }
   return created;
 }

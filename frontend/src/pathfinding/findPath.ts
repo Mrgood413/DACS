@@ -62,7 +62,6 @@ function isWalkableForEnemy(
   x: number,
   y: number,
   enemyId: number,
-  allowWater: boolean,
 ): boolean {
   if (x < 0 || y < 0 || x >= map.width || y >= map.height) {
     return false;
@@ -70,7 +69,7 @@ function isWalkableForEnemy(
 
   const index = y * map.width + x;
 
-  if (map.terrain[index] === TERRAIN_WATER && !allowWater) {
+  if (map.terrain[index] === TERRAIN_WATER) {
     return false;
   }
 
@@ -125,7 +124,6 @@ export function findPath(
   let head = 0;
   let tail = 0;
   const startIdx = startY * width + startX;
-  const startedOnWater = map.terrain[startIdx] === TERRAIN_WATER;
   visited[startIdx] = 1;
   queueX[tail] = startX;
   queueY[tail] = startY;
@@ -142,7 +140,6 @@ export function findPath(
     const px = queueX[head];
     const py = queueY[head];
     const pIdx = py * width + px;
-    const allowWater = startedOnWater && map.terrain[pIdx] === TERRAIN_WATER;
     head++;
 
     for (const dir of directions) {
@@ -158,7 +155,7 @@ export function findPath(
       }
 
       if (!(nx === goalX && ny === goalY)) {
-        if (!isWalkableForEnemy(map, entities, nx, ny, enemyId, allowWater)) {
+        if (!isWalkableForEnemy(map, entities, nx, ny, enemyId)) {
           continue;
         }
       }
@@ -246,7 +243,6 @@ export function findWeakestBreakPath(
   const parent = new Int32Array(totalCells).fill(-1);
   const startIdx = startY * width + startX;
   const goalIdx = goalY * width + goalX;
-  const startedOnWater = map.terrain[startIdx] === TERRAIN_WATER;
   dist[startIdx] = 0;
 
   // Binary min-heap lưu (cost, cellIndex) cho Dijkstra nhanh trên lưới 100×100.
@@ -321,7 +317,6 @@ export function findWeakestBreakPath(
     const px = pIdx % width;
     const py = Math.floor(pIdx / width);
     const prevBlocker = blockerGrid[pIdx];
-    const allowWater = startedOnWater && map.terrain[pIdx] === TERRAIN_WATER;
 
     for (let d = 0; d < 4; d++) {
       const nx = px + dx[d];
@@ -331,7 +326,7 @@ export function findWeakestBreakPath(
       }
       const nIdx = ny * width + nx;
       if (nIdx !== goalIdx) {
-        if ((map.terrain[nIdx] === TERRAIN_WATER && !allowWater) || map.wall[nIdx] !== ENV_WALL_NONE) {
+        if (map.terrain[nIdx] === TERRAIN_WATER || map.wall[nIdx] !== ENV_WALL_NONE) {
           continue;
         }
       }

@@ -23,11 +23,11 @@ describe('drawBuildMenu', () => {
   });
 
   /** Vẽ menu chỉ có một loại công trình, trả về khung bao biểu tượng và ô của nó. */
-  function drawSingleIcon(type: number, getTexture?: () => Texture, getBaseTexture?: () => Texture) {
+  function drawSingleIcon(type: number, getArt?: (key: string) => Texture | undefined) {
     const layout = getBuildMenuLayout(1, 800, 600);
     const container = new Container();
-    const asset = getTexture ?? (() => new Texture({ frame: new Rectangle(0, 0, 64, 64) }));
-    drawBuildMenu(container, layout, [type], null, asset, getBaseTexture);
+    const asset = getArt ?? (() => new Texture({ frame: new Rectangle(0, 0, 64, 64) }));
+    drawBuildMenu(container, layout, [type], null, asset);
     const icon = container.children[1];
     const slot = layout.slots[0];
     if (icon === undefined || slot === undefined) {
@@ -44,10 +44,10 @@ describe('drawBuildMenu', () => {
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(slot.y + slot.height);
   });
 
-  it('trụ súng có đầu súng to hơn bệ (10 px > 8 px) → biểu tượng vẫn nằm gọn trong ô', () => {
-    const head = new Texture({ frame: new Rectangle(0, 0, 10, 10) });
-    const base = new Texture({ frame: new Rectangle(0, 0, 8, 8) });
-    const { bounds, slot } = drawSingleIcon(BUILDING_TURRET, () => head, () => base);
+  it('trụ súng có nòng nhô ra khỏi ô (đầu súng cao 40 px > bệ 32 px) → biểu tượng vẫn nằm gọn trong ô', () => {
+    const tall = new Texture({ frame: new Rectangle(0, 0, 64, 80) });
+    const square = new Texture({ frame: new Rectangle(0, 0, 64, 64) });
+    const { bounds, slot } = drawSingleIcon(BUILDING_TURRET, (key) => (key.includes('/parts/') ? tall : square));
     expect(bounds.x).toBeGreaterThanOrEqual(slot.x - 0.001);
     expect(bounds.y).toBeGreaterThanOrEqual(slot.y - 0.001);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(slot.x + slot.width + 0.001);

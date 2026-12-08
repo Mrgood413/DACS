@@ -5,8 +5,11 @@
     "turretBase": {
       "id": "turret_base",
       "name": "Bệ súng dùng chung",
-      "src": "/assets/buildings/turret_base/base.png",
-      "tiles": [1, 1],
+      "src": "/assets/buildings/turret_base/body.png",
+      "tiles": [
+        1,
+        1
+      ],
       "pixelArt": true
     }
   },
@@ -16,10 +19,26 @@
         "id": "core",
         "name": "Nhà chính (Core)",
         "group": "Sản xuất & Trung tâm",
-        "tiles": [3, 3],
-        "pixelArt": true,
+        "tiles": [
+          3,
+          3
+        ],
+        "pixelArt": false,
         "parts": [
-          { "id": "body", "label": "Thân nhà chính", "src": "/assets/buildings/core/body.png", "layer": 0, "scale": 1 }
+          {
+            "id": "base",
+            "label": "Thân nhà chính (gồm khung viền)",
+            "src": "/assets/buildings/main_base/parts/base.png",
+            "layer": 0,
+            "scale": 1
+          },
+          {
+            "id": "door",
+            "label": "Cánh cửa (cánh phải là bản lật)",
+            "src": "/assets/buildings/main_base/parts/door.png",
+            "layer": 1,
+            "scale": 1
+          }
         ],
         "animations": []
       },
@@ -27,21 +46,51 @@
         "id": "conveyor",
         "name": "Băng chuyền (Conveyor)",
         "group": "Vận chuyển",
-        "tiles": [1, 1],
-        "pixelArt": true,
-        "parts": [
-          { "id": "body", "label": "Băng chuyền", "src": "/assets/buildings/conveyor/body.png", "layer": 0, "scale": 1 }
+        "tiles": [
+          1,
+          1
         ],
-        "animations": []
+        "pixelArt": false,
+        "parts": [
+          {
+            "id": "body",
+            "label": "Băng chuyền",
+            "src": "/assets/buildings/conveyor/frames/00/straight.png",
+            "layer": 0,
+            "scale": 1,
+            "frames": [
+              "/assets/buildings/conveyor/frames/00/straight.png",
+              "/assets/buildings/conveyor/frames/01/straight.png",
+              "/assets/buildings/conveyor/frames/02/straight.png",
+              "/assets/buildings/conveyor/frames/03/straight.png"
+            ]
+          }
+        ],
+        "animations": [
+          {
+            "part": "body",
+            "type": "frameSwap",
+            "intervalMs": 52
+          }
+        ]
       },
       {
         "id": "router",
         "name": "Bộ phân phối (Router)",
         "group": "Vận chuyển",
-        "tiles": [1, 1],
-        "pixelArt": true,
+        "tiles": [
+          1,
+          1
+        ],
+        "pixelArt": false,
         "parts": [
-          { "id": "body", "label": "Khối phân phối", "src": "/assets/buildings/router/body.png", "layer": 0, "scale": 1 }
+          {
+            "id": "body",
+            "label": "Khối phân phối",
+            "src": "/assets/buildings/router/body.png",
+            "layer": 0,
+            "scale": 1
+          }
         ],
         "animations": []
       },
@@ -49,43 +98,117 @@
         "id": "junction",
         "name": "Khối giao nhau (Junction)",
         "group": "Vận chuyển",
-        "tiles": [1, 1],
+        "tiles": [
+          1,
+          1
+        ],
         "pixelArt": false,
         "parts": [
-          { "id": "body", "label": "Khối giao cắt 2 chiều", "src": "/assets/buildings/junction/body.png", "layer": 0, "scale": 1 }
+          {
+            "id": "body",
+            "label": "Khối giao cắt 2 chiều",
+            "src": "/assets/buildings/junction/frames/00/body.png",
+            "layer": 0,
+            "scale": 1,
+            "frames": [
+              "/assets/buildings/junction/frames/00/body.png",
+              "/assets/buildings/junction/frames/01/body.png",
+              "/assets/buildings/junction/frames/02/body.png",
+              "/assets/buildings/junction/frames/03/body.png"
+            ]
+          }
         ],
-        "animations": []
+        "animations": [
+          {
+            "part": "body",
+            "type": "frameSwap",
+            "intervalMs": 52
+          }
+        ]
       },
       {
         "id": "drill",
         "name": "Dàn khoan (Drill)",
         "group": "Khai thác",
-        "tiles": [2, 2],
-        "pixelArt": true,
-        "parts": [
-          { "id": "body", "label": "Thân máy đào", "src": "/assets/buildings/drill/drill.png", "layer": 0, "scale": 1 }
+        "tiles": [
+          2,
+          2
         ],
-        "animations": []
+        "pixelArt": false,
+        "parts": [
+          {
+            "id": "base",
+            "label": "Nền máy đào",
+            "src": "/assets/buildings/drill/parts/base.png",
+            "layer": 0,
+            "scale": 1
+          },
+          {
+            "id": "rotor",
+            "label": "Cánh khoan",
+            "src": "/assets/buildings/drill/parts/rotor.png",
+            "layer": 1,
+            "scale": 1
+          }
+        ],
+        "animations": [
+          {
+            "part": "rotor",
+            "type": "rotate",
+            "radPerSec": 2.5
+          }
+        ]
       },
       {
         "id": "windmill",
         "name": "Cối xay gió (Windmill)",
         "group": "Năng lượng",
-        "tiles": [2, 2],
+        "tiles": [
+          1,
+          1
+        ],
         "pixelArt": false,
         "parts": [
-          { "id": "base", "label": "Cối xay gió", "src": "/assets/buildings/windmill/body.png", "layer": 0, "scale": 1 }
+          {
+            "id": "base",
+            "label": "Nền cối xay gió",
+            "src": "/assets/buildings/windmill/parts/base.png",
+            "layer": 0,
+            "scale": 1
+          },
+          {
+            "id": "rotor",
+            "label": "Cánh quạt",
+            "src": "/assets/buildings/windmill/parts/rotor.png",
+            "layer": 1,
+            "scale": 1.25
+          }
         ],
-        "animations": []
+        "animations": [
+          {
+            "part": "rotor",
+            "type": "rotate",
+            "radPerSec": 3.2
+          }
+        ]
       },
       {
         "id": "power_node",
         "name": "Trụ cột nối điện (Power Node)",
         "group": "Năng lượng",
-        "tiles": [1, 1],
+        "tiles": [
+          1,
+          1
+        ],
         "pixelArt": false,
         "parts": [
-          { "id": "base", "label": "Trụ cột nối điện", "src": "/assets/buildings/power_node/body.png", "layer": 0, "scale": 1 }
+          {
+            "id": "base",
+            "label": "Trụ cột nối điện",
+            "src": "/assets/buildings/power_node/body.png",
+            "layer": 0,
+            "scale": 1
+          }
         ],
         "animations": []
       },
@@ -93,10 +216,19 @@
         "id": "copper_wall",
         "name": "Tường đồng (Copper Wall)",
         "group": "Phòng thủ",
-        "tiles": [1, 1],
-        "pixelArt": true,
+        "tiles": [
+          1,
+          1
+        ],
+        "pixelArt": false,
         "parts": [
-          { "id": "body", "label": "Tấm đồng", "src": "/assets/buildings/copper_wall/body.png", "layer": 0, "scale": 1 }
+          {
+            "id": "body",
+            "label": "Tấm đồng",
+            "src": "/assets/buildings/copper_wall/body.png",
+            "layer": 0,
+            "scale": 1
+          }
         ],
         "animations": []
       },
@@ -104,10 +236,19 @@
         "id": "iron_wall",
         "name": "Tường sắt (Iron Wall)",
         "group": "Phòng thủ",
-        "tiles": [1, 1],
-        "pixelArt": true,
+        "tiles": [
+          1,
+          1
+        ],
+        "pixelArt": false,
         "parts": [
-          { "id": "body", "label": "Tấm sắt", "src": "/assets/buildings/iron_wall/body.png", "layer": 0, "scale": 1 }
+          {
+            "id": "body",
+            "label": "Tấm sắt",
+            "src": "/assets/buildings/iron_wall/body.png",
+            "layer": 0,
+            "scale": 1
+          }
         ],
         "animations": []
       },
@@ -115,30 +256,79 @@
         "id": "turret",
         "name": "Trụ súng đạn (Ballistic Turret)",
         "group": "Vũ khí",
-        "tiles": [1, 1],
-        "pixelArt": true,
+        "tiles": [
+          1,
+          1
+        ],
+        "pixelArt": false,
         "usesSharedTurretBase": true,
         "parts": [
-          { "id": "base", "label": "Bệ súng dùng chung", "src": "/assets/buildings/turret_base/base.png", "layer": 0, "scale": 1, "shared": true },
-          { "id": "head", "label": "Đầu súng đạn", "src": "/assets/buildings/turret/head.png", "layer": 1, "scale": 1 }
+          {
+            "id": "base",
+            "label": "Bệ súng dùng chung",
+            "src": "/assets/buildings/turret_base/body.png",
+            "layer": 0,
+            "scale": 1,
+            "shared": true
+          },
+          {
+            "id": "barrel",
+            "label": "Nòng súng",
+            "src": "/assets/buildings/gun_turret/parts/barrel.png",
+            "layer": 1,
+            "scale": 1
+          },
+          {
+            "id": "head",
+            "label": "Thân đầu súng",
+            "src": "/assets/buildings/gun_turret/parts/head.png",
+            "layer": 2,
+            "scale": 1
+          }
         ],
         "animations": [
-          { "part": "head", "type": "aimSweep", "amplitudeRad": 0.75, "periodMs": 2400 }
+          {
+            "part": "head",
+            "type": "aimSweep",
+            "amplitudeRad": 0.75,
+            "periodMs": 2400
+          }
         ]
       },
       {
         "id": "arc_turret",
         "name": "Trụ súng điện (Arc Turret)",
         "group": "Vũ khí",
-        "tiles": [1, 1],
-        "pixelArt": true,
+        "tiles": [
+          1,
+          1
+        ],
+        "pixelArt": false,
         "usesSharedTurretBase": true,
         "parts": [
-          { "id": "base", "label": "Bệ súng dùng chung", "src": "/assets/buildings/turret_base/base.png", "layer": 0, "scale": 1, "shared": true },
-          { "id": "head", "label": "Đầu súng điện", "src": "/assets/buildings/arc_turret/head.png", "layer": 1, "scale": 1 }
+          {
+            "id": "base",
+            "label": "Bệ súng dùng chung",
+            "src": "/assets/buildings/turret_base/body.png",
+            "layer": 0,
+            "scale": 1,
+            "shared": true
+          },
+          {
+            "id": "head",
+            "label": "Đầu súng điện",
+            "src": "/assets/buildings/electric_turret/body.png",
+            "layer": 1,
+            "scale": 1
+          }
         ],
         "animations": [
-          { "part": "head", "type": "aimSweep", "amplitudeRad": 0.75, "periodMs": 2000 }
+          {
+            "part": "head",
+            "type": "aimSweep",
+            "amplitudeRad": 0.75,
+            "periodMs": 2000
+          }
         ]
       }
     ],
@@ -147,10 +337,19 @@
         "id": "drone",
         "name": "Drone xây dựng",
         "group": "Đơn vị người chơi",
-        "tiles": [1, 1],
+        "tiles": [
+          1,
+          1
+        ],
         "pixelArt": true,
         "parts": [
-          { "id": "body", "label": "Thân drone", "src": "/assets/units/drone/drone.png", "layer": 0, "scale": 1 }
+          {
+            "id": "body",
+            "label": "Thân drone",
+            "src": "/assets/units/drone/drone.png",
+            "layer": 0,
+            "scale": 1
+          }
         ],
         "animations": []
       }
@@ -160,10 +359,26 @@
         "id": "bug",
         "name": "Bọ kẻ địch (Bug)",
         "group": "Kẻ thù",
-        "tiles": [3, 2],
+        "tiles": [
+          3,
+          2
+        ],
         "pixelArt": true,
         "parts": [
-          { "id": "body", "label": "Nhện", "src": "/assets/enemies/Spider/Spider.png", "layer": 0, "scale": 1 }
+          {
+            "id": "body",
+            "label": "Thân nhện",
+            "src": "/assets/enemies/spider/parts/body.png",
+            "layer": 1,
+            "scale": 1
+          },
+          {
+            "id": "leg",
+            "label": "Chân (x8)",
+            "src": "/assets/enemies/spider/parts/leg.png",
+            "layer": 0,
+            "scale": 1
+          }
         ],
         "animations": []
       },
@@ -171,10 +386,26 @@
         "id": "smaller_spider",
         "name": "Nhện nhỏ",
         "group": "Kẻ thù",
-        "tiles": [1, 1],
+        "tiles": [
+          1,
+          1
+        ],
         "pixelArt": true,
         "parts": [
-          { "id": "body", "label": "Nhện nhỏ", "src": "/assets/enemies/Smaller spider/Smaller Spider.png", "layer": 0, "scale": 1 }
+          {
+            "id": "body",
+            "label": "Thân nhện",
+            "src": "/assets/enemies/spider/parts/body.png",
+            "layer": 1,
+            "scale": 0.4
+          },
+          {
+            "id": "leg",
+            "label": "Chân (x8)",
+            "src": "/assets/enemies/spider/parts/leg.png",
+            "layer": 0,
+            "scale": 0.4
+          }
         ],
         "animations": []
       }
@@ -184,49 +415,101 @@
         "id": "muzzle_flash",
         "name": "Tia lửa đầu nòng",
         "group": "Hiệu ứng",
-        "tiles": [1, 1],
+        "tiles": [
+          1,
+          1
+        ],
         "pixelArt": false,
         "parts": [
-          { "id": "flash", "label": "Chớp sáng", "src": "/assets/effects/muzzle_flash/flash.svg", "layer": 0, "scale": 0.9 }
+          {
+            "id": "flash",
+            "label": "Chớp sáng",
+            "src": "/assets/effects/muzzle_flash/flash.png",
+            "layer": 0,
+            "scale": 0.9
+          }
         ],
         "animations": [
-          { "part": "flash", "type": "pulse", "minScale": 0.75, "maxScale": 1.15, "periodMs": 450 }
+          {
+            "part": "flash",
+            "type": "pulse",
+            "minScale": 0.75,
+            "maxScale": 1.15,
+            "periodMs": 450
+          }
         ]
       },
       {
         "id": "hit_spark",
         "name": "Tia lửa va chạm",
         "group": "Hiệu ứng",
-        "tiles": [1, 1],
+        "tiles": [
+          1,
+          1
+        ],
         "pixelArt": false,
         "parts": [
-          { "id": "spark", "label": "Tia nổ", "src": "/assets/effects/hit_spark/spark.svg", "layer": 0, "scale": 0.9 }
+          {
+            "id": "spark",
+            "label": "Tia nổ",
+            "src": "/assets/effects/hit_spark/spark.png",
+            "layer": 0,
+            "scale": 0.9
+          }
         ],
         "animations": [
-          { "part": "spark", "type": "rotate", "radPerSec": 1.8 }
+          {
+            "part": "spark",
+            "type": "rotate",
+            "radPerSec": 1.8
+          }
         ]
       },
       {
         "id": "power_arc",
         "name": "Tia sét điện",
         "group": "Hiệu ứng",
-        "tiles": [1, 1],
+        "tiles": [
+          1,
+          1
+        ],
         "pixelArt": false,
         "parts": [
-          { "id": "arc", "label": "Hồ quang điện", "src": "/assets/effects/power_arc/arc.svg", "layer": 0, "scale": 1 }
+          {
+            "id": "arc",
+            "label": "Hồ quang điện",
+            "src": "/assets/effects/power_arc/arc.png",
+            "layer": 0,
+            "scale": 1
+          }
         ],
         "animations": [
-          { "part": "arc", "type": "pulse", "minScale": 0.9, "maxScale": 1.1, "periodMs": 320 }
+          {
+            "part": "arc",
+            "type": "pulse",
+            "minScale": 0.9,
+            "maxScale": 1.1,
+            "periodMs": 320
+          }
         ]
       },
       {
         "id": "bullet_trail",
         "name": "Vệt đạn bay",
         "group": "Hiệu ứng",
-        "tiles": [1, 1],
+        "tiles": [
+          1,
+          1
+        ],
         "pixelArt": false,
         "parts": [
-          { "id": "trail", "label": "Vệt đạn", "src": "/assets/effects/bullet_trail/trail.svg", "layer": 0, "scale": 1 }
+          {
+            "id": "trail",
+            "label": "Vệt đạn",
+            "src": "/assets/effects/bullet_trail/trail.png",
+            "layer": 0,
+            "scale": 1
+          }
         ],
         "animations": []
       }
@@ -236,10 +519,19 @@
         "id": "copper",
         "name": "Quặng đồng (Copper)",
         "group": "Vật thể",
-        "tiles": [1, 1],
+        "tiles": [
+          1,
+          1
+        ],
         "pixelArt": false,
         "parts": [
-          { "id": "item", "label": "Vật phẩm đồng", "src": "/assets/objects/copper/item.svg", "layer": 0, "scale": 0.65 }
+          {
+            "id": "item",
+            "label": "Vật phẩm đồng",
+            "src": "/assets/objects/copper/item.png",
+            "layer": 0,
+            "scale": 0.65
+          }
         ],
         "animations": []
       },
@@ -247,10 +539,19 @@
         "id": "iron",
         "name": "Quặng sắt (Iron)",
         "group": "Vật thể",
-        "tiles": [1, 1],
+        "tiles": [
+          1,
+          1
+        ],
         "pixelArt": false,
         "parts": [
-          { "id": "item", "label": "Vật phẩm sắt", "src": "/assets/objects/iron/item.svg", "layer": 0, "scale": 0.65 }
+          {
+            "id": "item",
+            "label": "Vật phẩm sắt",
+            "src": "/assets/objects/iron/item.png",
+            "layer": 0,
+            "scale": 0.65
+          }
         ],
         "animations": []
       },
@@ -258,10 +559,19 @@
         "id": "bullet",
         "name": "Viên đạn (Bullet)",
         "group": "Vật thể",
-        "tiles": [1, 1],
+        "tiles": [
+          1,
+          1
+        ],
         "pixelArt": false,
         "parts": [
-          { "id": "shell", "label": "Đầu đạn", "src": "/assets/objects/bullet/shell.svg", "layer": 0, "scale": 0.55 }
+          {
+            "id": "shell",
+            "label": "Đầu đạn",
+            "src": "/assets/objects/bullet/shell.png",
+            "layer": 0,
+            "scale": 0.55
+          }
         ],
         "animations": []
       }

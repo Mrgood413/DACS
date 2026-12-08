@@ -16,7 +16,7 @@ describe('tryAcceptOnConveyor', () => {
     expect(items.get(target.id)).toEqual([{ type: ITEM_COPPER, progress: 0 }]);
   });
 
-  it('nhận item từ bên cạnh: progress 0.5, chạy đường tâm (không lệch)', () => {
+  it('nhận item từ bên cạnh: bắt đầu ở mép bên (progress 0, ghi phía vào)', () => {
     const target = createEntity(BUILDING_BANNER, 5, 5, 1); // hướng phải
     target.id = 1;
     const above = createEntity(BUILDING_BANNER, 5, 4, 0); // ở trên, hướng lên (không chĩa vào target)
@@ -24,15 +24,15 @@ describe('tryAcceptOnConveyor', () => {
     const items: ConveyorItems = new Map();
 
     expect(tryAcceptOnConveyor(target, ITEM_IRON, above, items)).toBe(true);
-    expect(items.get(target.id)?.[0]).toEqual({ type: ITEM_IRON, progress: 0.5 });
+    expect(items.get(target.id)?.[0]).toEqual({ type: ITEM_IRON, progress: 0, from: expect.any(Number) });
   });
 
-  it('nửa sau băng còn item gần đuôi → không nhận từ cạnh', () => {
+  it('còn item sát đầu vào → không nhận thêm từ cạnh', () => {
     const target = createEntity(BUILDING_BANNER, 5, 5, 1);
     target.id = 1;
     const above = createEntity(BUILDING_BANNER, 5, 4, 0);
     above.id = 2;
-    const items: ConveyorItems = new Map([[target.id, [{ type: ITEM_COPPER, progress: 0.4 }]]]);
+    const items: ConveyorItems = new Map([[target.id, [{ type: ITEM_COPPER, progress: 0.02 }]]]);
 
     expect(tryAcceptOnConveyor(target, ITEM_IRON, above, items)).toBe(false);
   });

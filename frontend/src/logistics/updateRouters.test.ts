@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   BUILDING_BANNER,
   BUILDING_CORE,
-  BUILDING_ELECTRIC_TURRET,
   BUILDING_ROUTER,
   BUILDING_TURRET,
   ITEM_COPPER,
@@ -26,7 +25,7 @@ describe('updateRouters', () => {
     updateRouters([router, conveyor], items, 0);
 
     // Item bị dump sang conveyor phía phải (hướng rotation=1).
-    expect(items.get(conveyor.id)).toEqual([{ type: ITEM_COPPER, progress: 0 }]);
+    expect(items.get(conveyor.id)).toEqual([{ type: ITEM_COPPER, progress: -0.5 }]);
     // Kho router trống.
     expect(router.routerInventory?.size).toBe(0);
     // Trong Router.java, extra KHÔNG đổi khi dump (chỉ đổi khi item mới đến qua handleItem).
@@ -105,7 +104,7 @@ describe('updateRouters', () => {
 
     updateRouters([router, conveyor], items, 0);
 
-    expect(items.get(conveyor.id)).toEqual([{ type: ITEM_COPPER, progress: 0 }]);
+    expect(items.get(conveyor.id)).toEqual([{ type: ITEM_COPPER, progress: -0.5 }]);
     expect(router.routerInventory?.get(ITEM_COPPER)).toBe(1);
     expect(router.routerInventory?.get(ITEM_IRON)).toBe(1);
     // Trong Router.java, extra KHÔNG đổi khi dump. extra vẫn giữ nguyên = 1.
@@ -129,7 +128,7 @@ describe('updateRouters', () => {
     expect(router.rotation).toBe(1); // không xoay vì đang xây
   });
 
-  it('router dump thành công thì conveyor phía sau nhận item với progress 0', () => {
+  it('router dump thành công thì conveyor phía sau nhận item bắt đầu từ giữa router (progress -0.5)', () => {
     const router = createEntity(BUILDING_ROUTER, 5, 5, 1);
     router.id = 1;
     router.routerInventory = new Map([[ITEM_IRON, 1]]);
@@ -140,7 +139,7 @@ describe('updateRouters', () => {
 
     updateRouters([router, conveyor], items, 0);
 
-    expect(items.get(conveyor.id)).toEqual([{ type: ITEM_IRON, progress: 0 }]);
+    expect(items.get(conveyor.id)).toEqual([{ type: ITEM_IRON, progress: -0.5 }]);
   });
 
   it('router dump đồng lên trụ súng thường và trụ súng điện → tăng đạn, trừ kho, xoay hướng', () => {
@@ -151,20 +150,22 @@ describe('updateRouters', () => {
 
     const turret = createEntity(BUILDING_TURRET, 5, 4);
     turret.id = 2;
-    const arcTurret = createEntity(BUILDING_ELECTRIC_TURRET, 6, 5);
-    arcTurret.id = 3;
+    turret.ammoCharge = 1;
+    const secondTurret = createEntity(BUILDING_TURRET, 6, 5);
+    secondTurret.id = 3;
+    secondTurret.ammoCharge = 1;
 
     const items: ConveyorItems = new Map();
 
     // Khung 1: rotation=0 → dump lên turret (5,4)
-    updateRouters([router, turret, arcTurret], items, 0);
+    updateRouters([router, turret, secondTurret], items, 0);
     expect(turret.ammo).toBe(1);
     expect(router.routerInventory.get(ITEM_COPPER)).toBe(1);
     expect(router.rotation).toBe(1);
 
-    // Khung 2: rotation=1 → dump sang arcTurret (6,5)
-    updateRouters([router, turret, arcTurret], items, 0);
-    expect(arcTurret.ammo).toBe(1);
+    // Khung 2: rotation=1 → dump sang secondTurret (6,5)
+    updateRouters([router, turret, secondTurret], items, 0);
+    expect(secondTurret.ammo).toBe(1);
     expect(router.routerInventory.size).toBe(0);
     expect(router.rotation).toBe(2);
   });
@@ -180,6 +181,7 @@ describe('updateRouters', () => {
 
     const turret = createEntity(BUILDING_TURRET, 6, 5);
     turret.id = 2;
+    turret.ammoCharge = 1;
 
     updateRouters([router, turret], new Map(), 0);
 

@@ -69,7 +69,7 @@ test('API từ chối payload sai và origin không được phép', async (cont
 });
 
 test('API trả map Tiled và cấu hình wave green-map phụ thuộc lẫn nhau', async (context) => {
-  const { mapData, waveData } = await loadMapBundle(new URL('../maps/green-map', import.meta.url));
+  const { mapData, waveData } = await loadMapBundle(new URL('../maps/big-lake-map', import.meta.url));
   const server = createApiServer(
     { listTop: async () => [], insert: async () => 'unused' },
     { mapData, waveData },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDING_BANNER, BUILDING_DRILL, ITEM_IRON, TERRAIN_IRON_ORE } from '../config';
+import { BUILDING_BANNER, BUILDING_DRILL, ITEM_IRON, TERRAIN_IRON_ORE, DRILL_ITEM_CAPACITY  } from '../config';
 import { createEntity } from '../entity/createEntity';
 import { createEnvironmentMap } from '../map/createEnvironmentMap';
 import type { ConveyorItems, DrillAccumulators } from '../types';
@@ -67,7 +67,7 @@ describe('updateDrills', () => {
     expect([...items.values()][0]?.[0]?.type).toBe(ITEM_IRON);
   });
 
-  it('không có băng chuyền trống thì tích lũy tối đa 1 item', () => {
+  it('không có băng chuyền thì giữ item trong máy, tối đa DRILL_ITEM_CAPACITY', () => {
     const map = createEnvironmentMap(20, 20);
     map.terrain[5 * 20 + 5] = TERRAIN_IRON_ORE;
     const drill = createEntity(BUILDING_DRILL, 5, 5);
@@ -76,6 +76,24 @@ describe('updateDrills', () => {
 
     updateDrills([drill], map, accumulators, items, 10, () => 0);
     expect(items.size).toBe(0);
-    expect(accumulators.get(drill.id)).toBe(1);
+    expect(drill.storedItems).toBe(5); // 1 ô quặng × 30/phút × 10 s
+
+    updateDrills([drill], map, accumulators, items, 1000, () => 0);
+    expect(drill.storedItems).toBe(DRILL_ITEM_CAPACITY);
+  });
+
+  it('máy đầy kho vẫn đẩy dần ra băng chuyền vừa nối vào', () => {
+    const map = createEnvironmentMap(20, 20);
+    map.terrain[5 * 20 + 5] = TERRAIN_IRON_ORE;
+    const drill = createEntity(BUILDING_DRILL, 5, 5);
+    drill.id = 1;
+    drill.storedItems = DRILL_ITEM_CAPACITY;
+    const top = createEntity(BUILDING_BANNER, 5, 4, 0);
+    top.id = 2;
+    const items: ConveyorItems = new Map();
+
+    updateDrills([drill, top], map, new Map(), items, 0, () => 0);
+    expect(items.get(top.id)).toHaveLength(1);
+    expect(drill.storedItems).toBe(DRILL_ITEM_CAPACITY - 1);
   });
 });

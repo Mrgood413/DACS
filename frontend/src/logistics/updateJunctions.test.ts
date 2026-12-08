@@ -6,7 +6,7 @@ import {
   BUILDING_TURRET,
   ITEM_COPPER,
   ITEM_IRON,
-  JUNCTION_CAPACITY,
+  CONVEYOR_ITEM_SPACING, JUNCTION_CAPACITY,
 } from '../config';
 import { createConstructionSite } from '../entity/createConstructionSite';
 import { createEntity } from '../entity/createEntity';
@@ -94,10 +94,10 @@ describe('updateJunctions', () => {
     const target = getConveyorTarget(leftConv, [leftConv, junction]);
 
     for (let i = 0; i < JUNCTION_CAPACITY; i++) {
-      // Nhích các item cũ về phía trước để đuôi trống (> 0.05) khi test đầy sức chứa.
+      // Nhích các item cũ về phía trước để đuôi trống đủ một khoảng cách khi test đầy sức chứa.
       const lane = junction.junctionBuffers?.get(1) ?? [];
       for (const item of lane) {
-        item.progress = Math.min(1, item.progress + 0.15);
+        item.progress = Math.min(1, item.progress + CONVEYOR_ITEM_SPACING);
       }
       expect(tryDeliverItem(target, ITEM_COPPER, leftConv, items, resources)).toBe(true);
     }
@@ -124,6 +124,7 @@ describe('updateJunctions', () => {
       [topConv.id, [{ type: ITEM_IRON, progress: 1 }]],
     ]);
     const resources: CoreResources = new Map();
+    turret.ammoCharge = 1; // đã có sẵn 1 đồng, thêm 1 đồng là đủ 1 đạn
 
     updateConveyors(entities, items, resources, 0);
     updateJunctions(entities, items, resources, 1);

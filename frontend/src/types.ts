@@ -123,18 +123,28 @@ export type Entity = {
   ammo?: number;
   /** Đạn tối đa (chỉ trụ súng). */
   maxAmmo?: number;
+  /** Trụ súng đạn: số đồng đã nhận chưa đủ đổi một viên. */
+  ammoCharge?: number;
+  /** Trụ điện: tỉ lệ điện được cấp (0..1), cập nhật bởi updatePowerGrid. */
+  powerEfficiency?: number;
+  /** Máy đào: vật phẩm đang giữ trong máy. */
+  storedItems?: number;
   /** Thời gian đếm ngược tới lần bắn tiếp theo (giây, chỉ trụ súng). */
   cooldown?: number;
+  /** Số phát đã bắn (chỉ trụ súng); tăng 1 mỗi lần bắn để hình vẽ biết khi nào cho nòng giật. */
+  shotCount?: number;
+  /** Thời gian còn lại để đầu súng xoay xong sang mục tiêu mới (giây). */
+  aimSettle?: number;
   /** Góc xoay nòng súng hiện tại (radian, 0 = hướng phải, chỉ trụ súng). */
   turretAimAngle?: number;
   /** Kho chứa item của router: loại vật phẩm → số lượng. */
   routerInventory?: Map<ItemType, number>;
   /** Hướng (0–3) mà item vừa đến từ đó, dùng để quyết định hướng dump lần sau (giống Mindustry). */
   routerExtra?: number;
+  /** Vật phẩm đã vào router nhưng còn đang trôi từ mép tới giữa (vẫn tính trong routerInventory). */
+  routerArrivals?: ConveyorItem[];
   /** Hàng đợi item riêng cho từng hướng (0–3) đi qua junction, giúp các tuyến giao cắt không bị trộn lẫn. */
   junctionBuffers?: Map<number, ConveyorItem[]>;
-  /** Điện năng tích luỹ lẻ (0..1) chờ chuyển thành +1 đạn cho trụ súng điện. */
-  powerCharge?: number;
   /** true nếu công trình điện đang nằm trong lưới có nguồn phát hoạt động. */
   powered?: boolean;
   /** Trạng thái AI của enemy: 'spawning' (vừa xuất hiện, chưa vào bản đồ) | 'seeking' (tìm đường đến Core) | 'moving' (đang di chuyển theo đường) | 'attacking' (đã đến Core, đang tấn công). */
@@ -153,6 +163,20 @@ export type Entity = {
   enemySpawnDirection?: Point;
   /** Góc hướng mặt của enemy (radian, 0 = phải, PI/2 = xuống). */
   enemyFacingAngle?: number;
+  /** Vận tốc của drone (ô/giây), tạo quán tính khi bay. */
+  vx?: number;
+  vy?: number;
+  /** Drone vừa được điều khiển trong khung hình này (nếu không thì trượt chậm dần). */
+  steered?: boolean;
+  /** Phần quặng đang đào dở của drone (0–1). */
+  mineProgress?: number;
+  /** Loại và số quặng drone đang mang. */
+  cargoItem?: ItemType;
+  cargoCount?: number;
+  /** Kho drone đã đầy, đang bay về nhà chính. */
+  returning?: boolean;
+  /** Ô quặng drone đang đào (để vẽ tia đào). */
+  miningTile?: Point;
 };
 
 /** Viên đạn đang bay do trụ súng bắn ra (toạ độ thế giới tính bằng pixel). */
@@ -172,14 +196,16 @@ export type Bullet = {
 
 /**
  * Một vật phẩm đang nằm trên một ô băng chuyền.
- * progress 0 = vừa vào đầu sau, 1 = tới đầu ra; nhiều vật phẩm có thể cùng nằm trên một ô,
- * cách nhau ít nhất CONVEYOR_ITEM_SPACING (giống Mindustry). Vật phẩm luôn chạy thẳng trên
- * đường tâm của băng (không lệch ngang).
+ * progress 0 = ở mép ô phía đi vào, 0.5 = giữa ô, 1 = ở mép ô phía đầu ra (âm = còn đang đi ra từ router); nhiều vật phẩm có thể cùng nằm trên một ô,
+ * cách nhau ít nhất CONVEYOR_ITEM_SPACING (giống Mindustry). Vật phẩm luôn chạy trên đường tâm của băng;
+ * vào từ bên cạnh thì đi từ mép bên vào giữa ô rồi rẽ.
  */
 export type ConveyorItem = {
   type: ItemType;
-  /** Tiến độ di chuyển dọc theo băng chuyền (0 → 1). */
+  /** Tiến độ di chuyển qua ô (0 → 1). */
   progress: number;
+  /** Phía của ô (0–3) mà vật phẩm đi vào, chỉ ghi khi vào từ bên cạnh. */
+  from?: number;
 };
 
 /**
@@ -254,10 +280,10 @@ export type BuildMenuLayout = {
 };
 
 /** Chế độ thao tác hiện tại của drone khi đang được chọn. */
-export type DroneToolMode = 'none' | 'build' | 'deconstruct' | 'repair';
+export type DroneToolMode = 'none' | 'build' | 'deconstruct' | 'interact';
 
 /** Hành động của một mục trong hàng chờ drone. Mặc định (undefined) là 'build'. */
-export type BuildPlanAction = 'build' | 'deconstruct' | 'repair';
+export type BuildPlanAction = 'build' | 'deconstruct' | 'repair' | 'mine';
 
 /**
  * Một công trình trong hàng chờ của drone. (x, y) là ô góc trên-trái.

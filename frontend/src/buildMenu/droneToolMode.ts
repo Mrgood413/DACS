@@ -42,13 +42,13 @@ export function toggleDeconstructMode(state: DroneToolState): DroneToolState {
   };
 }
 
-/** Xử lý khi nhấn phím R lúc đang chọn drone: bật hoặc tắt chế độ sửa chữa ('repair'). */
-export function toggleRepairMode(state: DroneToolState): DroneToolState {
-  if (state.mode === 'repair') {
+/** Xử lý khi nhấn phím R lúc đang chọn drone: bật hoặc tắt chế độ tương tác ('interact': đào quặng, sửa chữa). */
+export function toggleInteractMode(state: DroneToolState): DroneToolState {
+  if (state.mode === 'interact') {
     return exitDroneToolMode(state);
   }
   return {
-    mode: 'repair',
+    mode: 'interact',
     selectedBuildType: null,
     lastBuildType: state.selectedBuildType ?? state.lastBuildType,
   };
@@ -67,30 +67,6 @@ export function selectBuildTypeInMenu(state: DroneToolState, type: EntityType): 
     mode: 'build',
     selectedBuildType: type,
     lastBuildType: type,
-  };
-}
-
-/** Khi bấm trực tiếp vào nút chế độ trên thanh công cụ (Xây / Xóa / Sửa). */
-export function selectModeFromBar(
-  state: DroneToolState,
-  targetMode: Exclude<DroneToolMode, 'none'>,
-  defaultBuildType: EntityType | null,
-): DroneToolState {
-  if (state.mode === targetMode) {
-    return exitDroneToolMode(state);
-  }
-  if (targetMode === 'build') {
-    const buildType = state.lastBuildType ?? defaultBuildType;
-    return {
-      mode: buildType !== null ? 'build' : 'none',
-      selectedBuildType: buildType,
-      lastBuildType: buildType,
-    };
-  }
-  return {
-    mode: targetMode,
-    selectedBuildType: null,
-    lastBuildType: state.selectedBuildType ?? state.lastBuildType,
   };
 }
 

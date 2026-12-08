@@ -1,13 +1,15 @@
 import { Graphics } from 'pixi.js';
-import type { Container, Texture } from 'pixi.js';
+import type { Container } from 'pixi.js';
 import {
   BUILD_MENU_BACKGROUND_ALPHA,
   BUILD_MENU_BACKGROUND_COLOR,
   BUILD_MENU_SELECTED_COLOR,
   BUILD_MENU_SLOT_COLOR,
+  BUILD_MENU_UNAFFORDABLE_ALPHA,
 } from '../config';
 import { createEntity } from '../entity/createEntity';
 import { drawEntity } from '../entity/drawEntity';
+import type { ArtLookup } from '../entity/drawEntity';
 import type { BuildMenuLayout, EntityType } from '../types';
 
 /** Khoảng đệm giữa biểu tượng và viền ô (pixel). */
@@ -21,16 +23,16 @@ const ICON_PADDING = 4;
  * @param layout Bố cục từ getBuildMenuLayout; slots[i] ứng với types[i].
  * @param types Các loại công trình cần hiện, từ getBuildableTypes.
  * @param selectedType Loại đang chọn để xây, hoặc null.
- * @param getTexture Tra ảnh chính theo loại thực thể (tuỳ chọn).
- * @param getBaseTexture Tra ảnh bệ theo loại thực thể (tuỳ chọn).
+ * @param getArt Tra ảnh theo khoá (tuỳ chọn).
+ * @param fadedTypes Loại không đủ tài nguyên: biểu tượng vẽ mờ (vẫn chọn được để xem giá).
  */
 export function drawBuildMenu(
   container: Container,
   layout: BuildMenuLayout,
   types: EntityType[],
   selectedType: EntityType | null,
-  getTexture?: (type: EntityType) => Texture | undefined,
-  getBaseTexture?: (type: EntityType) => Texture | undefined,
+  getArt?: ArtLookup,
+  fadedTypes: EntityType[] = [],
 ): void {
   for (const child of container.removeChildren()) {
     child.destroy({ children: true });
@@ -58,7 +60,7 @@ export function drawBuildMenu(
 
     // Biểu tượng: co hình thực thể cho vừa ô rồi căn giữa. Tính theo khung bao thật của hình
     // (không theo số ô), vì đầu trụ súng to hơn ô một chút — tính theo ô sẽ bị tràn khỏi ô.
-    const icon = drawEntity(createEntity(type, 0, 0), getTexture, getBaseTexture);
+    const icon = drawEntity(createEntity(type, 0, 0), getArt);
     const bounds = icon.getLocalBounds();
     const scale = (slot.width - ICON_PADDING * 2) / Math.max(bounds.width, bounds.height, 1);
     icon.scale.set(scale);
@@ -66,6 +68,7 @@ export function drawBuildMenu(
       slot.x + (slot.width - bounds.width * scale) / 2 - bounds.x * scale,
       slot.y + (slot.height - bounds.height * scale) / 2 - bounds.y * scale,
     );
+    icon.alpha = fadedTypes.includes(type) ? BUILD_MENU_UNAFFORDABLE_ALPHA : 1;
     container.addChild(icon);
   }
 }

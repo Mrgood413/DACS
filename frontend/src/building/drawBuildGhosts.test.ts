@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Container } from 'pixi.js';
-import { BUILDING_DRILL, BUILDING_IRON_WALL, TILE_SIZE } from '../config';
+import { BUILDING_BANNER, BUILDING_DRILL, BUILDING_IRON_WALL, TILE_SIZE } from '../config';
 import type { BuildGhost, Point } from '../types';
 import { drawBuildGhosts } from './drawBuildGhosts';
 
@@ -14,6 +14,23 @@ const ghost = (x: number, blockedTiles: Point[] = []): BuildGhost => ({
 });
 
 describe('drawBuildGhosts', () => {
+  it('bóng băng chuyền có mũi tên chỉ hướng nằm trong ô của nó; công trình khác thì không', () => {
+    const belt: BuildGhost = { type: BUILDING_BANNER, x: 3, y: 2, rotation: 1, valid: true, blockedTiles: [] };
+    const container = new Container();
+    drawBuildGhosts(container, [belt], 0.35);
+    expect(container.children).toHaveLength(2);
+    const bounds = container.children[1]?.getLocalBounds();
+    expect(bounds?.x).toBeGreaterThanOrEqual(3 * TILE_SIZE);
+    expect(bounds?.y).toBeGreaterThanOrEqual(2 * TILE_SIZE);
+    expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(4 * TILE_SIZE);
+    // Hướng phải: mũi tên lệch về bên phải tâm ô (đỉnh mũi tên ở phía trước).
+    expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeGreaterThan(3.5 * TILE_SIZE);
+
+    const wall = new Container();
+    drawBuildGhosts(wall, [ghost(1)], 0.35);
+    expect(wall.children).toHaveLength(1);
+  });
+
   it('mỗi bóng một hình, đúng vị trí, đúng độ mờ; không ô bị chặn thì không có lớp ô đỏ', () => {
     const container = new Container();
     drawBuildGhosts(container, [ghost(1), ghost(3)], 0.35);

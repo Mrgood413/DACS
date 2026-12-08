@@ -1,6 +1,7 @@
 import { isEnemyType, TILE_SIZE, TURRET_BULLET_HIT_RADIUS, TURRET_BULLET_SPEED } from '../config';
 import { getEntityCenter } from '../entity/getEntityCenter';
-import type { Bullet, Entity } from '../types';
+import type { Bullet, Entity, EnvironmentMap } from '../types';
+import { hasClearShot } from './hasClearShot';
 
 /**
  * Khoảng cách nhỏ nhất từ tâm điểm P tới đoạn thẳng AB (tính bằng pixel).
@@ -26,6 +27,9 @@ function distancePointToSegment(
   return Math.hypot(px - closestX, py - closestY);
 }
 
+/** Một viên đạn vừa trúng địch: điểm trúng, hướng bay và kẻ bị trúng (dùng cho hiệu ứng). */
+export type BulletHit = { x: number; y: number; angle: number; enemyId: number };
+
 /**
  * Cập nhật quỹ đạo đạn, kiểm tra trúng bug, trừ máu và xoá bug đã chết (hp <= 0) khỏi danh sách thực thể.
  * @param bullets Danh sách đạn đang bay (sửa tại chỗ: xoá viên đã trúng hoặc hết tầm).
@@ -37,6 +41,8 @@ export function updateBullets(
   bullets: Bullet[],
   entities: Entity[],
   deltaSeconds: number,
+  hits: BulletHit[] = [],
+  map?: EnvironmentMap,
 ): number[] {
   if (bullets.length === 0 || deltaSeconds <= 0) {
     return [];
@@ -93,7 +99,32 @@ export function updateBullets(
       }
     }
 
+    // Đạn chạm tường địa hình trước khi tới địch thì mất.
+    if (map !== undefined) {
+      const end = hitBug === undefined ? { x: bullet.x, y: bullet.y } : getEntityCenter(hitBug);
+      if (!hasClearShot(map, { x: bullet.prevX, y: bullet.prevY }, end)) {
+        bullets.splice(i, 1);
+        continue;
+      }
+    }
+
     if (hitBug !== undefined) {
+      // Điểm trúng = điểm trên đoạn đường đạn gần tâm kẻ địch nhất.
+      const center = getEntityCenter(hitBug);
+      const angle = Math.atan2(bullet.y - bullet.prevY, bullet.x - bullet.prevX);
+      const along = Math.max(
+        0,
+        Math.min(
+          Math.hypot(bullet.x - bullet.prevX, bullet.y - bullet.prevY),
+          (center.x - bullet.prevX) * Math.cos(angle) + (center.y - bullet.prevY) * Math.sin(angle),
+        ),
+      );
+      hits.push({
+        x: bullet.prevX + Math.cos(angle) * along,
+        y: bullet.prevY + Math.sin(angle) * along,
+        angle,
+        enemyId: hitBug.id,
+      });
       hitBug.hp = Math.max(0, hitBug.hp - bullet.damage);
       if (hitBug.hp <= 0) {
         deadIds.push(hitBug.id);

@@ -10,6 +10,9 @@ import { getAllPlans } from './getAllPlans';
 export function getPlanGhosts(buildQueues: BuildQueues): BuildGhost[] {
   const ghosts: BuildGhost[] = [];
   for (const plan of getAllPlans(buildQueues)) {
+    if (plan.action === 'mine') {
+      continue;
+    }
     if (plan.action === 'deconstruct' || plan.action === 'repair') {
       ghosts.push({
         type: plan.type,

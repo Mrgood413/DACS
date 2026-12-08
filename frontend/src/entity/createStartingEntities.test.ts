@@ -15,7 +15,7 @@ describe('createStartingEntities', () => {
 
   it('đặt đúng vị trí của bố cục, đầy máu, không đang xây', () => {
     const [core, drone] = entities;
-    expect(core).toMatchObject({ x: corePosition.x, y: corePosition.y, width: 3, height: 3, hp: 100, constructing: false });
+    expect(core).toMatchObject({ x: corePosition.x, y: corePosition.y, width: 3, height: 3, hp: 1000, constructing: false });
     expect(drone).toMatchObject({ x: corePosition.x + 1, y: corePosition.y - 2 });
   });
 });

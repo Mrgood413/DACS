@@ -1,32 +1,52 @@
 import { Graphics } from 'pixi.js';
-import { BUILDING_BANNER, ITEM_COLORS, ITEM_SIZE, TILE_SIZE } from '../config';
-import type { ConveyorItems, Entity } from '../types';
-import { getConveyorDirection } from './getConveyorDirection';
+import { BUILDING_BANNER, BUILDING_JUNCTION, ITEM_COLORS, ITEM_SIZE } from '../config';
+import type { ConveyorItem, ConveyorItems, Entity } from '../types';
+import { getItemPosition } from './getItemPosition';
+import { getItemCovers, subtractRects } from './itemCover';
+import type { SinkingItem } from './sinkingItems';
 
 /**
- * Vẽ mọi vật phẩm đang đi trên các băng chuyền (hình vuông màu theo loại).
- * Vật phẩm được đặt theo progress dọc băng trên đường tâm (không lệch ngang).
+ * Vẽ mọi vật phẩm đang đi (hình vuông màu theo loại). Phần nằm dưới junction, router, trụ súng,
+ * máy đào hay nhà chính bị cắt bỏ nên vật phẩm trôi chìm vào và ló ra từ dưới công trình.
  * @param graphics Graphics dùng riêng cho vật phẩm (nằm trong lớp thế giới).
  * @param entities Danh sách thực thể.
  * @param conveyorItems Vật phẩm trên băng chuyền.
+ * @param sinking Vật phẩm đang trôi vào dưới trụ súng / nhà chính.
  */
-export function drawConveyorItems(graphics: Graphics, entities: Entity[], conveyorItems: ConveyorItems): void {
+export function drawConveyorItems(
+  graphics: Graphics,
+  entities: Entity[],
+  conveyorItems: ConveyorItems,
+  sinking: SinkingItem[] = [],
+): void {
   graphics.clear();
-  for (const conveyor of entities) {
-    if (conveyor.type !== BUILDING_BANNER || conveyor.constructing) {
+  const covers = getItemCovers(entities);
+  const draw = (block: Pick<Entity, 'x' | 'y'>, item: ConveyorItem, direction: number): void => {
+    const { x, y } = getItemPosition(block, item, direction);
+    const square = { x: x - ITEM_SIZE / 2, y: y - ITEM_SIZE / 2, width: ITEM_SIZE, height: ITEM_SIZE };
+    for (const piece of subtractRects(square, covers)) {
+      graphics.rect(piece.x, piece.y, piece.width, piece.height).fill(ITEM_COLORS[item.type] ?? 0xff00ff);
+    }
+  };
+
+  for (const block of entities) {
+    if (block.constructing) {
       continue;
     }
-    const items = conveyorItems.get(conveyor.id);
-    if (items === undefined) {
-      continue;
+    if (block.type === BUILDING_BANNER) {
+      for (const item of conveyorItems.get(block.id) ?? []) {
+        draw(block, item, block.rotation);
+      }
+    } else if (block.type === BUILDING_JUNCTION) {
+      // Trong junction vật phẩm nằm khuất, nhưng nửa hình còn ló ra ở mép khi mới vào / sắp ra.
+      for (const [direction, lane] of block.junctionBuffers ?? []) {
+        for (const item of lane) {
+          draw(block, item, direction);
+        }
+      }
     }
-    const dir = getConveyorDirection(conveyor.rotation);
-    const centerX = conveyor.x * TILE_SIZE + TILE_SIZE / 2;
-    const centerY = conveyor.y * TILE_SIZE + TILE_SIZE / 2;
-    for (const item of items) {
-      const x = centerX + dir.x * item.progress * TILE_SIZE - ITEM_SIZE / 2;
-      const y = centerY + dir.y * item.progress * TILE_SIZE - ITEM_SIZE / 2;
-      graphics.rect(x, y, ITEM_SIZE, ITEM_SIZE).fill(ITEM_COLORS[item.type] ?? 0xff00ff);
-    }
+  }
+  for (const { block, item, direction } of sinking) {
+    draw(block, item, direction);
   }
 }

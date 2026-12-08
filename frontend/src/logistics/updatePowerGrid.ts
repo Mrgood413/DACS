@@ -2,11 +2,10 @@ import {
   BUILDING_ELECTRIC_TURRET,
   BUILDING_POWER_NODE,
   BUILDING_WINDMILL,
-  ELECTRIC_TURRET_CHARGE_RATE,
   ELECTRIC_TURRET_POWER_DEMAND,
+  POWER_NODE_MAX_LINKS,
   POWER_NODE_RANGE,
   TILE_SIZE,
-  TURRET_MAX_AMMO,
   WINDMILL_POWER_OUTPUT,
 } from '../config';
 import { getEntityCenter } from '../entity/getEntityCenter';
@@ -55,6 +54,8 @@ export function canPowerConnect(a: Entity, b: Entity): boolean {
 export function computePowerGrid(entities: Entity[]): {
   state: PowerGridState;
   efficiencyByEntityId: Map<number, number>;
+  /** Điện phát / điện cần của cụm chứa từng công trình. */
+  gridByEntityId: Map<number, { generated: number; demand: number }>;
 } {
   const nodes = entities.filter(
     (e) => isPowerBuilding(e.type) && !e.constructing && e.hp > 0,
@@ -66,22 +67,38 @@ export function computePowerGrid(entities: Entity[]): {
     adj.set(node.id, []);
   }
 
-  const rawPairs: Array<[number, number]> = [];
+  // Mỗi trụ nối chỉ giữ được POWER_NODE_MAX_LINKS dây. Xét cặp theo công trình mới hơn trước-sau
+  // (rồi tới khoảng cách) để xây thêm không làm đứt dây đã có.
+  const candidates: Array<{ a: Entity; b: Entity; newest: number; distance: number }> = [];
   for (let i = 0; i < nodes.length; i++) {
-    const a = nodes[i];
     for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i];
       const b = nodes[j];
       if (canPowerConnect(a, b)) {
-        adj.get(a.id)?.push(b.id);
-        adj.get(b.id)?.push(a.id);
-        rawPairs.push([a.id, b.id]);
+        const ca = getEntityCenter(a);
+        const cb = getEntityCenter(b);
+        candidates.push({ a, b, newest: Math.max(a.id, b.id), distance: Math.hypot(ca.x - cb.x, ca.y - cb.y) });
       }
     }
+  }
+  candidates.sort((x, y) => x.newest - y.newest || x.distance - y.distance);
+
+  const rawPairs: Array<[number, number]> = [];
+  const isFull = (entity: Entity): boolean =>
+    entity.type === BUILDING_POWER_NODE && (adj.get(entity.id)?.length ?? 0) >= POWER_NODE_MAX_LINKS;
+  for (const { a, b } of candidates) {
+    if (isFull(a) || isFull(b)) {
+      continue;
+    }
+    adj.get(a.id)?.push(b.id);
+    adj.get(b.id)?.push(a.id);
+    rawPairs.push([a.id, b.id]);
   }
 
   const visited = new Set<number>();
   const poweredEntityIds = new Set<number>();
   const efficiencyByEntityId = new Map<number, number>();
+  const gridByEntityId = new Map<number, { generated: number; demand: number }>();
   let totalGenerated = 0;
   let totalDemand = 0;
 
@@ -129,6 +146,7 @@ export function computePowerGrid(entities: Entity[]): {
         poweredEntityIds.add(entity.id);
       }
       efficiencyByEntityId.set(entity.id, efficiency);
+      gridByEntityId.set(entity.id, { generated: compGen, demand: compDemand });
     }
   }
 
@@ -146,40 +164,25 @@ export function computePowerGrid(entities: Entity[]): {
       totalDemand,
     },
     efficiencyByEntityId,
+    gridByEntityId,
   };
 }
 
 /**
- * Cập nhật mạng điện mỗi khung hình:
+ * Cập nhật mạng điện mỗi khung hình (giống Mindustry, không có pin tích trữ):
  * - Đánh dấu `entity.powered` cho các công trình điện.
- * - Nạp điện thành đạn (lên tối đa maxAmmo) cho các Trụ súng điện được nối với cối xay gió.
+ * - Trụ điện nhận `powerEfficiency` = điện phát / điện cần của cụm (tối đa 1); thiếu điện thì bắn chậm lại.
  */
-export function updatePowerGrid(entities: Entity[], deltaSeconds: number): PowerGridState {
+export function updatePowerGrid(entities: Entity[]): PowerGridState {
   const { state, efficiencyByEntityId } = computePowerGrid(entities);
 
   for (const entity of entities) {
     if (!isPowerBuilding(entity.type)) {
       continue;
     }
-    const isPowered = state.poweredEntityIds.has(entity.id);
-    entity.powered = isPowered;
-
-    if (entity.type === BUILDING_ELECTRIC_TURRET && !entity.constructing && entity.hp > 0) {
-      const efficiency = efficiencyByEntityId.get(entity.id) ?? 0;
-      const maxAmmo = entity.maxAmmo ?? TURRET_MAX_AMMO;
-      const currentAmmo = entity.ammo ?? 0;
-      if (efficiency > 0 && currentAmmo < maxAmmo) {
-        const nextCharge = (entity.powerCharge ?? 0) + ELECTRIC_TURRET_CHARGE_RATE * efficiency * deltaSeconds;
-        const gainedAmmo = Math.floor(nextCharge);
-        if (gainedAmmo > 0) {
-          entity.ammo = Math.min(maxAmmo, currentAmmo + gainedAmmo);
-          entity.powerCharge = entity.ammo >= maxAmmo ? 0 : nextCharge - gainedAmmo;
-        } else {
-          entity.powerCharge = nextCharge;
-        }
-      } else if (currentAmmo >= maxAmmo) {
-        entity.powerCharge = 0;
-      }
+    entity.powered = state.poweredEntityIds.has(entity.id);
+    if (entity.type === BUILDING_ELECTRIC_TURRET) {
+      entity.powerEfficiency = efficiencyByEntityId.get(entity.id) ?? 0;
     }
   }
 

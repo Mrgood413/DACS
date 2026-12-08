@@ -67,7 +67,7 @@ describe('parseTiledMap', () => {
   });
 
   it('rejects missing and duplicate base markers', () => {
-    expect(() => parseTiledMap(createTiledMap(Array(12).fill(0)))).toThrow('Map thiếu ô đánh dấu nhà chính');
+    expect(() => parseTiledMap(createTiledMap(Array(12).fill(0)))).toThrow('Map thiếu layer "spawnbase"');
 
     const onGround = Array(12).fill(0);
     onGround[1] = 17;
@@ -102,12 +102,13 @@ describe('parseTiledMap', () => {
   });
 
   it('parses green-map/map.json spawnnode along left edge (y=28..40)', () => {
-    const mapPath = resolve(process.cwd(), '../backend/maps/green-map/map.json');
+    const mapPath = resolve(process.cwd(), '../backend/maps/big-lake-map/map.json');
     const rawMap = JSON.parse(readFileSync(mapPath, 'utf8'));
     const parsed = parseTiledMap(rawMap);
 
     expect(parsed.mapId).toBe('green-map');
     expect(parsed.waveFile).toBe('wave.json');
+    expect(parsed.corePosition).toEqual({ x: 28, y: 82 });
     expect(parsed.spawnNodeGroups).toHaveLength(1);
     expect(parsed.spawnNodeGroups[0].id).toBe(4);
     const ys = parsed.spawnNodeGroups[0].nodes.map((n) => n.position.y);
