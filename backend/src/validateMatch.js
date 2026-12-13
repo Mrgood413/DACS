@@ -16,7 +16,7 @@ export function validateMatch(input) {
     throw Object.assign(new Error('Dữ liệu trận đấu không hợp lệ.'), { statusCode: 400 });
   }
 
-  const { playerName, outcome, durationSeconds, resources, waveReached, enemiesDefeated } = input;
+  const { playerName, outcome, durationSeconds, resources, waveReached, enemiesDefeated, mapName } = input;
   if (typeof playerName !== 'string' || playerName.trim().length === 0) {
     throw Object.assign(new Error('Tên người chơi là bắt buộc.'), { statusCode: 400 });
   }
@@ -42,8 +42,13 @@ export function validateMatch(input) {
     throw Object.assign(new Error('Thống kê trận đấu không hợp lệ.'), { statusCode: 400 });
   }
 
+  if (mapName !== undefined && (typeof mapName !== 'string' || mapName.trim().length === 0 || mapName.length > 64)) {
+    throw Object.assign(new Error('Tên map không hợp lệ.'), { statusCode: 400 });
+  }
+
   return {
     playerName: normalizedName,
+    ...(mapName === undefined ? {} : { mapName: mapName.trim() }),
     outcome,
     durationSeconds,
     resources: {

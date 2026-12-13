@@ -70,7 +70,7 @@ export function createGameOverModal(onRestart: () => void): GameOverModal {
         <path d="M6 6 L18 18 M18 6 L6 18" stroke-linecap="square" />
       </svg>
     </div>
-    <h1 id="game-over-title" style="margin:0;font-size:clamp(32px,4.4vh,50px);font-weight:700;line-height:1.15;letter-spacing:0.02em;color:#FF5B5B;text-wrap:balance;">THẤT BẠI</h1>
+    <h1 id="game-over-title" style="margin:0;font-size:clamp(32px,4.4vh,50px);font-weight:700;line-height:1.15;letter-spacing:0.02em;color:#FFD37F;text-wrap:balance;">KẾT QUẢ</h1>
     <p style="margin:0;font-size:clamp(14px,1.7vh,18px);color:#C3C8D2;">Nhà chính đã bị phá hủy</p>
   `;
 
@@ -182,7 +182,7 @@ export function createGameOverModal(onRestart: () => void): GameOverModal {
   return {
     element: overlay,
     show(stats: GameOverStats) {
-      waveStat.valueEl.textContent = `${Math.round(stats.waveReached)}/${Math.round(stats.totalWaves)}`;
+      waveStat.valueEl.textContent = `${Math.round(stats.waveReached)}`;
       resourceStat.valueEl.textContent = `${Math.round(stats.totalResources)}`;
       killsStat.valueEl.textContent = `${Math.round(stats.enemiesDefeated)}`;
       durationStat.valueEl.textContent = `${Math.floor(stats.durationSeconds / 60)}:${String(

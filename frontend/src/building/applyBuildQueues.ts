@@ -12,6 +12,7 @@ import { depositCargo } from './mining';
  * @param map Map môi trường.
  * @param speed Tốc độ bay của drone (ô mỗi giây).
  * @param deltaSeconds Thời gian từ khung hình trước (giây).
+ * @param instant Chế độ cheat: công trình xây xong ngay khi khởi công.
  * @returns Danh sách công trình vừa được tạo trong khung hình này (để vẽ thêm).
  */
 export function applyBuildQueues(
@@ -23,6 +24,7 @@ export function applyBuildQueues(
   deltaSeconds: number,
   removedIds?: number[],
   resources?: CoreResources,
+  instant = false,
 ): Entity[] {
   const created: Entity[] = [];
   // Tia đào chỉ hiện ở khung hình drone thật sự đang đào.
@@ -38,7 +40,7 @@ export function applyBuildQueues(
     if (moveOrders.has(droneId)) {
       continue;
     }
-    const site = applyBuildStep(drone, queue, entities, map, speed, deltaSeconds, removedIds, resources);
+    const site = applyBuildStep(drone, queue, entities, map, speed, deltaSeconds, removedIds, resources, instant);
     if (site !== null) {
       created.push(site);
     }

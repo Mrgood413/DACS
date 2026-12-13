@@ -9,7 +9,8 @@ export type SettingsModal = {
 /**
  * Tạo hộp thoại Cài đặt (850×1086 theo tỉ lệ Figma):
  * - Header #15171D: tiêu đề "CÀI ĐẶT" (#FFD37F) ở giữa và nút đóng "X" viền đỏ (#FF5B5B) ở góc trên-phải.
- * - Thân hộp trống trơn (#1B1C21).
+ * - Thân hộp (#1B1C21): nút bật/tắt toàn màn hình.
+ * Dùng chung cho màn hình bắt đầu và trong trận.
  * - Footer #15171D: nút vàng "THOÁT" (#FFD37F) căn giữa.
  */
 export function createSettingsModal(onClose: () => void, onExit: () => void): SettingsModal {
@@ -99,6 +100,45 @@ export function createSettingsModal(onClose: () => void, onExit: () => void): Se
   const body = document.createElement('div');
   body.style.flex = '1';
   body.style.backgroundColor = '#1B1C21';
+  body.style.display = 'flex';
+  body.style.flexDirection = 'column';
+  body.style.alignItems = 'center';
+  body.style.justifyContent = 'center';
+  body.style.gap = '12px';
+  body.style.padding = '16px';
+
+  const fullscreenBtn = document.createElement('button');
+  fullscreenBtn.type = 'button';
+  fullscreenBtn.textContent = 'BẬT / TẮT TOÀN MÀN HÌNH';
+  fullscreenBtn.style.minHeight = '48px';
+  fullscreenBtn.style.padding = '8px 20px';
+  fullscreenBtn.style.backgroundColor = '#262932';
+  fullscreenBtn.style.border = '2px solid #3C404D';
+  fullscreenBtn.style.color = '#FFD37F';
+  fullscreenBtn.style.fontFamily = "'Inter', system-ui, -apple-system, sans-serif";
+  fullscreenBtn.style.fontWeight = '700';
+  fullscreenBtn.style.cursor = 'pointer';
+
+  const message = document.createElement('p');
+  message.setAttribute('role', 'status');
+  message.style.margin = '0';
+  message.style.color = '#9AA2AD';
+
+  fullscreenBtn.addEventListener('click', async () => {
+    fullscreenBtn.blur();
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await document.documentElement.requestFullscreen();
+      }
+      message.textContent = '';
+    } catch (error) {
+      message.textContent =
+        error instanceof Error ? `Không thể đổi chế độ toàn màn hình: ${error.message}` : 'Không thể đổi chế độ toàn màn hình.';
+    }
+  });
+  body.append(fullscreenBtn, message);
 
   const footer = document.createElement('div');
   footer.style.height = 'clamp(64px, 8vh, 92px)';

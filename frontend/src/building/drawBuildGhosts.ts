@@ -19,8 +19,9 @@ import { drawEntity } from '../entity/drawEntity';
 import type { ArtLookup } from '../entity/drawEntity';
 import { getEntityCenter } from '../entity/getEntityCenter';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
+import { getNextEntityId } from '../entity/getNextEntityId';
 import { getConveyorDirection } from '../logistics/getConveyorDirection';
-import { canPowerConnect } from '../logistics/updatePowerGrid';
+import { computePowerGrid } from '../logistics/updatePowerGrid';
 import type { BuildGhost, Entity, EntityType } from '../types';
 
 /**
@@ -129,10 +130,15 @@ export function drawBuildGhosts(
         ghost.type === BUILDING_WINDMILL ||
         ghost.type === BUILDING_ELECTRIC_TURRET)
     ) {
-      const ghostEntity: Entity = { ...entity, id: -1 };
+      const ghostEntity: Entity = { ...entity };
+      // Tính thử lưới điện như thể bóng đã xây xong (id mới nhất) để chỉ vẽ đúng những dây sẽ có.
+      ghostEntity.id = getNextEntityId(powerEntities);
       const gc = getEntityCenter(ghostEntity);
-      for (const other of powerEntities) {
-        if (canPowerConnect(ghostEntity, other)) {
+      for (const link of computePowerGrid([...powerEntities, ghostEntity]).state.links) {
+        const otherId =
+          link.fromId === ghostEntity.id ? link.toId : link.toId === ghostEntity.id ? link.fromId : null;
+        const other = powerEntities.find((candidate) => candidate.id === otherId);
+        if (other !== undefined) {
           const oc = getEntityCenter(other);
           rangeRings.moveTo(gc.x, gc.y).lineTo(oc.x, oc.y).stroke({ width: 2, color: POWER_LINE_COLOR_ACTIVE, alpha: 0.75 });
           rangeRings.circle(oc.x, oc.y, 3).fill({ color: POWER_LINE_COLOR_ACTIVE, alpha: 0.8 });

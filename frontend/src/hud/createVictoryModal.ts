@@ -84,7 +84,7 @@ export function createVictoryModal(onRestart: () => void): VictoryModal {
         <path d="M5 12.5 L10 17.5 L19 7.5" stroke-linecap="square" stroke-linejoin="miter" />
       </svg>
     </div>
-    <h1 id="victory-title" style="margin:0;font-size:clamp(32px,4.4vh,50px);font-weight:700;line-height:1.15;letter-spacing:0.02em;color:#6EE06E;text-wrap:balance;">CHIẾN THẮNG</h1>
+    <h1 id="victory-title" style="margin:0;font-size:clamp(32px,4.4vh,50px);font-weight:700;line-height:1.15;letter-spacing:0.02em;color:#FFD37F;text-wrap:balance;">KẾT QUẢ</h1>
     <p style="margin:0;font-size:clamp(14px,1.7vh,18px);color:#C3C8D2;">Đã bảo vệ nhà chính đủ ${Math.floor(
       MATCH_DURATION_SECONDS / 60,
     )} phút</p>
@@ -198,7 +198,7 @@ export function createVictoryModal(onRestart: () => void): VictoryModal {
   return {
     element: overlay,
     show(stats: VictoryStats) {
-      waveStat.valueEl.textContent = `${Math.round(stats.waveReached)}/${Math.round(stats.totalWaves)}`;
+      waveStat.valueEl.textContent = `${Math.round(stats.waveReached)}`;
       resourceStat.valueEl.textContent = `${Math.round(stats.totalResources)}`;
       killsStat.valueEl.textContent = `${Math.round(stats.enemiesDefeated)}`;
       durationStat.valueEl.textContent = `${Math.floor(stats.durationSeconds / 60)}:${String(

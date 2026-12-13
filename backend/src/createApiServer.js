@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { GUEST_NAME } from './accounts.js';
 import { validateMatch } from './validateMatch.js';
 
 const BODY_LIMIT_BYTES = 16 * 1024;
@@ -25,10 +26,16 @@ async function readJsonBody(request) {
   }
 }
 
+function readBearerToken(request) {
+  const match = /^Bearer\s+(\S+)$/i.exec(request.headers.authorization ?? '');
+  return match ? match[1] : null;
+}
+
 /**
  * Tạo HTTP API cho bảng điểm, nhận repository để có thể kiểm thử mà không cần MongoDB.
  * @param {object} matchStore Repository có các hàm listTop và insert.
- * @param {{ allowedOrigin?: string, mapData?: object, waveData?: object }} options Cấu hình origin, dữ liệu map và wave.
+ * @param {{ allowedOrigin?: string, mapData?: object, waveData?: object, maps?: object[], accounts?: object }} options
+ *   Cấu hình origin, dữ liệu map và wave, danh sách map và dịch vụ tài khoản.
  * @returns {import('node:http').Server} HTTP server chưa bắt đầu lắng nghe.
  */
 export function createApiServer(matchStore, options = {}) {
@@ -50,7 +57,7 @@ export function createApiServer(matchStore, options = {}) {
     if (request.method === 'OPTIONS') {
       response.writeHead(204, {
         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       });
       response.end();
       return;
@@ -61,6 +68,35 @@ export function createApiServer(matchStore, options = {}) {
       if (request.method === 'GET' && url.pathname === '/api/health') {
         sendJson(response, 200, { status: 'ok' });
         return;
+      }
+      if (request.method === 'GET' && url.pathname === '/api/maps') {
+        sendJson(response, 200, { maps: options.maps ?? [] });
+        return;
+      }
+      if (['/api/register', '/api/login', '/api/logout', '/api/me'].includes(url.pathname)) {
+        const { accounts } = options;
+        if (accounts === undefined) {
+          sendJson(response, 503, { error: 'Chức năng tài khoản chưa được cấu hình.' });
+          return;
+        }
+        if (request.method === 'POST' && url.pathname === '/api/register') {
+          sendJson(response, 201, await accounts.register(await readJsonBody(request)));
+          return;
+        }
+        if (request.method === 'POST' && url.pathname === '/api/login') {
+          sendJson(response, 200, await accounts.login(await readJsonBody(request)));
+          return;
+        }
+        if (request.method === 'POST' && url.pathname === '/api/logout') {
+          await accounts.logout(readBearerToken(request));
+          sendJson(response, 200, { status: 'ok' });
+          return;
+        }
+        if (request.method === 'GET' && url.pathname === '/api/me') {
+          const user = await accounts.requireUser(readBearerToken(request));
+          sendJson(response, 200, { name: user.name });
+          return;
+        }
       }
       if (request.method === 'GET' && url.pathname === '/api/map') {
         if (options.mapData === undefined) {
@@ -89,6 +125,7 @@ export function createApiServer(matchStore, options = {}) {
             entries: entries.map((entry) => ({
               id: String(entry._id),
               playerName: entry.playerName,
+              mapName: entry.mapName,
               score: entry.score,
               outcome: entry.outcome,
               durationSeconds: entry.durationSeconds,
@@ -103,6 +140,13 @@ export function createApiServer(matchStore, options = {}) {
       }
       if (request.method === 'POST' && url.pathname === '/api/matches') {
         const match = validateMatch(await readJsonBody(request));
+        // Không tin tên client gửi: đã đăng nhập thì lấy tên tài khoản, khách thì lưu "noname".
+        if (options.accounts !== undefined && request.headers.authorization !== undefined) {
+          const user = await options.accounts.requireUser(readBearerToken(request));
+          match.playerName = user.name;
+        } else {
+          match.playerName = GUEST_NAME;
+        }
         const insertedId = await matchStore.insert(match);
         sendJson(response, 201, { id: String(insertedId) });
         return;

@@ -5,14 +5,15 @@ import { TILE_SIZE } from '../config';
 /** Cạnh ảnh thân nhện (px); cả con nhện (gồm chân) nằm gọn trong ô vuông này. */
 const ART_SIZE = 40;
 const LEG_ART_WIDTH = 18;
-/** Bốn đôi chân: độ cao khớp háng so với tâm và góc xoè (radian, 0 = ngang, âm = về phía đầu). */
-const LEG_PAIRS = [
-  { y: -6, angle: -0.75 },
-  { y: -3, angle: -0.22 },
-  { y: 0, angle: 0.28 },
-  { y: 3, angle: 0.8 },
+/** Ba đôi chân: độ cao khớp háng so với tâm và góc xoè (radian, 0 = ngang, âm = về phía đầu). */
+export const LEG_PAIRS = [
+  { y: -6, angle: -0.65 },
+  { y: -2, angle: 0.05 },
+  { y: 2, angle: 0.7 },
 ];
 const HIP_X = 4;
+/** Số đo để vẽ lại con nhện ngoài PixiJS (icon ở lobby). */
+export const SPIDER_ART = { hipX: HIP_X, legAnchorX: 1.5, legAnchorY: 0.55 };
 const SWING = 0.3;
 const LUNGE_PIXELS = 4;
 const LUNGE_SECONDS = 0.25;

@@ -21,7 +21,7 @@ export function isPowerBuilding(type: EntityType): boolean {
 }
 
 /**
- * Hai công trình nối dây điện với nhau được khi:
+ * Hai công trình đủ điều kiện nối dây (chưa tính giới hạn số dây, xem computePowerGrid) khi:
  * - Cả hai đều đã xây xong (hp > 0 && !constructing)
  * - Ít nhất một trong hai là Trụ cột nối điện (BUILDING_POWER_NODE)
  * - Khoảng cách từ tâm tới tâm không vượt quá POWER_NODE_RANGE ô.
@@ -67,9 +67,9 @@ export function computePowerGrid(entities: Entity[]): {
     adj.set(node.id, []);
   }
 
-  // Mỗi trụ nối chỉ giữ được POWER_NODE_MAX_LINKS dây. Xét cặp theo công trình mới hơn trước-sau
-  // (rồi tới khoảng cách) để xây thêm không làm đứt dây đã có.
-  const candidates: Array<{ a: Entity; b: Entity; newest: number; distance: number }> = [];
+  // Xét cặp theo công trình cũ trước (xây thêm không làm đứt dây đã có), trong cùng đợt thì dây giữa
+  // hai trụ nối đi trước, rồi tới khoảng cách.
+  const candidates: Array<{ a: Entity; b: Entity; newest: number; nodePair: boolean; distance: number }> = [];
   for (let i = 0; i < nodes.length; i++) {
     for (let j = i + 1; j < nodes.length; j++) {
       const a = nodes[i];
@@ -77,18 +77,51 @@ export function computePowerGrid(entities: Entity[]): {
       if (canPowerConnect(a, b)) {
         const ca = getEntityCenter(a);
         const cb = getEntityCenter(b);
-        candidates.push({ a, b, newest: Math.max(a.id, b.id), distance: Math.hypot(ca.x - cb.x, ca.y - cb.y) });
+        candidates.push({
+          a,
+          b,
+          newest: Math.max(a.id, b.id),
+          nodePair: a.type === BUILDING_POWER_NODE && b.type === BUILDING_POWER_NODE,
+          distance: Math.hypot(ca.x - cb.x, ca.y - cb.y),
+        });
       }
     }
   }
-  candidates.sort((x, y) => x.newest - y.newest || x.distance - y.distance);
+  candidates.sort(
+    (x, y) => x.newest - y.newest || Number(y.nodePair) - Number(x.nodePair) || x.distance - y.distance,
+  );
 
   const rawPairs: Array<[number, number]> = [];
-  const isFull = (entity: Entity): boolean =>
-    entity.type === BUILDING_POWER_NODE && (adj.get(entity.id)?.length ?? 0) >= POWER_NODE_MAX_LINKS;
-  for (const { a, b } of candidates) {
-    if (isFull(a) || isFull(b)) {
-      continue;
+  /** Số dây tới nguồn phát / trụ điện mà mỗi trụ nối đang giữ. */
+  const deviceLinks = new Map<number, number>();
+  /** Union-find: hai trụ nối đã chung lưới thì không kéo thêm dây thừa. */
+  const parent = new Map<number, number>();
+  const findRoot = (id: number): number => {
+    const up = parent.get(id);
+    return up === undefined ? id : findRoot(up);
+  };
+  const degree = (id: number): number => adj.get(id)?.length ?? 0;
+  for (const { a, b, nodePair } of candidates) {
+    if (nodePair) {
+      if (degree(a.id) >= POWER_NODE_MAX_LINKS || degree(b.id) >= POWER_NODE_MAX_LINKS) {
+        continue;
+      }
+      if (findRoot(a.id) === findRoot(b.id)) {
+        continue;
+      }
+    } else {
+      // Nguồn phát / trụ điện chỉ cắm một dây; trụ nối luôn chừa một dây cho trụ nối khác.
+      const [node, device] = a.type === BUILDING_POWER_NODE ? [a, b] : [b, a];
+      const used = deviceLinks.get(node.id) ?? 0;
+      if (degree(device.id) >= 1 || used >= POWER_NODE_MAX_LINKS - 1 || degree(node.id) >= POWER_NODE_MAX_LINKS) {
+        continue;
+      }
+      deviceLinks.set(node.id, used + 1);
+    }
+    const rootA = findRoot(a.id);
+    const rootB = findRoot(b.id);
+    if (rootA !== rootB) {
+      parent.set(rootA, rootB);
     }
     adj.get(a.id)?.push(b.id);
     adj.get(b.id)?.push(a.id);
@@ -172,9 +205,22 @@ export function computePowerGrid(entities: Entity[]): {
  * Cập nhật mạng điện mỗi khung hình (giống Mindustry, không có pin tích trữ):
  * - Đánh dấu `entity.powered` cho các công trình điện.
  * - Trụ điện nhận `powerEfficiency` = điện phát / điện cần của cụm (tối đa 1); thiếu điện thì bắn chậm lại.
+ * - unlimited (chế độ cheat): mọi công trình điện đều đủ điện 100%, không cần nguồn phát hay dây.
  */
-export function updatePowerGrid(entities: Entity[]): PowerGridState {
+export function updatePowerGrid(entities: Entity[], unlimited = false): PowerGridState {
   const { state, efficiencyByEntityId } = computePowerGrid(entities);
+
+  if (unlimited) {
+    for (const entity of entities) {
+      if (isPowerBuilding(entity.type) && !entity.constructing) {
+        state.poweredEntityIds.add(entity.id);
+        efficiencyByEntityId.set(entity.id, 1);
+      }
+    }
+    for (const link of state.links) {
+      link.active = true;
+    }
+  }
 
   for (const entity of entities) {
     if (!isPowerBuilding(entity.type)) {

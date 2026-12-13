@@ -8,6 +8,10 @@ export const MAP_HEIGHT = 100;
 export const TILE_SIZE = 32;
 /** Bán kính tầm nhìn của mỗi công trình và đơn vị đồng minh (ô map). */
 export const LINE_OF_SIGHT_RANGE = 10;
+/** Tên người chơi bật chế độ cheat (không phân biệt hoa thường). */
+export const CHEAT_PLAYER_NAME = 'cheat';
+/** Chế độ cheat: kho nhà chính luôn được nạp lại về mức này cho mỗi loại tài nguyên. */
+export const CHEAT_RESOURCE_AMOUNT = 999999;
 /** Độ đục của màn sương phủ trên địa hình chưa nhìn thấy. */
 export const VISIBILITY_SHADE_ALPHA = 0.78;
 

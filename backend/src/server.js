@@ -1,5 +1,7 @@
 import { MongoClient } from 'mongodb';
+import { createAccountService } from './accounts.js';
 import { createApiServer } from './createApiServer.js';
+import { listMaps } from './listMaps.js';
 import { loadMapBundle } from './loadMapBundle.js';
 
 const mongoUri = process.env.MONGODB_URI;
@@ -13,12 +15,34 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 }
 
 const { mapData, waveData } = await loadMapBundle(new URL('../maps/big-lake-map', import.meta.url));
+const maps = await listMaps(new URL('../maps', import.meta.url));
 const client = new MongoClient(mongoUri);
 await client.connect();
 
 const database = client.db(process.env.MONGODB_DB || undefined);
 const collection = database.collection('match_results');
 await collection.createIndex({ score: -1, finishedAt: -1 });
+
+const users = database.collection('users');
+await users.createIndex({ nameKey: 1 }, { unique: true });
+
+const userStore = {
+  async findByNameKey(nameKey) {
+    return users.findOne({ nameKey });
+  },
+  async findByTokenHash(tokenHash) {
+    return users.findOne({ sessions: tokenHash });
+  },
+  async insert(user) {
+    await users.insertOne(user);
+  },
+  async addSession(nameKey, tokenHash, maxSessions) {
+    await users.updateOne({ nameKey }, { $push: { sessions: { $each: [tokenHash], $slice: -maxSessions } } });
+  },
+  async removeSession(tokenHash) {
+    await users.updateOne({ sessions: tokenHash }, { $pull: { sessions: tokenHash } });
+  },
+};
 
 const matchStore = {
   async listTop(limit) {
@@ -30,10 +54,16 @@ const matchStore = {
   },
 };
 
+// Tài khoản bật chế độ cheat trong game (mật khẩu công khai, kết quả cheat không được lưu).
+const accounts = createAccountService(userStore);
+await accounts.ensureAccount('cheat', '1111');
+
 const server = createApiServer(matchStore, {
   allowedOrigin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:3000',
   mapData,
   waveData,
+  maps,
+  accounts,
 });
 server.listen(port, '127.0.0.1', () => {
   console.log(`DACS backend listening at http://localhost:${port}`);

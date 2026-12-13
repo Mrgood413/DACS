@@ -1,3 +1,6 @@
+import { authHeaders } from './auth';
+import { getErrorMessage, readJsonObject } from './http';
+
 export type MatchOutcome = 'victory' | 'defeat';
 
 export type MatchResult = {
@@ -10,6 +13,7 @@ export type MatchResult = {
   };
   waveReached: number;
   enemiesDefeated: number;
+  mapName?: string;
 };
 
 export type LeaderboardEntry = MatchResult & {
@@ -17,26 +21,6 @@ export type LeaderboardEntry = MatchResult & {
   score: number;
   finishedAt: string;
 };
-
-async function readJsonObject(response: Response): Promise<Record<string, unknown>> {
-  let body: unknown;
-  try {
-    body = await response.json();
-  } catch (error) {
-    if (error instanceof SyntaxError) {
-      throw new Error(`Backend phản hồi không hợp lệ (HTTP ${response.status}).`);
-    }
-    throw error;
-  }
-  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
-    throw new Error(`Backend phản hồi không hợp lệ (HTTP ${response.status}).`);
-  }
-  return body as Record<string, unknown>;
-}
-
-function getErrorMessage(body: Record<string, unknown>, fallback: string): string {
-  return typeof body.error === 'string' ? body.error : fallback;
-}
 
 /**
  * Gửi kết quả trận đấu tới backend; từ chối nếu API báo lỗi.
@@ -46,7 +30,7 @@ function getErrorMessage(body: Record<string, unknown>, fallback: string): strin
 export async function saveMatchResult(result: MatchResult): Promise<string> {
   const response = await fetch('/api/matches', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(result),
   });
   const body = await readJsonObject(response);

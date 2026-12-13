@@ -100,8 +100,7 @@ export function updateWaveHUD(
   hud: Container,
   waveTemplate: Wave | null,
   waveRuntime: WaveRuntime | null,
-  currentWaveIndex: number,
-  totalWaves: number,
+  waveNumber: number,
 ): void {
   const ref = hud as Container & {
     _waveText: Text;
@@ -114,7 +113,7 @@ export function updateWaveHUD(
     return;
   }
 
-  ref._waveText.text = `Wave: ${currentWaveIndex + 1}/${totalWaves}`;
+  ref._waveText.text = `Wave: ${waveNumber}`;
 
   let timerText = 'Time: --:--';
 
@@ -135,14 +134,12 @@ export function updateWaveHUD(
     const minutes = Math.floor(displaySeconds / 60);
     const secs = displaySeconds % 60;
     timerText = `Thời gian wave: ${minutes}:${secs.toString().padStart(2, '0')}`;
-  } else if (currentWaveIndex < totalWaves - 1) {
+  } else {
     const remaining = Math.ceil(waveTemplate.interWaveIntervalSeconds - waveRuntime.interWaveAccumulator);
     const displaySeconds = Math.max(0, remaining);
     const minutes = Math.floor(displaySeconds / 60);
     const secs = displaySeconds % 60;
     timerText = `Wave tiếp: ${minutes}:${secs.toString().padStart(2, '0')}`;
-  } else {
-    timerText = 'Wave hoàn thành';
   }
 
   ref._timerText.text = timerText;

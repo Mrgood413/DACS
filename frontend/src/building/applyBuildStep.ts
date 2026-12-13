@@ -30,7 +30,7 @@ import { dropCargo, getOreItem } from './mining';
  *   khi hp <= 0 thì xoá công trình khỏi entities và ghi id vào removedIds.
  * - 'repair': ngoài tầm thì bay lại; trong tầm thì hồi REPAIR_HP_PER_SECOND máu mỗi giây tới maxHp.
  * - 'mine': đào quặng vào kho của drone; đầy thì bay về nhà chính rồi quay lại, tới khi hàng chờ có việc khác.
- * Truyền resources thì khởi công mới trừ tài nguyên.
+ * Truyền resources thì khởi công mới trừ tài nguyên. instant (chế độ cheat) thì khởi công là xong ngay.
  */
 export function applyBuildStep(
   drone: Entity,
@@ -41,6 +41,7 @@ export function applyBuildStep(
   deltaSeconds: number,
   removedIds?: number[],
   resources?: CoreResources,
+  instant = false,
 ): Entity | null {
   const plan = queue[0];
   if (plan === undefined) {
@@ -171,6 +172,11 @@ export function applyBuildStep(
     const site = createConstructionSite(getNextEntityId(entities), plan.type, plan.x, plan.y, plan.rotation);
     entities.push(site);
     plan.entityId = site.id;
+    if (instant) {
+      site.hp = site.maxHp;
+      site.constructing = false;
+      queue.shift();
+    }
     return site;
   }
 

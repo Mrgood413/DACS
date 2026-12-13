@@ -255,7 +255,7 @@ describe('drawEntity', () => {
     expect(router.children[0].rotation).toBe(0);
   });
 
-  it('nhện ghép từ thân + 8 chân, đặt giữa ô và quay theo hướng đi; nhện nhỏ là bản thu nhỏ', () => {
+  it('nhện ghép từ thân + 6 chân, đặt giữa ô và quay theo hướng đi; nhện nhỏ là bản thu nhỏ', () => {
     const art = artOf({ [ART_KEYS.spiderBody]: sized(40), [ART_KEYS.spiderLeg]: sized(18, 10) });
     const bug = createEntity(UNIT_BUG, 0, 0);
     bug.enemyFacingAngle = Math.PI / 2;
@@ -263,7 +263,7 @@ describe('drawEntity', () => {
     expect(spider.position.x).toBe(TILE_SIZE / 2);
     expect(spider.rotation).toBeCloseTo(Math.PI);
     expect(spider.scale.x).toBeCloseTo((SPIDER_SIZE_TILES * TILE_SIZE) / 40);
-    expect((spider.children[0] as Container).children).toHaveLength(10); // 8 chân + thân + lớp loé sáng
+    expect((spider.children[0] as Container).children).toHaveLength(8); // 8 chân + thân + lớp loé sáng
 
     const small = drawEntity(createEntity(UNIT_SMALL_SPIDER, 0, 0), art).children[0] as Container;
     expect(small.scale.x).toBeCloseTo((SMALL_SPIDER_SIZE_TILES * TILE_SIZE) / 40);

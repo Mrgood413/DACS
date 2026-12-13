@@ -208,7 +208,7 @@ function buildJobs() {
   add('windmill/parts/base.png', svg('0 0 32 32', pick(windmill, 0, 1)), 32, 32);
   add('windmill/parts/rotor.png', svg('-4 -4 40 40', pick(windmill, 1, 6)), 32, 32);
 
-  // Nhện: một thân và một chân; game ghép 8 chân (lật cho bên trái) và cho cử động. Nhện nhỏ dùng chung, thu nhỏ.
+  // Nhện: một thân và một chân; game ghép 6 chân (lật cho bên trái) và cho cử động. Nhện nhỏ dùng chung, thu nhỏ.
   for (const [part, width, height] of [['body', 40, 40], ['leg', 18, 10]]) {
     const content = readFileSync(join(SOURCE_DIR, `spider_${part}.svg`), 'utf8');
     jobs.push({ path: `enemies/spider/parts/${part}.png`, content, width, height, scale: 1 });
