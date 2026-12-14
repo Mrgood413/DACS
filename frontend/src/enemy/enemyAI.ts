@@ -269,7 +269,8 @@ export function updateEnemyAI(
         enemy.enemyLastAttackTime = (enemy.enemyLastAttackTime ?? 0) + deltaSeconds;
         while (enemy.enemyLastAttackTime >= ENEMY_ATTACK_INTERVAL) {
           enemy.enemyLastAttackTime -= ENEMY_ATTACK_INTERVAL;
-          target.hp = Math.max(0, target.hp - (enemy.type === UNIT_SMALL_SPIDER ? SMALL_SPIDER_DAMAGE : ENEMY_DAMAGE));
+          const baseDamage = enemy.type === UNIT_SMALL_SPIDER ? SMALL_SPIDER_DAMAGE : ENEMY_DAMAGE;
+          target.hp = Math.max(0, target.hp - Math.round(baseDamage * (enemy.enemyDamageScale ?? 1)));
           if (target.type !== BUILDING_CORE && target.hp <= 0) {
             const idx = entities.indexOf(target);
             if (idx !== -1) {

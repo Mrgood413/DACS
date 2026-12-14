@@ -8,7 +8,6 @@ import {
   BUILDING_ROUTER,
   BUILDING_TURRET,
   BUILDING_WINDMILL,
-  CONSTRUCTION_MIN_ALPHA,
   CONVEYOR_BELT_CYCLE_SECONDS,
   isEnemyType,
   TILE_SIZE,
@@ -68,9 +67,8 @@ export class EntityLayer extends Container {
     const bounds = this.mapWidth > 0 && this.mapHeight > 0 ? { width: this.mapWidth, height: this.mapHeight } : undefined;
     if (bounds !== undefined) {
       view.visible = isEntityVisibleInMap(entity, bounds) && this.isEnemyVisible(entity);
-      view.alpha = getConstructionAlpha(entity) * getMapOverlapRatio(entity, bounds);
+      view.alpha = getMapOverlapRatio(entity, bounds);
     } else {
-      view.alpha = getConstructionAlpha(entity);
       view.visible = this.isEnemyVisible(entity);
       if (isEnemyType(entity.type) && (entity.x + entity.width <= 0 || entity.y + entity.height <= 0)) {
         view.visible = false;
@@ -82,6 +80,7 @@ export class EntityLayer extends Container {
       this.addChildAt(view, this.buildingCount);
       this.buildingCount++;
     }
+    view.syncBuildReveal(entity);
     this.entityViews.push(view);
     this.viewsById.set(entity.id, view);
   }
@@ -126,9 +125,9 @@ export class EntityLayer extends Container {
     const halfWidth = (core.width * TILE_SIZE) / 2;
     const height = core.height * TILE_SIZE;
     if (coreView !== undefined) {
-      // Co giãn quanh mép dưới cho giống vật nặng đáp đất.
-      coreView.pivot.set(halfWidth, height);
-      coreView.position.set(core.x * TILE_SIZE + halfWidth, core.y * TILE_SIZE + height + pose.offsetY);
+      // Co giãn quanh tâm: lúc rơi to dần về đúng cỡ, lúc chạm đất thì nảy bẹp.
+      coreView.pivot.set(halfWidth, height / 2);
+      coreView.position.set(core.x * TILE_SIZE + halfWidth, core.y * TILE_SIZE + height / 2 + pose.offsetY);
       coreView.scale.set(pose.scaleX, pose.scaleY);
       coreView.visible = pose.coreVisible;
       coreView.setCoreOpen(pose.doorOpen);
@@ -172,7 +171,7 @@ export class EntityLayer extends Container {
   }
 
   /**
-   * Cập nhật hình theo dữ liệu thực thể: vị trí (đơn vị đang di chuyển), độ mờ (công trình đang xây),
+   * Cập nhật hình theo dữ liệu thực thể: vị trí (đơn vị đang di chuyển), phần đã đắp (công trình đang xây),
    * hướng ngắm/di chuyển và khả năng hiển thị trong ranh giới bản đồ. Gọi mỗi khung hình.
    * Thực thể chưa được vẽ (id không có trong lớp) thì bỏ qua.
    * @param entities Danh sách thực thể mới nhất (toạ độ có thể là số lẻ khi đang di chuyển).
@@ -180,9 +179,16 @@ export class EntityLayer extends Container {
    */
   updateViews(entities: Entity[], map?: Pick<EnvironmentMap, 'width' | 'height'>): void {
     const bounds = map ?? (this.mapWidth > 0 && this.mapHeight > 0 ? { width: this.mapWidth, height: this.mapHeight } : undefined);
+    // Công trình đang bị xoá giữ nguyên hình (chỉ thanh máu tụt), không "tháo" dần các ô đã đắp.
+    const removing = new Set(
+      entities.flatMap((entity) => (entity.work?.action === 'deconstruct' ? [entity.work.targetId] : [])),
+    );
     for (const entity of entities) {
       const view = this.viewsById.get(entity.id);
       if (view !== undefined) {
+        if (!removing.has(entity.id)) {
+          view.syncBuildReveal(entity);
+        }
         const nextX = entity.x * TILE_SIZE;
         const nextY = entity.y * TILE_SIZE;
         view.position.set(nextX, nextY);
@@ -190,10 +196,10 @@ export class EntityLayer extends Container {
         view.updateEnemyFacing(entity.enemyFacingAngle);
         if (bounds !== undefined) {
           view.visible = isEntityVisibleInMap(entity, bounds) && this.isEnemyVisible(entity);
-          view.alpha = getConstructionAlpha(entity) * getMapOverlapRatio(entity, bounds);
+          view.alpha = getMapOverlapRatio(entity, bounds);
         } else {
           view.visible = this.isEnemyVisible(entity);
-          view.alpha = getConstructionAlpha(entity);
+          view.alpha = 1;
         }
       }
     }
@@ -241,6 +247,7 @@ export class EntityLayer extends Container {
           view.stepRecoil(deltaSeconds);
           break;
         default:
+          view.animateDrone(entity, deltaSeconds);
           view.animateEnemy(entity);
           view.stepEnemyFacing(deltaSeconds);
           view.stepHitFlash(deltaSeconds);
@@ -275,19 +282,6 @@ function getMapOverlapRatio(
     return 1;
   }
   return Math.max(0, Math.min(1, (overlapX * overlapY) / area));
-}
-
-/**
- * Độ mờ của hình thực thể: công trình đang xây mờ dần từ CONSTRUCTION_MIN_ALPHA (0 máu) tới rõ hẳn (đầy máu).
- * @param entity Thực thể.
- * @returns 1 nếu không đang xây; ngược lại một số trong [CONSTRUCTION_MIN_ALPHA, 1].
- */
-function getConstructionAlpha(entity: Entity): number {
-  if (!entity.constructing || entity.maxHp <= 0) {
-    return 1;
-  }
-  const progress = Math.max(0, Math.min(1, entity.hp / entity.maxHp));
-  return CONSTRUCTION_MIN_ALPHA + (1 - CONSTRUCTION_MIN_ALPHA) * progress;
 }
 
 /**

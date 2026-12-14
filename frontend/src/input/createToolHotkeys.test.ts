@@ -11,8 +11,8 @@ describe('createToolHotkeys', () => {
       buildPressed: false,
       deconstructPressed: false,
       interactPressed: false,
-      nudgeX: 0,
-      nudgeY: 0,
+      menuX: 0,
+      menuY: 0,
     });
   });
 
@@ -39,8 +39,8 @@ describe('createToolHotkeys', () => {
       buildPressed: false,
       deconstructPressed: false,
       interactPressed: false,
-      nudgeX: 0,
-      nudgeY: 0,
+      menuX: 0,
+      menuY: 0,
     });
   });
 
@@ -62,6 +62,6 @@ describe('createToolHotkeys', () => {
     target.dispatchEvent(keyEvent({ code: 'KeyE', key: 'e', repeat: false }));
     target.dispatchEvent(keyEvent({ code: 'KeyR', key: 'r', repeat: false }));
     clearToolHotkeys(hotkeys);
-    expect(hotkeys).toEqual({ buildPressed: false, deconstructPressed: false, interactPressed: false, nudgeX: 0, nudgeY: 0 });
+    expect(hotkeys).toEqual({ buildPressed: false, deconstructPressed: false, interactPressed: false, menuX: 0, menuY: 0 });
   });
 });

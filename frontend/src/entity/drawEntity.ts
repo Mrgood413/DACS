@@ -1,6 +1,9 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import type { Texture } from 'pixi.js';
 import {
+  BUILD_CELL_SIZE,
+  BUILD_GHOST_ALPHA,
+  BUILD_HOT_CELLS,
   BUILDING_BANNER,
   BUILDING_CORE,
   BUILDING_DRILL,
@@ -20,6 +23,7 @@ import {
   SMALL_SPIDER_SIZE_TILES,
   SPIDER_SIZE_TILES,
   UNIT_SMALL_SPIDER,
+  UNIT_DRONE,
   WINDMILL_BLADE_SPEED,
 } from '../config';
 import {
@@ -30,7 +34,9 @@ import {
   SINGLE_ART_KEY_BY_TYPE,
 } from '../render/buildingArt';
 import type { ConveyorShape } from '../render/buildingArt';
+import { getBuildCells } from '../render/getBuildCells';
 import type { Entity } from '../types';
+import { DroneRig } from './droneRig';
 import { SpiderRig } from './spiderRig';
 
 /** Tra ảnh theo khoá (xem render/buildingArt.ts); trả về undefined nếu chưa có ảnh đó. */
@@ -53,6 +59,7 @@ export class EntityView extends Container {
   private aimElapsed = TURRET_TURN_SECONDS;
   private hitFlashSecondsLeft = 0;
   private spider: SpiderRig | undefined;
+  private drone: DroneRig | undefined;
   private lastX: number | undefined;
   private lastY = 0;
   private rotor: Sprite | undefined;
@@ -67,6 +74,73 @@ export class EntityView extends Container {
   private doorOpen = 0;
   private doorRestX = 0;
   private facingTarget: number | undefined;
+  private reveal:
+    | { content: Container; ghost: EntityView; mask: Graphics; hot: Graphics; cells: number }
+    | undefined;
+
+  /**
+   * Công trình đang xây: bóng mờ cả khối, phần đã đắp hiện rõ dần từng ô nhỏ. Chỉ quét trong ô của công trình,
+   * phần nhô lên trên (nòng súng) hiện ra khi xây xong.
+   * @param entity Công trình; xây xong (hoặc không đang xây) thì hình trở lại bình thường.
+   */
+  syncBuildReveal(entity: Entity): void {
+    if (!entity.constructing || entity.maxHp <= 0) {
+      this.endBuildReveal();
+      return;
+    }
+    if (this.reveal === undefined) {
+      if (this.art === undefined || this.children.length === 0) {
+        return;
+      }
+      const content = new Container();
+      // Chép danh sách trước khi chuyển: removeChildren() của Pixi trả về thứ tự ngược, làm đế đè lên đầu súng.
+      content.addChild(...[...this.children]);
+      const ghost = drawEntity(entity, this.art);
+      ghost.alpha = BUILD_GHOST_ALPHA;
+      const mask = new Graphics();
+      const hot = new Graphics();
+      this.addChild(ghost, content, mask, hot);
+      content.mask = mask;
+      this.reveal = { content, ghost, mask, hot, cells: -1 };
+    }
+
+    const columns = (entity.width * TILE_SIZE) / BUILD_CELL_SIZE;
+    const rows = (entity.height * TILE_SIZE) / BUILD_CELL_SIZE;
+    const progress = Math.max(0, Math.min(1, entity.hp / entity.maxHp));
+    const count = Math.floor(progress * columns * rows);
+    if (count === this.reveal.cells) {
+      return;
+    }
+    const { content, mask, hot } = this.reveal;
+    this.reveal.cells = count;
+    content.visible = count > 0;
+    mask.clear();
+    hot.clear();
+    getBuildCells(count, columns, rows).forEach((cell, index) => {
+      const x = cell.x * BUILD_CELL_SIZE;
+      const y = cell.y * BUILD_CELL_SIZE;
+      mask.rect(x, y, BUILD_CELL_SIZE, BUILD_CELL_SIZE).fill(0xffffff);
+      // Ô vừa đắp còn nóng sáng.
+      const age = (count - index) / BUILD_HOT_CELLS;
+      if (age < 1) {
+        hot.rect(x, y, BUILD_CELL_SIZE, BUILD_CELL_SIZE).fill({ color: 0xfff1cc, alpha: 1 - age });
+      }
+    });
+  }
+
+  private endBuildReveal(): void {
+    if (this.reveal === undefined) {
+      return;
+    }
+    const { content, ghost, mask, hot } = this.reveal;
+    this.reveal = undefined;
+    content.mask = null;
+    content.visible = true;
+    for (const child of [ghost, mask, hot]) {
+      this.removeChild(child);
+      child.destroy({ children: true });
+    }
+  }
 
   setArt(art: ArtLookup | undefined): void {
     this.art = art;
@@ -102,6 +176,7 @@ export class EntityView extends Container {
 
   /** Cập nhật kiểu nối và khung hình vạch của băng chuyền/junction; chỉ đổi ảnh khi có thay đổi. */
   setBeltState(shape: ConveyorShape, frame: number): void {
+    this.reveal?.ghost.setBeltState(shape, frame);
     if (this.beltSprite === undefined || (shape === this.conveyorShape && frame === this.beltFrame)) {
       return;
     }
@@ -190,6 +265,22 @@ export class EntityView extends Container {
 
   setSpider(spider: SpiderRig): void {
     this.spider = spider;
+  }
+
+  setDrone(drone: DroneRig): void {
+    this.drone = drone;
+  }
+
+  /** Cho drone nhấp nhô và quay đầu theo vận tốc. Gọi mỗi khung hình. */
+  animateDrone(entity: Entity, deltaSeconds: number): void {
+    // Đang đào / xây / sửa / xoá thì quay mũi về mục tiêu.
+    const target =
+      entity.miningTile !== undefined ? { x: entity.miningTile.x + 0.5, y: entity.miningTile.y + 0.5 } : entity.work;
+    const aim =
+      target === undefined
+        ? undefined
+        : { x: target.x - entity.x - entity.width / 2, y: target.y - entity.y - entity.height / 2 };
+    this.drone?.animate(deltaSeconds, entity.vx ?? 0, entity.vy ?? 0, aim);
   }
 
   /** Cho nhện cử động theo dữ liệu mới nhất: bước chân khi di chuyển, chồm tới khi tấn công. */
@@ -418,6 +509,14 @@ export function drawEntity(entity: Entity, getArt?: ArtLookup): EntityView {
   const key = SINGLE_ART_KEY_BY_TYPE[entity.type];
   const texture = key === undefined ? undefined : getArt(key);
   if (texture === undefined) {
+    return container;
+  }
+
+  if (entity.type === UNIT_DRONE) {
+    const drone = new DroneRig(texture, entity.width);
+    drone.position.set(centerX, centerY);
+    container.addChild(drone);
+    container.setDrone(drone);
     return container;
   }
 

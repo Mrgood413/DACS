@@ -128,7 +128,7 @@ export function getHoverInfo(
     case BUILDING_ELECTRIC_TURRET:
     case BUILDING_WINDMILL:
     case BUILDING_POWER_NODE: {
-      const { state, gridByEntityId } = computePowerGrid(entities);
+      const { state, gridByEntityId } = computePowerGrid(entities, map);
       const grid = gridByEntityId.get(entity.id) ?? { generated: 0, demand: 0 };
       lines.push(`Lưới điện: phát ${grid.generated} / cần ${grid.demand}`);
       if (entity.type === BUILDING_ELECTRIC_TURRET) {

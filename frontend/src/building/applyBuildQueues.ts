@@ -27,9 +27,10 @@ export function applyBuildQueues(
   instant = false,
 ): Entity[] {
   const created: Entity[] = [];
-  // Tia đào chỉ hiện ở khung hình drone thật sự đang đào.
+  // Tia nano chỉ hiện ở khung hình drone thật sự đang làm.
   for (const entity of entities) {
     delete entity.miningTile;
+    delete entity.work;
   }
   for (const [droneId, queue] of buildQueues) {
     const drone = entities.find((entity) => entity.id === droneId);

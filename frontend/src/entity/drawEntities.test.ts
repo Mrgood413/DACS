@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Rectangle, Sprite, Texture } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import {
+  BUILD_GHOST_ALPHA,
   BUILDING_BANNER,
   BUILDING_CORE,
   BUILDING_DRILL,
@@ -72,17 +73,34 @@ describe('drawEntities', () => {
     expect(layer.children[0].position.y).toBe(4 * TILE_SIZE);
   });
 
-  it('updateViews: công trình đang xây mờ dần theo máu (0 máu → 0.4, nửa máu → 0.7, xong → 1)', () => {
-    const site = createConstructionSite(3, BUILDING_CORE, 0, 0);
-    const layer = drawEntities([site]);
-    expect(layer.children[0].alpha).toBeCloseTo(0.4);
-    site.hp = 500;
+  it('công trình đang xây: đắp dần từng ô, không mờ; đang bị xoá thì giữ nguyên phần đã đắp; xong thì bỏ bóng', () => {
+    const site = createConstructionSite(3, BUILDING_TURRET, 0, 0);
+    const layer = drawEntities([site], fullArt());
+    const view = layer.children[0] as Container;
+    const [ghost, content, mask] = view.children as Container[];
+    // Giữ đúng thứ tự lớp ảnh như hình thường: đế ở dưới, đầu súng (gồm nòng và thân) ở trên.
+    expect(content.children.map((child) => child.children.length)).toEqual([0, 2]);
+    expect(view.alpha).toBe(1);
+    expect(ghost.alpha).toBeCloseTo(BUILD_GHOST_ALPHA);
+    expect(content.visible).toBe(false);
+
+    site.hp = site.maxHp / 2;
     layer.updateViews([site]);
-    expect(layer.children[0].alpha).toBeCloseTo(0.7);
-    site.hp = 1000;
+    expect(content.visible).toBe(true);
+    // Nửa máu = nửa dưới của ô 32×32.
+    expect(mask.getLocalBounds().minY).toBeCloseTo(TILE_SIZE / 2);
+
+    const drone = { ...createEntity(UNIT_DRONE, 1, 1), id: 9 };
+    drone.work = { action: 'deconstruct', targetId: 3, x: 0.5, y: 0.5 };
+    site.hp = 1;
+    layer.updateViews([drone, site]);
+    expect(mask.getLocalBounds().minY).toBeCloseTo(TILE_SIZE / 2);
+
+    site.hp = site.maxHp;
     site.constructing = false;
     layer.updateViews([site]);
-    expect(layer.children[0].alpha).toBe(1);
+    expect(view.children).toEqual([content]);
+    expect(content.mask).toBeFalsy();
   });
 
   it('removeEntity: xoá hình công trình; công trình thêm sau vẫn nằm dưới đơn vị', () => {

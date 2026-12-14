@@ -20,7 +20,7 @@ import { shouldShowHealthBar } from './shouldShowHealthBar';
  * Công trình thường: thanh máu xanh theo tỉ lệ hp/maxHp.
  * Enemy (bug) bị thương: thanh máu đỏ theo tỉ lệ hp/maxHp.
  * Trụ súng đã xây xong: thanh đạn (đen → vàng, theo ammo/maxAmmo; trụ điện theo lượng điện), dùng cùng luật hiển thị như thanh máu.
- * Trụ súng đang xây: vẫn hiện thanh máu xây dựng như bình thường.
+ * Trụ súng đang xây, đang được sửa hoặc đang bị xoá: hiện thanh máu để thấy máu tăng / tụt.
  * graphics phải nằm trong lớp thế giới (di chuyển theo camera).
  * @param graphics Graphics dùng riêng cho thanh máu/đạn.
  * @param entities Danh sách thực thể.
@@ -33,6 +33,9 @@ export function drawHealthBars(
   visibleEnemyIds?: ReadonlySet<number>,
 ): void {
   graphics.clear();
+  const hpWorkIds = new Set(
+    entities.flatMap((entity) => (entity.work && entity.work.action !== 'build' ? [entity.work.targetId] : [])),
+  );
   for (const entity of entities) {
     if (
       isEnemyType(entity.type) &&
@@ -48,7 +51,7 @@ export function drawHealthBars(
     const y = (entity.y + entity.height) * TILE_SIZE + HEALTH_BAR_OFFSET;
     const width = entity.width * TILE_SIZE;
     const isTurret = entity.type === BUILDING_TURRET || entity.type === BUILDING_ELECTRIC_TURRET;
-    if (isTurret && !entity.constructing) {
+    if (isTurret && !entity.constructing && !hpWorkIds.has(entity.id)) {
       const maxAmmo = entity.maxAmmo ?? 0;
       const ammo = entity.ammo ?? 0;
       // Trụ điện không có đạn: thanh này cho biết lượng điện đang được cấp.

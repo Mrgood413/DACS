@@ -57,6 +57,7 @@ import {
   createDroneToolState,
   exitDroneToolMode,
   selectBuildTypeInMenu,
+  stepBuildSelection,
   toggleBuildMode,
   toggleDeconstructMode,
   toggleInteractMode,
@@ -96,13 +97,13 @@ import { createResourceCounter } from './hud/createResourceCounter';
 import { ART_KEYS } from './render/buildingArt';
 import { CombatEffects } from './render/combatEffects';
 import { drawCoreIntroEffects, getCoreIntroPose, INTRO_TOTAL_SECONDS } from './render/coreIntro';
+import { NanoEffects } from './render/nanoEffects';
 import { drawBullets } from './logistics/drawBullets';
-import { cancelMining, drawMiningBeams, dropCargo, getOreItem, toggleMinePlan } from './building/mining';
+import { cancelMining, dropCargo, getOreItem, toggleMinePlan } from './building/mining';
 import { getBuildCost, getUnaffordableTypes, limitByResources } from './building/buildCost';
 import { CostTooltip } from './building/costTooltip';
 import { getHoverInfo } from './hud/getHoverInfo';
 import { HoverPanel } from './hud/hoverPanel';
-import { getLockedTile, nudgeCursor, type CursorLock } from './input/buildCursor';
 import { glideUnits } from './unit/applyUnitMovement';
 import { drawConveyorItems } from './logistics/drawConveyorItems';
 import { updateSinkingItems, type SinkingItem } from './logistics/sinkingItems';
@@ -122,6 +123,8 @@ import { createSettingsModal } from './hud/createSettingsModal';
 import { createGameOverModal, shouldTriggerGameOver, type GameOverStats } from './hud/createGameOverModal';
 import { createVictoryModal } from './hud/createVictoryModal';
 import { getNextWaveIndex } from './spawn/getNextWaveIndex';
+import { getCycleWave } from './spawn/getCycleWave';
+import { applyCycleScaling, getWaveCycle } from './enemy/applyCycleScaling';
 import { updateEnemyAI } from './enemy/enemyAI';
 import { saveMatchResult, type MatchResult } from './api/matches';
 import { createLobbyUI } from './ui/createLobbyUI';
@@ -136,12 +139,20 @@ import type {
   WaveRuntime,
 } from './spawn/types';
 
+/** Lề nới thêm quanh bản đồ cho vùng cắt thực thể trong màn mở đầu (pixel). */
+const INTRO_MASK_MARGIN = 1024;
+
 /**
- * Điểm bắt đầu của frontend: tải map Tiled từ backend rồi dựng thế giới, nhà chính, drone,
- * camera, minimap, chọn drone và menu xây dựng.
+ * Điểm bắt đầu của frontend: hiện sảnh trên nền đen; tới lần vào trận đầu tiên mới dựng thế giới,
+ * nhà chính, drone, camera, minimap, chọn drone và menu xây dựng.
  */
 export async function main(): Promise<void> {
-  let gameReady = false;
+  let worldReady = false;
+  /** Gọi khi người chơi bấm vào trận lần đầu, để bắt đầu dựng thế giới. */
+  let requestWorld = (): void => {};
+  const worldRequested = new Promise<void>((resolve) => {
+    requestWorld = resolve;
+  });
   let hasStarted = false;
   // Gán sau khi dựng thế giới; bấm Bắt đầu ở sảnh sẽ chạy màn nhà chính đáp xuống.
   let startIntro = (): void => {};
@@ -151,15 +162,16 @@ export async function main(): Promise<void> {
   let matchElapsedSeconds = 0;
   let matchSavePromise: Promise<void> = Promise.resolve();
   const lobbyUI = createLobbyUI((playerName, mapName) => {
-    if (!gameReady) {
-      return;
-    }
     currentPlayerName = playerName;
     currentMapName = mapName;
     matchElapsedSeconds = 0;
     hasStarted = true;
     document.body.dataset.state = 'playing';
-    startIntro();
+    if (worldReady) {
+      startIntro();
+    } else {
+      requestWorld();
+    }
   });
   document.body.appendChild(lobbyUI.element);
   lobbyUI.showStart();
@@ -169,6 +181,13 @@ export async function main(): Promise<void> {
   const map = gameMap.environment;
   const spawnNodeGroups = gameMap.spawnNodeGroups;
   const matchDurationSeconds = waveBundle.matchDurationSeconds || MATCH_DURATION_SECONDS;
+  // Sảnh chỉ cần dữ liệu map để xem trước ở "Tạo trận"; khung vẽ và ảnh chờ tới khi vào trận.
+  lobbyUI.setMapDetails(map, waveBundle.waves);
+  lobbyUI.setReady(true);
+  if (new URLSearchParams(window.location.search).has('testOutcome')) {
+    requestWorld();
+  }
+  await worldRequested;
   const app = await createApp();
 
   // Tải asset cho mọi thực thể và tường môi trường trước khi dựng thế giới.
@@ -195,9 +214,14 @@ export async function main(): Promise<void> {
   entityLayer.setMapBounds(map.width, map.height);
   entityLayer.setVisibleEnemyIds(visibleEnemyIds);
   // Cắt vùng hiển thị thực thể theo đúng ranh giới map để kẻ địch chỉ lộ hình khi bước ra từ viền đen.
-  const entityMapMask = new Graphics()
-    .rect(0, 0, map.width * TILE_SIZE, map.height * TILE_SIZE)
-    .fill(0xffffff);
+  const entityMapMask = new Graphics();
+  const setEntityMapMask = (margin: number): void => {
+    entityMapMask
+      .clear()
+      .rect(-margin, -margin, map.width * TILE_SIZE + margin * 2, map.height * TILE_SIZE + margin * 2)
+      .fill(0xffffff);
+  };
+  setEntityMapMask(0);
   world.addChild(entityMapMask);
   entityLayer.mask = entityMapMask;
   world.addChild(entityLayer);
@@ -214,16 +238,15 @@ export async function main(): Promise<void> {
   // Đạn do trụ súng bắn ra (vẽ lại mỗi khung hình, nằm trên thực thể).
   const bulletGraphics = new Graphics();
   world.addChild(bulletGraphics);
-  // Chớp nòng, tia lửa trúng đạn, sét; tia lửa và chớp sáng lúc nhà chính đáp.
+  // Chớp nòng, tia lửa trúng đạn, sét.
   const combatEffects = new CombatEffects();
   const combatGraphics = new Graphics();
   combatGraphics.blendMode = 'add';
-  const introSparkGraphics = new Graphics();
-  introSparkGraphics.blendMode = 'add';
-  const introFlashGraphics = new Graphics();
-  world.addChild(combatGraphics, introSparkGraphics, introFlashGraphics);
-  const miningBeams = new Graphics();
-  world.addChild(miningBeams);
+  world.addChild(combatGraphics);
+  // Tia nano của drone khi đào / xây / sửa / xoá.
+  const nanoGraphics = new Graphics();
+  const nanoEffects = new NanoEffects();
+  world.addChild(nanoGraphics);
   // Thanh máu / thanh đạn dưới công trình (vẽ lại mỗi khung hình).
   const healthBars = new Graphics();
   world.addChild(healthBars);
@@ -421,8 +444,6 @@ export async function main(): Promise<void> {
   let previewGhostsKey = '';
   // Hướng xoay công trình sắp đặt (0–3), đổi bằng phím Space hoặc Shift + lăn chuột.
   let buildRotation = 0;
-  // Ô xem trước đã dịch bằng WASD (null = ô dưới chuột).
-  let cursorLock: CursorLock | null = null;
   // Camera bắt đầu ở tâm nhà chính (thực thể đầu tiên của createStartingEntities), zoom mặc định 1.0.
   const startEntity = entities[0];
   let camera: Camera =
@@ -455,7 +476,7 @@ export async function main(): Promise<void> {
     world.y += pose.shakeY * cameraZoom;
     entityLayer.updateViews(entities, map);
     entityLayer.applyCoreIntro(entities, pose);
-    drawCoreIntroEffects(introBackGraphics, introSparkGraphics, introFlashGraphics, center.x, center.y, seconds);
+    drawCoreIntroEffects(introBackGraphics, center.x, center.y, seconds);
     drawMinimapCameraRect(
       minimapCamera,
       getMinimapCameraRect(camera, app.screen.width, app.screen.height, map, minimapMaxSize, cameraZoom),
@@ -466,9 +487,8 @@ export async function main(): Promise<void> {
     introSeconds = null;
     cameraZoom = CAMERA_ZOOM_DEFAULT;
     introBackGraphics.clear();
-    introSparkGraphics.clear();
-    introFlashGraphics.clear();
     entityLayer.endCoreIntro(entities);
+    setEntityMapMask(0);
   }
 
   /** Chế độ cheat: nạp đầy kho nhà chính. */
@@ -486,6 +506,8 @@ export async function main(): Promise<void> {
     updateVisibility(true);
     healthBars.clear();
     selectedMarkers.clear();
+    // Nhà chính rơi từ ngoài màn hình nên tạm nới vùng cắt, kẻo bị xén khi bản đồ có nhà ở gần mép trên.
+    setEntityMapMask(INTRO_MASK_MARGIN);
     renderIntro(0);
   };
 
@@ -633,8 +655,8 @@ export async function main(): Promise<void> {
     selectedIds = [];
     droneToolState = createDroneToolState();
     buildRotation = 0;
-    cursorLock = null;
-    miningBeams.clear();
+    nanoGraphics.clear();
+    nanoEffects.clear();
     buildMenu.visible = true;
     buildModeBar.visible = false;
     buildMenuDrawnKey = '';
@@ -669,7 +691,7 @@ export async function main(): Promise<void> {
     drawHealthBars(healthBars, entities, null, visibleEnemyIds);
     drawSelectedUnits(selectedMarkers, entities, selectedIds);
     resourceCounter.update(coreResources, app.screen.width, app.screen.height);
-    updateWaveHUD(waveHUD, waveTemplate, waveRuntime, waveNumber);
+    updateWaveHUD(waveHUD, waveTemplate, waveRuntime, waveNumber, getWaveCycle(waveNumber, waveTemplates.length));
     drawMinimapCameraRect(
       minimapCamera,
       getMinimapCameraRect(camera, app.screen.width, app.screen.height, map, minimapMaxSize, cameraZoom),
@@ -723,16 +745,17 @@ export async function main(): Promise<void> {
   settingsButton.updateLayout(app.screen.width, app.screen.height);
   settingsButton.element.style.display = 'none';
   resourceCounter.update(coreResources, app.screen.width, app.screen.height);
-  updateWaveHUD(waveHUD, waveTemplate, waveRuntime, waveNumber);
+  updateWaveHUD(waveHUD, waveTemplate, waveRuntime, waveNumber, getWaveCycle(waveNumber, waveTemplates.length));
   drawBuildMenu(buildMenu, buildMenuLayout, [], null);
   drawBuildModeBar(buildModeBar, buildModeBarLayout, droneToolState.mode);
   drawMinimapCameraRect(
     minimapCamera,
     getMinimapCameraRect(camera, app.screen.width, app.screen.height, map, minimapMaxSize, cameraZoom),
   );
-  gameReady = true;
-  lobbyUI.setMapDetails(map, waveTemplates);
-  lobbyUI.setReady(true);
+  worldReady = true;
+  if (hasStarted) {
+    startIntro();
+  }
 
   const testOutcome = searchParams.get('testOutcome');
   if (testOutcome === 'defeat' || testOutcome === 'victory') {
@@ -747,7 +770,7 @@ export async function main(): Promise<void> {
     entityLayer.updateViews(entities, map);
     drawHealthBars(healthBars, entities, null, visibleEnemyIds);
     resourceCounter.update(coreResources, app.screen.width, app.screen.height);
-    updateWaveHUD(waveHUD, waveTemplate, waveRuntime, waveNumber);
+    updateWaveHUD(waveHUD, waveTemplate, waveRuntime, waveNumber, getWaveCycle(waveNumber, waveTemplates.length));
     drawMinimapCameraRect(
       minimapCamera,
       getMinimapCameraRect(camera, app.screen.width, app.screen.height, map, minimapMaxSize, cameraZoom),
@@ -872,8 +895,8 @@ export async function main(): Promise<void> {
     } else {
       droneToolState = exitDroneToolMode(droneToolState);
     }
-    const nudgeX = toolHotkeys.nudgeX;
-    const nudgeY = toolHotkeys.nudgeY;
+    // WASD chuyển loại công trình đang chọn trong menu xây.
+    droneToolState = stepBuildSelection(droneToolState, buildableTypes, toolHotkeys.menuX, toolHotkeys.menuY);
     clearToolHotkeys(toolHotkeys);
 
     buildMenuLayout = getBuildMenuLayout(
@@ -920,13 +943,6 @@ export async function main(): Promise<void> {
     const dragStartWorld = getMouseWorldPosition(mouse.dragStartX, mouse.dragStartY, world);
     const dragStartTile = getTileAt(dragStartWorld.x, dragStartWorld.y);
 
-    // WASD dịch ô công trình muốn xây; chuột di chuyển thì ô lại bám theo chuột.
-    if (droneToolState.mode !== 'build') {
-      cursorLock = null;
-    } else if ((nudgeX !== 0 || nudgeY !== 0) && mouseWorld !== null) {
-      cursorLock = nudgeCursor(cursorLock, mouse.x, mouse.y, getTileAt(mouseWorld.x, mouseWorld.y), nudgeX, nudgeY, map);
-    }
-
     // Xử lý thả chuột trái bằng vị trí và Shift lúc thả (clicks.left*), không dùng mouse.x vì chuột có thể đã đi tiếp.
     if (clicks.leftReleased) {
       if (isOverBuildMenu(mouse.dragStartX, mouse.dragStartY)) {
@@ -941,8 +957,7 @@ export async function main(): Promise<void> {
         }
       } else if (!isOverUi(mouse.dragStartX, mouse.dragStartY)) {
         const releaseWorld = getMouseWorldPosition(clicks.leftX, clicks.leftY, world);
-        const releaseTile =
-          getLockedTile(cursorLock, clicks.leftX, clicks.leftY) ?? getTileAt(releaseWorld.x, releaseWorld.y);
+        const releaseTile = getTileAt(releaseWorld.x, releaseWorld.y);
         if (droneToolState.mode === 'build' && droneToolState.selectedBuildType !== null) {
           const buildType = droneToolState.selectedBuildType;
           // Click thường lên công trình đã có trong hàng chờ → huỷ nó (đang xây dở thì xoá luôn),
@@ -1081,7 +1096,7 @@ export async function main(): Promise<void> {
     updateConveyors(entities, conveyorItems, coreResources, deltaSeconds, sinkingItems);
     updateJunctions(entities, conveyorItems, coreResources, deltaSeconds, sinkingItems);
     updateRouters(entities, conveyorItems, deltaSeconds, coreResources);
-    const powerGrid = updatePowerGrid(entities, isCheatMode());
+    const powerGrid = updatePowerGrid(entities, isCheatMode(), map);
     const turretUpdate = updateTurrets(entities, deltaSeconds, bullets, nextBulletId, map);
     const bulletHits: BulletHit[] = [];
     const deadEnemyIds = [...turretUpdate.deadIds, ...updateBullets(bullets, entities, deltaSeconds, bulletHits, map)];
@@ -1116,7 +1131,9 @@ export async function main(): Promise<void> {
           nodeGroupRuntimes,
           deltaSeconds,
         );
+        const cycle = getWaveCycle(waveNumber, waveTemplates.length);
         for (let i = countBeforeWave; i < entities.length; i++) {
+          applyCycleScaling(entities[i], cycle);
           entityLayer.addEntity(
             entities[i],
  getArt,
@@ -1128,7 +1145,7 @@ export async function main(): Promise<void> {
         if (waveRuntime.interWaveAccumulator >= waveTemplate.interWaveIntervalSeconds) {
           currentWaveIndex = getNextWaveIndex(currentWaveIndex, waveTemplates.length);
           waveNumber++;
-          waveTemplate = waveTemplates[currentWaveIndex];
+          waveTemplate = getCycleWave(waveTemplates, currentWaveIndex, getWaveCycle(waveNumber, waveTemplates.length));
           waveRuntime = createWaveRuntime(waveTemplate);
           waveRuntime.waitingBeforeFirstWave = false;
           groupRuntimes.clear();
@@ -1157,12 +1174,12 @@ export async function main(): Promise<void> {
     drawBullets(bulletGraphics, bullets);
     combatEffects.draw(combatGraphics);
     combatEffects.update(deltaSeconds);
-    drawMiningBeams(miningBeams, entities, map);
+    nanoEffects.draw(nanoGraphics, entities, map, deltaSeconds);
     refillCheatResources();
     resourceCounter.update(coreResources, app.screen.width, app.screen.height);
 
     // Cập nhật HUD Wave.
-    updateWaveHUD(waveHUD, waveTemplate, waveRuntime, waveNumber);
+    updateWaveHUD(waveHUD, waveTemplate, waveRuntime, waveNumber, getWaveCycle(waveNumber, waveTemplates.length));
 
     drawHealthBars(healthBars, entities, mouseWorld, visibleEnemyIds);
     drawSelectedUnits(selectedMarkers, entities, selectedIds);
@@ -1180,11 +1197,10 @@ export async function main(): Promise<void> {
       planGhostsKey = planKey;
     }
     let previewList: BuildGhost[] = [];
-    const lockedTile = getLockedTile(cursorLock, mouse.x, mouse.y);
     if (mouseWorld !== null) {
       const draggingLine = mouse.leftDown && mouse.shiftDown && !isOverUi(mouse.dragStartX, mouse.dragStartY);
       const startTile = draggingLine ? dragStartTile : null;
-      const endTile = lockedTile ?? getTileAt(mouseWorld.x, mouseWorld.y);
+      const endTile = getTileAt(mouseWorld.x, mouseWorld.y);
       if (droneToolState.mode === 'build' && droneToolState.selectedBuildType !== null) {
         previewList = limitByResources(
           getBuildPreview(
@@ -1246,6 +1262,7 @@ export async function main(): Promise<void> {
  getArt,
         true,
         entities,
+        map,
       );
       previewGhostsKey = previewKey;
     }

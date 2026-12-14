@@ -13,7 +13,7 @@ const COIL_SHAPE = [-2.5, -6, 2.5, -6, 6, -2.5, 6, 2.5, 2.5, 6, -2.5, 6, -6, 2.5
 /** Nới ra để gồm cả viền tối quanh cuộn. */
 const COIL_OUTLINE_SCALE = 1.11;
 
-type ResolvedLink = { a: Entity; b: Entity; alpha: number };
+type ResolvedLink = { a: Entity; b: Entity; alpha: number; path: Point[] };
 
 function resolveLinks(links: PowerLink[], entities: Entity[]): ResolvedLink[] {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
@@ -22,24 +22,37 @@ function resolveLinks(links: PowerLink[], entities: Entity[]): ResolvedLink[] {
     const a = byId.get(link.fromId);
     const b = byId.get(link.toId);
     if (a !== undefined && b !== undefined) {
-      resolved.push({ a, b, alpha: link.active ? 1 : IDLE_ALPHA });
+      resolved.push({ a, b, alpha: link.active ? 1 : IDLE_ALPHA, path: getLinkPath(link.route, a, b) });
     }
   }
   return resolved;
 }
 
-function strokeWire(graphics: Graphics, from: Point, to: Point, alpha: number): void {
-  graphics
-    .moveTo(from.x, from.y)
-    .lineTo(to.x, to.y)
-    .stroke({ width: WIRE_WIDTH, color: POWER_WIRE_COLOR, alpha, cap: 'round' });
+/** Đường dây đi theo ô, không đi chéo: từ from chạy ngang trước rồi mới rẽ dọc tới to. */
+export function getWirePath(from: Point, to: Point): Point[] {
+  return from.x === to.x || from.y === to.y ? [from, to] : [from, { x: to.x, y: from.y }, to];
+}
+
+/** Đường dây (pixel) của một đoạn nối: theo route đã né địa hình nếu có, không thì chữ L. */
+export function getLinkPath(route: Point[] | undefined, a: Entity, b: Entity): Point[] {
+  return route === undefined
+    ? getWirePath(getEntityCenter(a), getEntityCenter(b))
+    : route.map((tile) => ({ x: (tile.x + 0.5) * TILE_SIZE, y: (tile.y + 0.5) * TILE_SIZE }));
+}
+
+function strokeWire(graphics: Graphics, path: Point[], alpha: number): void {
+  graphics.moveTo(path[0].x, path[0].y);
+  for (const point of path.slice(1)) {
+    graphics.lineTo(point.x, point.y);
+  }
+  graphics.stroke({ width: WIRE_WIDTH, color: POWER_WIRE_COLOR, alpha, cap: 'round', join: 'round' });
 }
 
 /** Vẽ dây nối giữa tâm hai công trình. Graphics này phải nằm DƯỚI lớp công trình. */
 export function drawPowerLines(graphics: Graphics, links: PowerLink[], entities: Entity[]): void {
   graphics.clear();
-  for (const { a, b, alpha } of resolveLinks(links, entities)) {
-    strokeWire(graphics, getEntityCenter(a), getEntityCenter(b), alpha);
+  for (const { alpha, path } of resolveLinks(links, entities)) {
+    strokeWire(graphics, path, alpha);
   }
 }
 
@@ -57,24 +70,23 @@ export class PowerCoilLayer extends Container {
   update(links: PowerLink[], entities: Entity[]): void {
     this.wires.clear();
     const nodes = new Map<number, Entity>();
-    for (const { a, b, alpha } of resolveLinks(links, entities)) {
-      for (const [from, to] of [
-        [a, b],
-        [b, a],
-      ]) {
+    for (const { a, b, alpha, path } of resolveLinks(links, entities)) {
+      for (const [from, points] of [
+        [a, path],
+        [b, [...path].reverse()],
+      ] as const) {
         if (from.type !== BUILDING_POWER_NODE) {
           continue;
         }
         nodes.set(from.id, from);
-        const start = getEntityCenter(from);
-        const end = getEntityCenter(to);
+        const [start, end] = points;
         const length = Math.hypot(end.x - start.x, end.y - start.y) || 1;
         const reach = Math.min(NODE_EDGE_RADIUS, length);
         const edge = {
           x: start.x + ((end.x - start.x) / length) * reach,
           y: start.y + ((end.y - start.y) / length) * reach,
         };
-        strokeWire(this.wires, start, edge, alpha);
+        strokeWire(this.wires, [start, edge], alpha);
       }
     }
 

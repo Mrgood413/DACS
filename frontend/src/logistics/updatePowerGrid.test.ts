@@ -9,6 +9,7 @@ import {
   WINDMILL_POWER_OUTPUT,
 } from '../config';
 import { createEntity } from '../entity/createEntity';
+import type { Entity } from '../types';
 import { canPowerConnect, updatePowerGrid } from './updatePowerGrid';
 
 describe('updatePowerGrid', () => {
@@ -77,34 +78,79 @@ describe('updatePowerGrid', () => {
     expect(first.powerEfficiency).toBe(0);
   });
 
-  it('trụ nối chừa một dây: nguồn phát / trụ điện chỉ dùng tối đa POWER_NODE_MAX_LINKS - 1 dây', () => {
-    const pole = { ...createEntity(BUILDING_POWER_NODE, 10, 10), id: 1 };
-    const turrets = Array.from({ length: POWER_NODE_MAX_LINKS }, (_, i) => ({
-      ...createEntity(BUILDING_ELECTRIC_TURRET, 7 + i, 12),
-      id: 2 + i,
-    }));
-    const otherPole = { ...createEntity(BUILDING_POWER_NODE, 10, 6), id: 20 };
+  /** Trụ nối ở (10, 10) và các cối xay / trụ điện đặt rời nhau quanh nó. */
+  const at = (type: number, x: number, y: number, id: number) => ({ ...createEntity(type, x, y), id });
+  const pairsOf = (entities: Entity[]) => updatePowerGrid(entities).links.map((link) => [link.fromId, link.toId]);
 
-    const full = updatePowerGrid([pole, ...turrets]);
-    expect(full.links).toHaveLength(POWER_NODE_MAX_LINKS - 1);
-    expect(full.links.some((link) => link.toId === turrets[POWER_NODE_MAX_LINKS - 1].id)).toBe(false);
-
-    const grid = updatePowerGrid([pole, ...turrets, otherPole]);
-    expect(grid.links).toContainEqual(expect.objectContaining({ fromId: pole.id, toId: otherPole.id }));
+  it('cụm 3×3: toả nhánh từ khối gần nhất, không chạy một mạch hay nhảy qua khối khác', () => {
+    const mills = Array.from({ length: 9 }, (_, i) => at(BUILDING_WINDMILL, 9 + (i % 3), 6 + Math.floor(i / 3), i + 1));
+    expect(pairsOf([...mills, at(BUILDING_POWER_NODE, 10, 10, 10)])).toEqual([
+      [10, 8],
+      [8, 7],
+      [8, 9],
+      [8, 5],
+      [7, 4],
+      [9, 6],
+      [5, 2],
+      [4, 1],
+      [6, 3],
+    ]);
   });
 
-  it('mỗi nguồn phát / trụ điện chỉ cắm một dây vào trụ nối gần nhất', () => {
-    const near = { ...createEntity(BUILDING_POWER_NODE, 5, 5), id: 1 };
-    const far = { ...createEntity(BUILDING_POWER_NODE, 11, 5), id: 2 };
-    const mill = { ...createEntity(BUILDING_WINDMILL, 6, 6), id: 3 };
-    const turret = { ...createEntity(BUILDING_ELECTRIC_TURRET, 10, 6), id: 4 };
+  it('trụ mới nối khối gần nhất rồi đi tiếp từng khối gần nhau, hết cụm thì quay lại trụ', () => {
+    const entities = [
+      at(BUILDING_ELECTRIC_TURRET, 12, 10, 1),
+      at(BUILDING_ELECTRIC_TURRET, 13, 10, 2),
+      at(BUILDING_ELECTRIC_TURRET, 14, 10, 3),
+      at(BUILDING_ELECTRIC_TURRET, 6, 10, 4),
+      at(BUILDING_POWER_NODE, 10, 10, 5),
+    ];
+    expect(pairsOf(entities)).toEqual([
+      [5, 1],
+      [1, 2],
+      [2, 3],
+      [5, 4],
+    ]);
+  });
 
-    const grid = updatePowerGrid([near, far, mill, turret]);
-    const linksOf = (id: number) => grid.links.filter((link) => link.fromId === id || link.toId === id);
-    expect(linksOf(mill.id)).toHaveLength(1);
-    expect(linksOf(turret.id)).toHaveLength(1);
-    expect(grid.links).toHaveLength(3);
-    expect(turret.powered).toBe(true);
+  it('khối xây sau nối vào khối gần nhất trong cụm, dây cũ giữ nguyên', () => {
+    const entities = [
+      at(BUILDING_POWER_NODE, 10, 10, 1),
+      at(BUILDING_ELECTRIC_TURRET, 12, 10, 2),
+      at(BUILDING_ELECTRIC_TURRET, 14, 10, 3),
+    ];
+    expect(pairsOf(entities)).toEqual([
+      [1, 2],
+      [2, 3],
+    ]);
+  });
+
+  it('khối nối tiếp không vượt ra ngoài vòng tròn của trụ nối', () => {
+    const edge = 10 + POWER_NODE_RANGE;
+    const entities = [
+      at(BUILDING_POWER_NODE, 10, 10, 1),
+      at(BUILDING_ELECTRIC_TURRET, edge, 10, 2),
+      at(BUILDING_ELECTRIC_TURRET, edge + 1, 10, 3),
+    ];
+    expect(pairsOf(entities)).toEqual([[1, 2]]);
+  });
+
+  it('nằm giữa hai vòng tròn thì ưu tiên điểm gần nhất, bằng nhau thì cái xây trước', () => {
+    const left = at(BUILDING_POWER_NODE, 5, 5, 1);
+    const right = at(BUILDING_POWER_NODE, 17, 5, 2);
+    expect(pairsOf([left, right, at(BUILDING_ELECTRIC_TURRET, 12, 5, 3)])).toEqual([[2, 3]]);
+    expect(pairsOf([left, right, at(BUILDING_ELECTRIC_TURRET, 11, 5, 3)])).toEqual([[1, 3]]);
+  });
+
+  it('trụ nối chừa một dây cho trụ khác; hết chỗ thì khối nối tiếp vào khối gần nhất', () => {
+    const spots = [[7, 10], [13, 10], [10, 7], [10, 13], [6, 6], [14, 14]];
+    const turrets = spots.map(([x, y], i) => at(BUILDING_ELECTRIC_TURRET, x, y, 2 + i));
+    const grid = updatePowerGrid([at(BUILDING_POWER_NODE, 10, 10, 1), ...turrets, at(BUILDING_POWER_NODE, 10, 3, 20)]);
+    const poleLinks = grid.links.filter((link) => link.fromId === 1 || link.toId === 1);
+
+    expect(poleLinks).toHaveLength(POWER_NODE_MAX_LINKS);
+    expect(grid.links).toContainEqual(expect.objectContaining({ fromId: 1, toId: 20 }));
+    expect(grid.links.filter((link) => link.toId === 7)).toHaveLength(1);
   });
 
   it('các trụ nối đã chung lưới thì không kéo thêm dây vòng', () => {

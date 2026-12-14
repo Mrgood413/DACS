@@ -120,6 +120,8 @@ export function applyBuildStep(
       }
       removedIds?.push(site.id);
       queue.shift();
+    } else {
+      drone.work = { action, targetId: site.id, x: centerX, y: centerY };
     }
     return null;
   }
@@ -139,6 +141,7 @@ export function applyBuildStep(
       return null;
     }
 
+    drone.work = { action, targetId: site.id, x: centerX, y: centerY };
     site.hp = Math.min(site.maxHp, site.hp + REPAIR_HP_PER_SECOND * deltaSeconds);
     if (site.hp >= site.maxHp) {
       queue.shift();
@@ -188,6 +191,7 @@ export function applyBuildStep(
   }
   const wall = site.type === BUILDING_IRON_WALL || site.type === BUILDING_COPPER_WALL;
   const rate = BUILD_HP_PER_SECOND * (wall ? WALL_BUILD_MULTIPLIER : 1);
+  drone.work = { action: 'build', targetId: site.id, x: site.x + site.width / 2, y: site.y + site.height / 2 };
   site.hp = Math.min(site.maxHp, site.hp + rate * deltaSeconds);
   if (site.hp >= site.maxHp) {
     site.constructing = false;

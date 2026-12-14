@@ -1,7 +1,7 @@
 import { getHudLayout } from '../hud/getHudLayout';
 import type { BuildMenuLayout, Rect } from '../types';
 
-const BUILD_GRID_COLUMNS = 6;
+export const BUILD_GRID_COLUMNS = 6;
 
 /**
  * Tính vị trí khung menu dưới-phải (khớp hộp "thông tin / selected unit" 553×196 theo tỉ lệ Figma)

@@ -101,6 +101,7 @@ export function updateWaveHUD(
   waveTemplate: Wave | null,
   waveRuntime: WaveRuntime | null,
   waveNumber: number,
+  cycle = 0,
 ): void {
   const ref = hud as Container & {
     _waveText: Text;
@@ -113,7 +114,7 @@ export function updateWaveHUD(
     return;
   }
 
-  ref._waveText.text = `Wave: ${waveNumber}`;
+  ref._waveText.text = cycle > 0 ? `Wave: ${waveNumber} · Cycle ${cycle + 1}` : `Wave: ${waveNumber}`;
 
   let timerText = 'Time: --:--';
 

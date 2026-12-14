@@ -17,8 +17,6 @@ import {
 } from '../config';
 import { createConstructionSite } from '../entity/createConstructionSite';
 import { createEntity } from '../entity/createEntity';
-import { getLockedTile, nudgeCursor } from '../input/buildCursor';
-import { clearToolHotkeys, createToolHotkeys } from '../input/createToolHotkeys';
 import { createEnvironmentMap } from '../map/createEnvironmentMap';
 import type { BuildPlan, BuildQueues, CoreResources } from '../types';
 import { applyUnitMovement, glideUnits } from './applyUnitMovement';
@@ -138,28 +136,5 @@ describe('drone bay có quán tính', () => {
     expect(unit.vx).toBeCloseTo(6 - DRONE_ACCELERATION * 0.1);
     glideUnits([unit], map, 1);
     expect(unit.vx).toBeCloseTo(0);
-  });
-});
-
-describe('WASD dịch ô muốn xây', () => {
-  it('giữ phím thì cộng dồn (kể cả sự kiện lặp), xoá sau mỗi khung hình', () => {
-    const target = new EventTarget();
-    const hotkeys = createToolHotkeys(target);
-    const press = (code: string, repeat = false) =>
-      target.dispatchEvent(Object.assign(new Event('keydown'), { code, key: '', repeat }));
-    press('KeyD');
-    press('KeyD', true);
-    press('KeyW');
-    expect([hotkeys.nudgeX, hotkeys.nudgeY]).toEqual([2, -1]);
-    clearToolHotkeys(hotkeys);
-    expect([hotkeys.nudgeX, hotkeys.nudgeY]).toEqual([0, 0]);
-  });
-
-  it('ô giữ nguyên khi chuột đứng yên, chuột đi xa thì bám lại theo chuột', () => {
-    let lock = nudgeCursor(null, 100, 100, { x: 3, y: 3 }, 1, 0, map);
-    lock = nudgeCursor(lock, 102, 100, { x: 3, y: 3 }, 0, 1, map);
-    expect(getLockedTile(lock, 101, 101)).toEqual({ x: 4, y: 4 });
-    expect(getLockedTile(lock, 200, 100)).toBeNull();
-    expect(nudgeCursor(null, 0, 0, { x: 0, y: 0 }, -1, 0, map).tile).toEqual({ x: 0, y: 0 });
   });
 });

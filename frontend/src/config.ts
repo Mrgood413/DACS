@@ -126,8 +126,11 @@ export const DRONE_CARGO_CAPACITY = 40;
 export const CORE_DEPOSIT_RANGE = 4;
 /** Gia tốc / hãm của drone (ô trên giây bình phương). */
 export const DRONE_ACCELERATION = 18;
-/** Chuột phải đi quá từng này pixel thì ô đã dịch bằng WASD bám lại theo chuột. */
-export const CURSOR_LOCK_PIXELS = 8;
+/** Tốc độ quay đầu drone theo hướng bay (radian/giây). */
+export const DRONE_TURN_SPEED = 10;
+/** Drone lơ lửng: biên độ nhấp nhô (px) và thời gian một nhịp lên xuống (giây). */
+export const DRONE_HOVER_PIXELS = 2.5;
+export const DRONE_HOVER_PERIOD_SECONDS = 1.6;
 /** Kẻ địch tới gần điểm rẽ trong khoảng này (ô) thì bo cua sang điểm kế. */
 export const ENEMY_CORNER_RADIUS = 0.45;
 /** Tốc độ quay đầu của kẻ địch trên màn hình (radian/giây). */
@@ -142,8 +145,17 @@ export const UNBUILDABLE_TILE_COLOR = 0xff3b3b;
 export const UNBUILDABLE_TILE_ALPHA = 0.5;
 /** Tầm xây của drone (số ô, tính từ tâm drone tới tâm công trình). Xa hơn thì drone bay lại gần. */
 export const BUILD_RANGE = 5;
-/** Độ mờ thấp nhất của công trình đang xây (lúc 0 máu); đầy máu thì rõ hẳn. */
-export const CONSTRUCTION_MIN_ALPHA = 0.4;
+/** Độ rõ của bóng mờ cả khối công trình trong lúc đang xây. */
+export const BUILD_GHOST_ALPHA = 0.25;
+/** Công trình đang xây được đắp dần từng ô vuông nhỏ cạnh bấy nhiêu pixel. */
+export const BUILD_CELL_SIZE = 4;
+/** Số ô vừa đắp còn loé sáng. */
+export const BUILD_HOT_CELLS = 9;
+
+// Tia nano của drone (theo preview/nano-beam.html).
+export const NANO_PARTICLE_SPEED = 220;
+/** Số hạt sinh ra mỗi giây cho một drone. */
+export const NANO_PARTICLE_RATE = 28;
 
 /** Thanh máu: cao (pixel), khoảng cách dưới đáy công trình (pixel), màu nền và màu máu. */
 export const HEALTH_BAR_HEIGHT = 4;
@@ -307,6 +319,10 @@ export const POWER_NODE_RANGE = 8;
 export const ELECTRIC_TURRET_POWER_DEMAND = 30;
 /** Số dây tối đa của một trụ cột nối điện. */
 export const POWER_NODE_MAX_LINKS = 6;
+/** Hai khối cách nhau không quá chừng này (ô) thì cùng một cụm và được kéo dây nối tiếp nhau. */
+export const POWER_CLUSTER_GAP = 2;
+/** Dây né nước / tường được dài hơn đường thẳng theo ô tối đa chừng này (ô); vòng xa hơn thì không nối. */
+export const POWER_DETOUR_LIMIT = 8;
 /** Trụ điện: tầm (ô), sát thương mỗi mục tiêu, thời gian giữa hai phát (30 phát/phút). Không dùng đạn. */
 export const ELECTRIC_TURRET_RANGE = 4;
 export const ELECTRIC_TURRET_DAMAGE = 3;
@@ -345,6 +361,9 @@ export const TURRET_COPPER_PER_AMMO = 2;
 export const DRILL_ITEM_CAPACITY = 60;
 /** Sát thương mỗi đòn của Small Spider. */
 export const SMALL_SPIDER_DAMAGE = 20;
+/** Endless: mỗi cycle (một vòng lịch wave) quái thêm bấy nhiêu phần máu / damage gốc. */
+export const ENEMY_HP_PER_CYCLE = 0.3;
+export const ENEMY_DAMAGE_PER_CYCLE = 0.1;
 /** Cỡ hiển thị của nhện (theo ô): Small Spider là bản thu nhỏ của Spider. */
 export const SPIDER_SIZE_TILES = 1.25;
 export const SMALL_SPIDER_SIZE_TILES = 0.5;

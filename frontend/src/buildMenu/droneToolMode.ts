@@ -1,4 +1,5 @@
 import type { DroneToolMode, EntityType } from '../types';
+import { BUILD_GRID_COLUMNS } from './getBuildMenuLayout';
 
 export type DroneToolState = {
   mode: DroneToolMode;
@@ -68,6 +69,30 @@ export function selectBuildTypeInMenu(state: DroneToolState, type: EntityType): 
     selectedBuildType: type,
     lastBuildType: type,
   };
+}
+
+/**
+ * WASD ở chế độ xây: chuyển sang loại công trình khác theo lưới của menu. Ngang (dx) đi lần lượt và quay vòng,
+ * dọc (dy) lên xuống một hàng, không có ô ở đó thì giữ nguyên.
+ * @param types Các loại công trình theo đúng thứ tự ô trong menu.
+ */
+export function stepBuildSelection(
+  state: DroneToolState,
+  types: readonly EntityType[],
+  dx: number,
+  dy: number,
+): DroneToolState {
+  if (state.mode !== 'build' || state.selectedBuildType === null || (dx === 0 && dy === 0)) {
+    return state;
+  }
+  const current = types.indexOf(state.selectedBuildType);
+  if (current < 0) {
+    return state;
+  }
+  const across = (((current + dx) % types.length) + types.length) % types.length;
+  const down = across + dy * BUILD_GRID_COLUMNS;
+  const type = types[down >= 0 && down < types.length ? down : across];
+  return { mode: 'build', selectedBuildType: type, lastBuildType: type };
 }
 
 /** Thoát chế độ thao tác hiện tại (Esc, chuột phải, hoặc sau 1 lần click không giữ Shift). */

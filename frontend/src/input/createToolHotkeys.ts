@@ -2,12 +2,12 @@ export type ToolHotkeys = {
   buildPressed: boolean;
   deconstructPressed: boolean;
   interactPressed: boolean;
-  /** Số ô cần dịch ô xem trước theo WASD kể từ khung hình trước. */
-  nudgeX: number;
-  nudgeY: number;
+  /** Số bước chuyển loại công trình trong menu xây bằng A/D (ngang) và W/S (dọc) kể từ khung hình trước. */
+  menuX: number;
+  menuY: number;
 };
 
-const NUDGE_BY_CODE: Record<string, [number, number]> = {
+const MENU_STEP_BY_CODE: Record<string, [number, number]> = {
   KeyW: [0, -1],
   KeyA: [-1, 0],
   KeyS: [0, 1],
@@ -15,27 +15,27 @@ const NUDGE_BY_CODE: Record<string, [number, number]> = {
 };
 
 /**
- * Ghi nhận phím tắt: Q (xây dựng), E (xóa), R (tương tác) và WASD (dịch ô muốn xây).
- * Q/E/R bỏ qua sự kiện lặp khi giữ phím; WASD thì giữ phím sẽ dịch liên tục.
+ * Ghi nhận phím tắt: Q (xây dựng), E (xóa), R (tương tác) và WASD (chuyển loại công trình muốn xây).
+ * Giữ phím không lặp lại: mỗi lần nhấn là một bước.
  */
 export function createToolHotkeys(target: EventTarget): ToolHotkeys {
   const hotkeys: ToolHotkeys = {
     buildPressed: false,
     deconstructPressed: false,
     interactPressed: false,
-    nudgeX: 0,
-    nudgeY: 0,
+    menuX: 0,
+    menuY: 0,
   };
 
   target.addEventListener('keydown', (event) => {
     const e = event as KeyboardEvent;
-    const nudge = NUDGE_BY_CODE[e.code];
-    if (nudge !== undefined) {
-      hotkeys.nudgeX += nudge[0];
-      hotkeys.nudgeY += nudge[1];
+    if (e.repeat) {
       return;
     }
-    if (e.repeat) {
+    const step = MENU_STEP_BY_CODE[e.code];
+    if (step !== undefined) {
+      hotkeys.menuX += step[0];
+      hotkeys.menuY += step[1];
       return;
     }
     if (e.code === 'KeyQ' || e.key === 'q' || e.key === 'Q') {
@@ -55,6 +55,6 @@ export function clearToolHotkeys(hotkeys: ToolHotkeys): void {
   hotkeys.buildPressed = false;
   hotkeys.deconstructPressed = false;
   hotkeys.interactPressed = false;
-  hotkeys.nudgeX = 0;
-  hotkeys.nudgeY = 0;
+  hotkeys.menuX = 0;
+  hotkeys.menuY = 0;
 }

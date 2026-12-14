@@ -7,7 +7,7 @@
   justify-content: center;
   padding: clamp(12px, 3vw, 48px);
   box-sizing: border-box;
-  background: rgba(10, 11, 15, 0.88);
+  background: #000;
   color: #f4f4f6;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }

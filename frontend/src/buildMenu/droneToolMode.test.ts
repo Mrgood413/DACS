@@ -1,3 +1,5 @@
+import type { DroneToolState } from './droneToolMode';
+import type { EntityType } from '../types';
 import { describe, expect, it } from 'vitest';
 import { BUILDING_DRILL, BUILDING_IRON_WALL } from '../config';
 import {
@@ -7,6 +9,7 @@ import {
   toggleBuildMode,
   toggleDeconstructMode,
   toggleInteractMode,
+  stepBuildSelection
 } from './droneToolMode';
 
 describe('droneToolMode', () => {
@@ -93,5 +96,30 @@ describe('droneToolMode', () => {
       selectedBuildType: null,
       lastBuildType: BUILDING_DRILL,
     });
+  });
+});
+
+describe('stepBuildSelection', () => {
+  // 10 loại → menu 2 hàng: 6 ô trên, 4 ô dưới.
+  const types = Array.from({ length: 10 }, (_, index) => (index + 1) as EntityType);
+  const at = (index: number): DroneToolState => ({ mode: 'build', selectedBuildType: types[index], lastBuildType: types[index] });
+  const step = (index: number, dx: number, dy: number) => types.indexOf(stepBuildSelection(at(index), types, dx, dy).selectedBuildType!);
+
+  it('A/D đi lần lượt và quay vòng', () => {
+    expect(step(0, 1, 0)).toBe(1);
+    expect(step(0, -1, 0)).toBe(9);
+    expect(step(9, 1, 0)).toBe(0);
+  });
+
+  it('W/S lên xuống một hàng; không có ô ở đó thì giữ nguyên', () => {
+    expect(step(1, 0, 1)).toBe(7);
+    expect(step(7, 0, -1)).toBe(1);
+    expect(step(5, 0, 1)).toBe(5);
+    expect(step(1, 0, -1)).toBe(1);
+  });
+
+  it('không ở chế độ xây thì không đổi gì', () => {
+    const idle = createDroneToolState();
+    expect(stepBuildSelection(idle, types, 1, 0)).toBe(idle);
   });
 });

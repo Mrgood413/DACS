@@ -157,6 +157,8 @@ export type Entity = {
   enemyPathIndex?: number;
   /** Thời điểm tấn công lần cuối (giây, dùng để đếm ngược ENEMY_ATTACK_INTERVAL). */
   enemyLastAttackTime?: number;
+  /** Hệ số nhân damage theo cycle wave (mặc định 1). */
+  enemyDamageScale?: number;
   /** ID của spawn node mà enemy xuất từ đó (chỉ enemy). */
   enemySpawnNodeId?: number;
   /** Hướng di chuyển từ spawn node vào trong bản đồ (chỉ enemy, trạng thái entering). */
@@ -177,6 +179,8 @@ export type Entity = {
   returning?: boolean;
   /** Ô quặng drone đang đào (để vẽ tia đào). */
   miningTile?: Point;
+  /** Việc drone đang làm trên một công trình ở khung hình này; x, y là tâm công trình (tính bằng ô). */
+  work?: { action: 'build' | 'deconstruct' | 'repair'; targetId: number; x: number; y: number };
 };
 
 /** Viên đạn đang bay do trụ súng bắn ra (toạ độ thế giới tính bằng pixel). */
@@ -225,6 +229,8 @@ export type PowerLink = {
   fromId: number;
   toId: number;
   active: boolean;
+  /** Các ô đầu, ô rẽ và ô cuối của dây (từ fromId tới toId); chỉ có khi tính lưới kèm map. */
+  route?: Point[];
 };
 
 /** Kết quả tính toán lưới điện trong một khung hình. */

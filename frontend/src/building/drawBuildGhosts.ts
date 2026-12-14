@@ -21,8 +21,9 @@ import { getEntityCenter } from '../entity/getEntityCenter';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
 import { getNextEntityId } from '../entity/getNextEntityId';
 import { getConveyorDirection } from '../logistics/getConveyorDirection';
+import { getLinkPath } from '../logistics/drawPowerLines';
 import { computePowerGrid } from '../logistics/updatePowerGrid';
-import type { BuildGhost, Entity, EntityType } from '../types';
+import type { BuildGhost, Entity, EntityType, EnvironmentMap } from '../types';
 
 /**
  * Xoá nội dung cũ rồi vẽ các bóng công trình mờ (hàng chờ xây, hoặc xem trước dưới con trỏ).
@@ -41,6 +42,7 @@ export function drawBuildGhosts(
   getArt?: ArtLookup,
   showRange = false,
   powerEntities?: Entity[],
+  powerMap?: EnvironmentMap,
 ): void {
   for (const child of container.removeChildren()) {
     child.destroy({ children: true });
@@ -131,16 +133,21 @@ export function drawBuildGhosts(
         ghost.type === BUILDING_ELECTRIC_TURRET)
     ) {
       const ghostEntity: Entity = { ...entity };
-      // Tính thử lưới điện như thể bóng đã xây xong (id mới nhất) để chỉ vẽ đúng những dây sẽ có.
+      // Tính thử lưới điện như thể bóng đã xây xong (id mới nhất) rồi vẽ những dây sẽ được thêm.
       ghostEntity.id = getNextEntityId(powerEntities);
-      const gc = getEntityCenter(ghostEntity);
-      for (const link of computePowerGrid([...powerEntities, ghostEntity]).state.links) {
-        const otherId =
-          link.fromId === ghostEntity.id ? link.toId : link.toId === ghostEntity.id ? link.fromId : null;
-        const other = powerEntities.find((candidate) => candidate.id === otherId);
-        if (other !== undefined) {
-          const oc = getEntityCenter(other);
-          rangeRings.moveTo(gc.x, gc.y).lineTo(oc.x, oc.y).stroke({ width: 2, color: POWER_LINE_COLOR_ACTIVE, alpha: 0.75 });
+      const all = [...powerEntities, ghostEntity];
+      const before = new Set(computePowerGrid(powerEntities, powerMap).state.links.map((link) => `${link.fromId}-${link.toId}`));
+      for (const link of computePowerGrid(all, powerMap).state.links) {
+        const from = all.find((candidate) => candidate.id === link.fromId);
+        const to = all.find((candidate) => candidate.id === link.toId);
+        if (from !== undefined && to !== undefined && !before.has(`${link.fromId}-${link.toId}`)) {
+          const path = getLinkPath(link.route, from, to);
+          const oc = getEntityCenter(to);
+          rangeRings.moveTo(path[0].x, path[0].y);
+          for (const point of path.slice(1)) {
+            rangeRings.lineTo(point.x, point.y);
+          }
+          rangeRings.stroke({ width: 2, color: POWER_LINE_COLOR_ACTIVE, alpha: 0.75 });
           rangeRings.circle(oc.x, oc.y, 3).fill({ color: POWER_LINE_COLOR_ACTIVE, alpha: 0.8 });
           hasRangeRing = true;
         }

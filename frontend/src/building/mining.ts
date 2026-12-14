@@ -1,5 +1,4 @@
-import type { Graphics } from 'pixi.js';
-import { BUILDING_CORE, CORE_DEPOSIT_RANGE, ITEM_COLORS, ITEM_COPPER, ITEM_IRON, TERRAIN_COPPER_ORE, TERRAIN_IRON_ORE, TILE_SIZE, UNIT_DRONE } from '../config';
+import { BUILDING_CORE, CORE_DEPOSIT_RANGE, ITEM_COPPER, ITEM_IRON, TERRAIN_COPPER_ORE, TERRAIN_IRON_ORE, UNIT_DRONE } from '../config';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
 import type { BuildPlan, BuildQueues, CoreResources, Entity, EnvironmentMap, ItemType, Point } from '../types';
 
@@ -83,25 +82,5 @@ export function cancelMining(buildQueues: BuildQueues, entities: Entity[], drone
         buildQueues.delete(id);
       }
     }
-  }
-}
-
-/** Tia đào từ drone tới ô quặng, màu theo loại quặng. */
-export function drawMiningBeams(graphics: Graphics, entities: Entity[], map: EnvironmentMap): void {
-  graphics.clear();
-  for (const drone of entities) {
-    const tile = drone.miningTile;
-    if (tile === undefined) {
-      continue;
-    }
-    const color = ITEM_COLORS[getOreItem(map, entities, tile) ?? ITEM_COPPER] ?? 0xffffff;
-    const x = (tile.x + 0.5) * TILE_SIZE;
-    const y = (tile.y + 0.5) * TILE_SIZE;
-    graphics
-      .moveTo((drone.x + drone.width / 2) * TILE_SIZE, (drone.y + drone.height / 2) * TILE_SIZE)
-      .lineTo(x, y)
-      .stroke({ width: 2, color, alpha: 0.85 });
-    // Đốm sáng to dần theo tiến độ đào.
-    graphics.circle(x, y, 2 + 4 * (drone.mineProgress ?? 0)).fill({ color, alpha: 0.7 });
   }
 }
