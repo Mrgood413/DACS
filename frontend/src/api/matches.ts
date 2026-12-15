@@ -22,11 +22,6 @@ export type LeaderboardEntry = MatchResult & {
   finishedAt: string;
 };
 
-/**
- * Gửi kết quả trận đấu tới backend; từ chối nếu API báo lỗi.
- * @param result Kết quả trận vừa kết thúc.
- * @returns ID của bản ghi đã lưu.
- */
 export async function saveMatchResult(result: MatchResult): Promise<string> {
   const response = await fetch('/api/matches', {
     method: 'POST',
@@ -40,10 +35,6 @@ export async function saveMatchResult(result: MatchResult): Promise<string> {
   return body.id;
 }
 
-/**
- * Lấy các trận có tổng tài nguyên cao nhất từ backend.
- * @returns Bảng xếp hạng đã được sắp thứ tự.
- */
 export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
   const response = await fetch('/api/leaderboard?limit=10');
   const body = await readJsonObject(response);

@@ -12,12 +12,6 @@ import type {
   SpawnNodeSelectionRule,
 } from './types';
 
-/**
- * Chọn SpawnNode trong SpawnNodeGroup theo quy tắc selectionRule.
- * 'random': ngẫu nhiên 1 node trong nhóm (đủ số lượng node > 0).
- * 'roundRobin': chọn lần lượt các node.
- * 'fixedOrder': chọn theo thứ tự nodeOrder.
- */
 export function selectSpawnNode(
   group: SpawnNodeGroup,
   runtime: SpawnNodeGroupRuntime,
@@ -60,14 +54,6 @@ export function createSpawnGroupRuntime(group: SpawnGroup): SpawnGroupRuntime {
   };
 }
 
-/**
- * Cập nhật spawn cho một SpawnGroup trong một khung hình.
- * - Đợt đầu tiên (spawnedCount === 0) spawn ngay lập tức, không cần chờ.
- * - Các đợt sau cần đợi đủ intervalSeconds.
- * - Spawn hết batchSize kẻ cùng lúc (hoặc ít hơn nếu gần hết totalCount).
- * - Sau khi spawn đủ totalCount, group đánh dấu completed.
- * @returns { spawned: boolean, completed: boolean }
- */
 export function updateSpawnGroup(
   group: SpawnGroup,
   runtime: SpawnGroupRuntime,

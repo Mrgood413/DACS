@@ -3,7 +3,6 @@ import type { BuildGhost, BuildPlan, CoreResources, EntityType, ItemType } from 
 
 export type CostEntry = { item: ItemType; amount: number };
 
-/** Tài nguyên cần để xây `count` công trình loại này. */
 export function getBuildCost(type: EntityType, count = 1): CostEntry[] {
   const cost = BUILDING_COSTS[type];
   const entries: CostEntry[] = [];
@@ -16,19 +15,16 @@ export function getBuildCost(type: EntityType, count = 1): CostEntry[] {
   return entries;
 }
 
-/** Kho có đủ để xây một công trình loại này không. */
 export function canPay(resources: CoreResources, type: EntityType): boolean {
   return getBuildCost(type).every(({ item, amount }) => (resources.get(item) ?? 0) >= amount);
 }
 
-/** Trừ (sign = -1) hoặc hoàn lại (sign = 1) giá công trình vào kho. */
 export function changeResources(resources: CoreResources, type: EntityType, sign: 1 | -1): void {
   for (const { item, amount } of getBuildCost(type)) {
     resources.set(item, (resources.get(item) ?? 0) + sign * amount);
   }
 }
 
-/** Các loại hiện không đủ tài nguyên để đặt thêm (đã để dành cho công trình đang chờ). */
 export function getUnaffordableTypes(
   types: EntityType[],
   resources: CoreResources,
@@ -40,10 +36,6 @@ export function getUnaffordableTypes(
   });
 }
 
-/**
- * Đánh dấu không hợp lệ những bóng mà kho không đủ trả, sau khi đã để dành cho các công trình đang chờ
- * (chưa khởi công). Kéo cả hàng thì chỉ những ô đầu còn đủ tài nguyên được đặt.
- */
 export function limitByResources(
   ghosts: BuildGhost[],
   resources: CoreResources,

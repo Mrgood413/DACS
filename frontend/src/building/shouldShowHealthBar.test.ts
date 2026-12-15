@@ -4,7 +4,6 @@ import { createConstructionSite } from '../entity/createConstructionSite';
 import { createEntity } from '../entity/createEntity';
 import { shouldShowHealthBar } from './shouldShowHealthBar';
 
-// Tường 1×1 ở ô (10, 10) → tâm ở pixel (336, 336). Bán kính hover 3 ô = 96 px.
 const wall = createEntity(BUILDING_IRON_WALL, 10, 10);
 
 describe('shouldShowHealthBar', () => {

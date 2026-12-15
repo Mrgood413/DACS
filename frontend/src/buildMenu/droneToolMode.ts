@@ -15,7 +15,6 @@ export function createDroneToolState(): DroneToolState {
   };
 }
 
-/** Xử lý khi nhấn phím Q lúc đang chọn drone: bật hoặc tắt chế độ xây dựng ('build'). */
 export function toggleBuildMode(
   state: DroneToolState,
   defaultBuildType: EntityType | null,
@@ -31,7 +30,6 @@ export function toggleBuildMode(
   };
 }
 
-/** Xử lý khi nhấn phím E lúc đang chọn drone: bật hoặc tắt chế độ xóa công trình ('deconstruct'). */
 export function toggleDeconstructMode(state: DroneToolState): DroneToolState {
   if (state.mode === 'deconstruct') {
     return exitDroneToolMode(state);
@@ -43,7 +41,6 @@ export function toggleDeconstructMode(state: DroneToolState): DroneToolState {
   };
 }
 
-/** Xử lý khi nhấn phím R lúc đang chọn drone: bật hoặc tắt chế độ tương tác ('interact': đào quặng, sửa chữa). */
 export function toggleInteractMode(state: DroneToolState): DroneToolState {
   if (state.mode === 'interact') {
     return exitDroneToolMode(state);
@@ -55,7 +52,6 @@ export function toggleInteractMode(state: DroneToolState): DroneToolState {
   };
 }
 
-/** Khi bấm chọn một ô công trình trong menu xây dựng. */
 export function selectBuildTypeInMenu(state: DroneToolState, type: EntityType): DroneToolState {
   if (state.mode === 'build' && state.selectedBuildType === type) {
     return {
@@ -71,11 +67,6 @@ export function selectBuildTypeInMenu(state: DroneToolState, type: EntityType): 
   };
 }
 
-/**
- * WASD ở chế độ xây: chuyển sang loại công trình khác theo lưới của menu. Ngang (dx) đi lần lượt và quay vòng,
- * dọc (dy) lên xuống một hàng, không có ô ở đó thì giữ nguyên.
- * @param types Các loại công trình theo đúng thứ tự ô trong menu.
- */
 export function stepBuildSelection(
   state: DroneToolState,
   types: readonly EntityType[],
@@ -95,7 +86,6 @@ export function stepBuildSelection(
   return { mode: 'build', selectedBuildType: type, lastBuildType: type };
 }
 
-/** Thoát chế độ thao tác hiện tại (Esc, chuột phải, hoặc sau 1 lần click không giữ Shift). */
 export function exitDroneToolMode(state: DroneToolState): DroneToolState {
   return {
     mode: 'none',

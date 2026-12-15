@@ -2,13 +2,6 @@ import { VISIBILITY_SHADE_ALPHA, TILE_SIZE } from '../config';
 import type { EnvironmentMap } from '../types';
 import type { Graphics } from 'pixi.js';
 
-/**
- * Vẽ lớp tối lên các ô nằm ngoài tầm nhìn (sửa Graphics tại chỗ).
- * @param graphics Lớp Graphics cần vẽ lại.
- * @param map Kích thước bản đồ.
- * @param visibility Mảng phẳng với giá trị 1 cho ô nhìn thấy.
- * @param tilePixelSize Kích thước mỗi ô trong lớp hiển thị.
- */
 export function drawVisibilityShading(
   graphics: Graphics,
   map: Pick<EnvironmentMap, 'width' | 'height'>,

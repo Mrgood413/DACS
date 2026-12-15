@@ -1,6 +1,5 @@
 import type { Graphics } from 'pixi.js';
 
-/** Bộ sinh số giả ngẫu nhiên có hạt giống (mulberry32) để hiệu ứng vẽ lại được y hệt theo thời gian. */
 export function mulberry32(seed: number): () => number {
   let state = seed | 0;
   return () => {
@@ -20,10 +19,6 @@ export function smoothstep(value: number): number {
   return p * p * (3 - 2 * p);
 }
 
-/**
- * Quầng sáng tròn mờ dần ra ngoài, xấp xỉ radial gradient bằng 4 hình tròn chồng lên nhau
- * (rẻ hơn nhiều so với tạo gradient mỗi khung hình). alpha là độ đậm ở tâm.
- */
 export function drawGlow(graphics: Graphics, x: number, y: number, radius: number, color: number, alpha: number): void {
   if (alpha <= 0.005 || radius <= 0) {
     return;

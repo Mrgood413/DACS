@@ -3,7 +3,6 @@ import { BUILDING_IRON_WALL } from '../config';
 import type { Entity, EnvironmentMap, Point } from '../types';
 import { updateEnemyAI } from './enemyAI';
 
-// Mock findPath để kiểm soát việc tìm đường.
 vi.mock('../pathfinding/findPath', () => ({
   findPath: vi.fn(),
   findWeakestBreakPath: vi.fn(),
@@ -18,7 +17,7 @@ const mockedGetBlockingBuildingAt = getBlockingBuildingAt as ReturnType<typeof v
 function makeCore(id = 1, x = 10, y = 10, hp = 100): Entity {
   return {
     id,
-    type: 1, // BUILDING_CORE
+    type: 1,
     x,
     y,
     width: 3,
@@ -53,7 +52,7 @@ function makeEnemy(
 ): Entity {
   return {
     id,
-    type: 9, // UNIT_BUG
+    type: 9,
     x,
     y,
     width: 1,

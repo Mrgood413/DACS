@@ -1,10 +1,8 @@
 import { ENV_WALL_NONE, TILE_SIZE } from '../config';
 import type { EnvironmentMap, Point } from '../types';
 
-/** Bước dò dọc đường đạn (px). */
 const STEP = TILE_SIZE / 8;
 
-/** Đường thẳng giữa hai điểm (px thế giới) có thông không. Chỉ tường địa hình chắn; nước không chắn đạn. */
 export function hasClearShot(map: EnvironmentMap, from: Point, to: Point): boolean {
   const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / STEP));
   for (let i = 0; i <= steps; i++) {

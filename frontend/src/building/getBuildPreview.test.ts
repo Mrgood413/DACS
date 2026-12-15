@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDING_BANNER, BUILDING_DRILL, BUILDING_IRON_WALL, ENV_WALL_STONE, TERRAIN_COPPER_ORE } from '../config';
+import { BUILDING_CONVEYOR, BUILDING_DRILL, BUILDING_IRON_WALL, ENV_WALL_STONE, TERRAIN_COPPER_ORE } from '../config';
 import { createEnvironmentMap } from '../map/createEnvironmentMap';
 import { getBuildPreview } from './getBuildPreview';
 
@@ -46,8 +46,8 @@ describe('getBuildPreview', () => {
   });
 
   it('hướng xoay: băng chuyền giữ hướng được truyền vào (5 → 1), tường không xoay được luôn là 0', () => {
-    expect(getBuildPreview(map, [], [], BUILDING_BANNER, null, { x: 4, y: 5 }, 2)[0]?.rotation).toBe(2);
-    expect(getBuildPreview(map, [], [], BUILDING_BANNER, null, { x: 4, y: 5 }, 5)[0]?.rotation).toBe(1);
+    expect(getBuildPreview(map, [], [], BUILDING_CONVEYOR, null, { x: 4, y: 5 }, 2)[0]?.rotation).toBe(2);
+    expect(getBuildPreview(map, [], [], BUILDING_CONVEYOR, null, { x: 4, y: 5 }, 5)[0]?.rotation).toBe(1);
     expect(getBuildPreview(map, [], [], BUILDING_IRON_WALL, null, { x: 4, y: 5 }, 3)[0]?.rotation).toBe(0);
   });
 

@@ -1,6 +1,6 @@
 import { Container } from 'pixi.js';
 import {
-  BUILDING_BANNER,
+  BUILDING_CONVEYOR,
   BUILDING_CORE,
   BUILDING_DRILL,
   BUILDING_ELECTRIC_TURRET,
@@ -23,10 +23,6 @@ import { getJunctionFlow } from './getJunctionFlow';
 import { getEntityDefinition } from './getEntityDefinition';
 import { isEntityVisibleInMap } from './isEntityVisibleInMap';
 
-/**
- * Lớp chứa hình của mọi thực thể. Giữ liên kết id → hình để cập nhật vị trí và độ mờ mỗi khung hình.
- * Công trình luôn nằm dưới đơn vị: công trình thêm sau được chèn ngay trên công trình cuối cùng, dưới mọi đơn vị.
- */
 export class EntityLayer extends Container {
   private readonly entityViews: EntityView[] = [];
   private readonly viewsById = new Map<number, EntityView>();
@@ -34,31 +30,19 @@ export class EntityLayer extends Container {
   private mapWidth = 0;
   private mapHeight = 0;
   private visibleEnemyIds: ReadonlySet<number> | null = null;
-  /** Đồng hồ chung của mọi băng chuyền: dùng một pha duy nhất nên các băng luôn trôi đồng bộ. */
   private beltSeconds = 0;
   private beltFrame = 0;
-  /** Độ mở cửa nhà chính (0 = đóng), do màn mở đầu điều khiển. */
   private coreOpen = 0;
 
-  /**
-   * Khai báo kích thước bản đồ (tính bằng ô) để ẩn thực thể nằm ngoài ranh giới đen
-   * và làm hiện dần khi chúng bước qua mép border vào trong bản đồ.
-   */
   setMapBounds(width: number, height: number): void {
     this.mapWidth = width;
     this.mapHeight = height;
   }
 
-  /** Cập nhật các kẻ địch được phép hiện theo vùng nhìn hiện tại. */
   setVisibleEnemyIds(ids: ReadonlySet<number>): void {
     this.visibleEnemyIds = ids;
   }
 
-  /**
-   * Vẽ thêm một thực thể và đặt nó đúng toạ độ thế giới (ô × TILE_SIZE).
-   * @param entity Thực thể cần vẽ.
-   * @param getArt Tra ảnh theo khoá.
-   */
   addEntity(entity: Entity, getArt?: ArtLookup): void {
     const view = drawEntity(entity, getArt);
     view.setBeltState('straight', this.beltFrame);
@@ -85,10 +69,6 @@ export class EntityLayer extends Container {
     this.viewsById.set(entity.id, view);
   }
 
-  /**
-   * Xoá hình của một thực thể (ví dụ công trình đang xây bị huỷ). Id không có trong lớp thì bỏ qua.
-   * @param id Id thực thể.
-   */
   removeEntity(id: number): void {
     const view = this.viewsById.get(id);
     if (view === undefined) {
@@ -103,7 +83,6 @@ export class EntityLayer extends Container {
     view.destroy({ children: true });
   }
 
-  /** Xoá toàn bộ hình thực thể khỏi lớp khi chơi lại từ đầu. */
   clear(): void {
     for (const view of this.entityViews) {
       this.removeChild(view);
@@ -114,7 +93,6 @@ export class EntityLayer extends Container {
     this.buildingCount = 0;
   }
 
-  /** Đặt hình nhà chính và drone theo tư thế của màn mở đầu. Gọi SAU updateViews (vì updateViews ghi lại vị trí). */
   applyCoreIntro(entities: Entity[], pose: CoreIntroPose): void {
     const core = entities.find((entity) => entity.type === BUILDING_CORE);
     if (core === undefined) {
@@ -125,7 +103,6 @@ export class EntityLayer extends Container {
     const halfWidth = (core.width * TILE_SIZE) / 2;
     const height = core.height * TILE_SIZE;
     if (coreView !== undefined) {
-      // Co giãn quanh tâm: lúc rơi to dần về đúng cỡ, lúc chạm đất thì nảy bẹp.
       coreView.pivot.set(halfWidth, height / 2);
       coreView.position.set(core.x * TILE_SIZE + halfWidth, core.y * TILE_SIZE + height / 2 + pose.offsetY);
       coreView.scale.set(pose.scaleX, pose.scaleY);
@@ -137,7 +114,6 @@ export class EntityLayer extends Container {
       if (view === undefined) {
         continue;
       }
-      // Drone chui lên từ giữa khoang cửa (nhỏ) rồi bay tới vị trí xuất phát (đủ cỡ).
       const p = pose.droneProgress;
       const startX = core.x * TILE_SIZE + halfWidth;
       const startY = core.y * TILE_SIZE + height / 2;
@@ -150,7 +126,6 @@ export class EntityLayer extends Container {
     }
   }
 
-  /** Trả nhà chính và drone về bình thường (cửa đóng) sau màn mở đầu. */
   endCoreIntro(entities: Entity[]): void {
     this.coreOpen = 0;
     for (const entity of entities) {
@@ -165,21 +140,12 @@ export class EntityLayer extends Container {
     }
   }
 
-  /** Cho một kẻ địch loé sáng khi trúng đạn / sét. */
   flashEnemy(id: number, seconds: number): void {
     this.viewsById.get(id)?.flashHit(seconds);
   }
 
-  /**
-   * Cập nhật hình theo dữ liệu thực thể: vị trí (đơn vị đang di chuyển), phần đã đắp (công trình đang xây),
-   * hướng ngắm/di chuyển và khả năng hiển thị trong ranh giới bản đồ. Gọi mỗi khung hình.
-   * Thực thể chưa được vẽ (id không có trong lớp) thì bỏ qua.
-   * @param entities Danh sách thực thể mới nhất (toạ độ có thể là số lẻ khi đang di chuyển).
-   * @param map Map môi trường (tuỳ chọn; nếu truyền vào thì ẩn thực thể nằm hoàn toàn ngoài ranh giới).
-   */
   updateViews(entities: Entity[], map?: Pick<EnvironmentMap, 'width' | 'height'>): void {
     const bounds = map ?? (this.mapWidth > 0 && this.mapHeight > 0 ? { width: this.mapWidth, height: this.mapHeight } : undefined);
-    // Công trình đang bị xoá giữ nguyên hình (chỉ thanh máu tụt), không "tháo" dần các ô đã đắp.
     const removing = new Set(
       entities.flatMap((entity) => (entity.work?.action === 'deconstruct' ? [entity.work.targetId] : [])),
     );
@@ -205,18 +171,12 @@ export class EntityLayer extends Container {
     }
   }
 
-  /**
-   * Chạy animation mỗi khung hình: vạch trên băng chuyền/junction (đồng hồ chung), kiểu nối của băng chuyền,
-   * cánh quạt máy đào và cối xay gió đã xây xong, nòng giật của trụ súng, cửa nhà chính. Gọi đúng một lần mỗi khung hình.
-   * @param entities Danh sách thực thể mới nhất.
-   * @param deltaSeconds Thời gian từ khung hình trước (giây).
-   */
   updateAnimations(entities: Entity[], deltaSeconds: number): void {
     this.beltSeconds = (this.beltSeconds + deltaSeconds) % CONVEYOR_BELT_CYCLE_SECONDS;
     this.beltFrame = Math.floor((this.beltSeconds / CONVEYOR_BELT_CYCLE_SECONDS) * CONVEYOR_FRAME_COUNT) % CONVEYOR_FRAME_COUNT;
     const conveyorTiles = new Map<number, Entity>();
     for (const entity of entities) {
-      if (entity.type === BUILDING_BANNER || entity.type === BUILDING_ROUTER || entity.type === BUILDING_JUNCTION) {
+      if (entity.type === BUILDING_CONVEYOR || entity.type === BUILDING_ROUTER || entity.type === BUILDING_JUNCTION) {
         conveyorTiles.set(getTileKey(entity.x, entity.y), entity);
       }
     }
@@ -228,7 +188,7 @@ export class EntityLayer extends Container {
         continue;
       }
       switch (entity.type) {
-        case BUILDING_BANNER:
+        case BUILDING_CONVEYOR:
           view.setBeltState(getConveyorShape(entity, findConveyorAt), this.beltFrame);
           break;
         case BUILDING_JUNCTION:
@@ -265,12 +225,10 @@ export class EntityLayer extends Container {
   }
 }
 
-/** Khoá số của một ô để tra băng chuyền theo toạ độ (toạ độ ô có thể âm khi tìm hàng xóm ngoài bản đồ). */
 function getTileKey(x: number, y: number): number {
   return (y + 1024) * 4096 + (x + 1024);
 }
 
-/** Tỉ lệ diện tích thực thể nằm trong ranh giới bản đồ [0, width) × [0, height) (trong [0, 1]). */
 function getMapOverlapRatio(
   entity: Pick<Entity, 'x' | 'y' | 'width' | 'height'>,
   map: Pick<EnvironmentMap, 'width' | 'height'>,
@@ -284,13 +242,6 @@ function getMapOverlapRatio(
   return Math.max(0, Math.min(1, (overlapX * overlapY) / area));
 }
 
-/**
- * Vẽ toàn bộ thực thể lên một lớp riêng, đặt đúng toạ độ thế giới (ô × TILE_SIZE).
- * Thực thể chỉ hiển thị khi có asset.
- * @param entities Danh sách thực thể.
- * @param getArt Tra ảnh theo khoá (tuỳ chọn).
- * @returns EntityLayer chứa tất cả thực thể, mỗi thực thể là một con.
- */
 export function drawEntities(entities: Entity[], getArt?: ArtLookup): EntityLayer {
   const container = new EntityLayer();
   for (const entity of entities) {

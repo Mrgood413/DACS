@@ -20,20 +20,16 @@ import { getEntityCenter } from '../entity/getEntityCenter';
 import type { Bullet, Entity, EntityType, EnvironmentMap, Point } from '../types';
 import { hasClearShot } from './hasClearShot';
 
-/** Một phát đạn vừa rời nòng: tâm trụ và góc bắn (dùng cho chớp đầu nòng). */
 export type MuzzleShot = { x: number; y: number; angle: number };
 
-/** Một phát sét: điểm đầu là tâm trụ, các điểm sau là kẻ địch bị lan tới theo thứ tự. */
 export type ChainStrike = { points: Point[]; enemyIds: number[] };
 
 export type TurretUpdate = {
   muzzles: MuzzleShot[];
   chains: ChainStrike[];
-  /** Kẻ địch chết vì sét (đã được xoá khỏi entities). */
   deadIds: number[];
 };
 
-/** Thông tin một phát bắn của trụ súng (dùng cho hiệu ứng đạn bay). */
 export type TurretShot = {
   turretId: number;
   turretType: EntityType;
@@ -46,12 +42,6 @@ export type TurretShot = {
   killed: boolean;
 };
 
-/**
- * Tìm enemy còn sống gần trụ súng nhất trong tầm của loại trụ đó.
- * @param turret Thực thể trụ súng.
- * @param bugs Danh sách các enemy hiện có.
- * @returns Enemy gần nhất trong tầm, hoặc undefined nếu không có mục tiêu hợp lệ.
- */
 export function findNearestTargetInRange(turret: Entity, bugs: Entity[]): Entity | undefined {
   const center = getEntityCenter(turret);
   const range = turret.type === BUILDING_ELECTRIC_TURRET ? ELECTRIC_TURRET_RANGE : TURRET_RANGE;
@@ -74,7 +64,6 @@ export function findNearestTargetInRange(turret: Entity, bugs: Entity[]): Entity
   return nearest;
 }
 
-/** Chọn chuỗi mục tiêu của sét: bắt đầu từ first rồi lần lượt nhảy sang kẻ gần nhất chưa bị đánh. */
 function findChainTargets(first: Entity, bugs: Entity[]): Entity[] {
   const chain = [first];
   while (chain.length < ELECTRIC_CHAIN_TARGETS) {
@@ -100,17 +89,6 @@ function findChainTargets(first: Entity, bugs: Entity[]): Entity[] {
   return chain;
 }
 
-/**
- * Cập nhật trụ súng: hạ hồi chiêu, xoay về kẻ địch gần nhất trong tầm rồi bắn khi sẵn sàng.
- * - Trụ súng đạn: tốn 1 đạn, bắn viên đạn gây TURRET_DAMAGE.
- * - Trụ điện: không dùng đạn, cần điện (hồi chiêu chạy theo powerEfficiency); sét gây ELECTRIC_TURRET_DAMAGE
- *   lên tối đa ELECTRIC_CHAIN_TARGETS kẻ địch.
- * @param entities Danh sách thực thể (sửa ammo/cooldown/turretAimAngle của trụ tại chỗ).
- * @param deltaSeconds Thời gian khung hình (giây).
- * @param bullets Danh sách đạn đang bay (tuỳ chọn; trụ bắn sẽ đẩy đạn mới vào mảng này).
- * @param nextBulletId Bộ đếm id đạn (tuỳ chọn).
- * @param map Truyền map thì trụ súng đạn chỉ chọn kẻ địch không bị tường địa hình chắn.
- */
 export function updateTurrets(
   entities: Entity[],
   deltaSeconds: number,
@@ -131,7 +109,6 @@ export function updateTurrets(
     const electric = turret.type === BUILDING_ELECTRIC_TURRET;
     const power = electric ? (turret.powerEfficiency ?? 0) : 1;
     turret.cooldown = Math.max(0, (turret.cooldown ?? 0) - deltaSeconds * power);
-    // Đạn bị tường chắn nên trụ súng chọn kẻ gần nhất có đường bắn thông; sét thì không bị chắn.
     const visible =
       map === undefined || electric
         ? bugs
@@ -145,7 +122,6 @@ export function updateTurrets(
     const targetCenter = getEntityCenter(target);
     const angle = Math.atan2(targetCenter.y - center.y, targetCenter.x - center.x);
     turret.aimSettle = Math.max(0, (turret.aimSettle ?? 0) - deltaSeconds);
-    // Đổi sang mục tiêu lệch hẳn hướng thì đầu súng cần thời gian xoay tới rồi mới bắn.
     if (turret.type === BUILDING_TURRET && turret.turretAimAngle !== undefined) {
       const turn = angle - turret.turretAimAngle;
       if (Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) > TURRET_RETARGET_ANGLE) {

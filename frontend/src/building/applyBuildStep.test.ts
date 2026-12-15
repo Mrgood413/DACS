@@ -8,7 +8,6 @@ import { applyBuildStep } from './applyBuildStep';
 const map = createEnvironmentMap(20, 20);
 const wallPlan = (x: number, y: number): BuildPlan => ({ type: BUILDING_IRON_WALL, x, y, rotation: 0, entityId: null });
 
-/** Drone id 1 đứng sẵn đúng trên ô (x, y). */
 function droneAt(x: number, y: number): Entity {
   return { ...createEntity(UNIT_DRONE, x, y), id: 1 };
 }
@@ -56,13 +55,13 @@ describe('applyBuildStep', () => {
     expect(queue[0]?.entityId).toBe(2);
   });
 
-  it('đang xây 0.5 giây → tường được ×20: 10 × 20 × 0.5 = 100 máu', () => {
+  it('đang xây 0.5 giây → tường được ×45: 10 × 45 × 0.5 = 225 máu', () => {
     const drone = droneAt(5, 5);
     const entities = [drone];
     const queue = [wallPlan(5, 5)];
     const site = applyBuildStep(drone, queue, entities, map, 6, 0.016);
     applyBuildStep(drone, queue, entities, map, 6, 0.5);
-    expect(site?.hp).toBeCloseTo(100);
+    expect(site?.hp).toBeCloseTo(225);
     expect(site?.constructing).toBe(true);
     expect(queue).toHaveLength(1);
   });
@@ -73,7 +72,7 @@ describe('applyBuildStep', () => {
     const queue = [wallPlan(5, 5), wallPlan(6, 5)];
     const site = applyBuildStep(drone, queue, entities, map, 6, 0.016);
     applyBuildStep(drone, queue, entities, map, 6, 4);
-    expect(site?.hp).toBe(800);
+    expect(site?.hp).toBe(1800);
     expect(site?.constructing).toBe(false);
     expect(queue.map((p) => p.x)).toEqual([6]);
   });
@@ -95,20 +94,17 @@ describe('applyBuildStep', () => {
     const queue: BuildPlan[] = [{ type: BUILDING_IRON_WALL, x: 8, y: 0, rotation: 0, entityId: 2, action: 'deconstruct' }];
     const removedIds: number[] = [];
 
-    // Cách 8 ô > tầm 5 → bay tới gần, chưa rút máu.
     applyBuildStep(drone, queue, entities, map, 6, 0.5, removedIds);
     expect(drone.x).toBeGreaterThan(0);
-    expect(wall.hp).toBe(800);
+    expect(wall.hp).toBe(1800);
     expect(removedIds).toEqual([]);
 
-    // Đứng cạnh tường → rút máu theo tốc độ maxHp / 1s.
     drone.x = 6;
     applyBuildStep(drone, queue, entities, map, 6, 0.4, removedIds);
-    expect(wall.hp).toBeCloseTo(480);
+    expect(wall.hp).toBeCloseTo(1080);
     expect(entities).toContain(wall);
     expect(queue).toHaveLength(1);
 
-    // Rút phần máu còn lại → xoá công trình và pop hàng chờ.
     applyBuildStep(drone, queue, entities, map, 6, 0.6, removedIds);
     expect(wall.hp).toBe(0);
     expect(entities).not.toContain(wall);
@@ -132,16 +128,16 @@ describe('applyBuildStep', () => {
   it('repair → hồi 10 máu mỗi giây (tường cũng không được nhân) và xong khi đạt maxHp', () => {
     const drone = droneAt(5, 5);
     const wall = { ...createEntity(BUILDING_IRON_WALL, 6, 5), id: 2 };
-    wall.hp = 792;
+    wall.hp = 1792;
     const entities = [drone, wall];
     const queue: BuildPlan[] = [{ type: BUILDING_IRON_WALL, x: 6, y: 5, rotation: 0, entityId: 2, action: 'repair' }];
 
     applyBuildStep(drone, queue, entities, map, 6, 0.3);
-    expect(wall.hp).toBeCloseTo(795);
+    expect(wall.hp).toBeCloseTo(1795);
     expect(queue).toHaveLength(1);
 
     applyBuildStep(drone, queue, entities, map, 6, 0.5);
-    expect(wall.hp).toBe(800);
+    expect(wall.hp).toBe(1800);
     expect(queue).toHaveLength(0);
   });
 });

@@ -5,7 +5,6 @@ import type { EnvironmentMap } from '../types';
 import { getWireRoute } from './getWireRoute';
 import { computePowerGrid } from './updatePowerGrid';
 
-/** Map 20×20 toàn cỏ; cột x = 5 bị chặn ở các hàng y trong khoảng [0, height). */
 function mapWithBarrier(height: number, kind: 'water' | 'wall' = 'water'): EnvironmentMap {
   const map = { width: 20, height: 20, terrain: new Uint8Array(400).fill(TERRAIN_GRASS), wall: new Uint8Array(400) };
   for (let y = 0; y < height; y++) {

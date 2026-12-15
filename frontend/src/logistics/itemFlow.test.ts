@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BUILDING_BANNER,
+  BUILDING_CONVEYOR,
   BUILDING_JUNCTION,
   BUILDING_ROUTER,
   CONVEYOR_SPEED_TILES_PER_SECOND,
@@ -14,7 +14,6 @@ import { updateConveyors } from './updateConveyors';
 import { updateJunctions } from './updateJunctions';
 import { updateRouters } from './updateRouters';
 
-/** Chạy một vật phẩm qua dây chuyền và ghi lại vị trí hiển thị của nó sau mỗi khung hình. */
 function trace(entities: Entity[], startId: number, frames: number): Point[] {
   const items: ConveyorItems = new Map([[startId, [{ type: ITEM_COPPER, progress: 0 }]]]);
   const path: Point[] = [];
@@ -37,11 +36,9 @@ function trace(entities: Entity[], startId: number, frames: number): Point[] {
   return path;
 }
 
-/** Quãng dịch xa nhất giữa hai khung hình liên tiếp. */
 const longestJump = (path: Point[]): number =>
   Math.max(...path.slice(1).map((p, i) => Math.hypot(p.x - path[i].x, p.y - path[i].y)));
 
-// Một khung hình có thể gồm hai bước (đi tới mép ô cũ rồi đi tiếp ở ô mới).
 const step = (CONVEYOR_SPEED_TILES_PER_SECOND / 60) * TILE_SIZE;
 
 const place = (type: number, x: number, y: number, rotation: number, id: number): Entity => ({
@@ -52,7 +49,7 @@ const place = (type: number, x: number, y: number, rotation: number, id: number)
 describe('vật phẩm đi liền mạch', () => {
   it('băng thẳng → khúc rẽ', () => {
     const path = trace(
-      [place(BUILDING_BANNER, 1, 1, 1, 1), place(BUILDING_BANNER, 2, 1, 2, 2), place(BUILDING_BANNER, 2, 2, 2, 3)],
+      [place(BUILDING_CONVEYOR, 1, 1, 1, 1), place(BUILDING_CONVEYOR, 2, 1, 2, 2), place(BUILDING_CONVEYOR, 2, 2, 2, 3)],
       1,
       160,
     );
@@ -62,7 +59,7 @@ describe('vật phẩm đi liền mạch', () => {
 
   it('băng → junction → băng', () => {
     const path = trace(
-      [place(BUILDING_BANNER, 1, 1, 1, 1), place(BUILDING_JUNCTION, 2, 1, 0, 2), place(BUILDING_BANNER, 3, 1, 1, 3)],
+      [place(BUILDING_CONVEYOR, 1, 1, 1, 1), place(BUILDING_JUNCTION, 2, 1, 0, 2), place(BUILDING_CONVEYOR, 3, 1, 1, 3)],
       1,
       160,
     );
@@ -72,7 +69,7 @@ describe('vật phẩm đi liền mạch', () => {
 
   it('băng → router → băng', () => {
     const path = trace(
-      [place(BUILDING_BANNER, 1, 1, 1, 1), place(BUILDING_ROUTER, 2, 1, 1, 2), place(BUILDING_BANNER, 3, 1, 1, 3)],
+      [place(BUILDING_CONVEYOR, 1, 1, 1, 1), place(BUILDING_ROUTER, 2, 1, 1, 2), place(BUILDING_CONVEYOR, 3, 1, 1, 3)],
       1,
       200,
     );

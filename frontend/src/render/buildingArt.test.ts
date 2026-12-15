@@ -10,7 +10,6 @@ import {
   getJunctionArtKey,
 } from './buildingArt';
 
-/** Mọi file nằm trong public/assets (đường dẫn dạng /public/assets/...). */
 const assetFiles = new Set(Object.keys(import.meta.glob('/public/assets/**/*', { query: '?url', eager: true })));
 
 describe('buildingArt', () => {

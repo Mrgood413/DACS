@@ -14,10 +14,6 @@ import {
 import { findPath, findWeakestBreakPath, getBlockingBuildingAt } from '../pathfinding/findPath';
 import type { Entity, EnvironmentMap } from '../types';
 
-/**
- * Gần tới điểm rẽ thì chuyển sớm sang điểm kế để đi vòng cung (đường bậc thang thành đường chéo mượt).
- * Chỉ bo khi ô phía trong góc cua đi được, nên không bao giờ cắt xuyên tường, nước hay công trình.
- */
 function roundCorner(enemy: Entity, entities: Entity[], map: EnvironmentMap): void {
   const path = enemy.enemyPath ?? [];
   const index = enemy.enemyPathIndex ?? 0;
@@ -46,10 +42,6 @@ function getEnemySpeed(enemy: Entity): number {
   return enemy.type === UNIT_SMALL_SPIDER ? SMALL_SPIDER_SPEED : ENEMY_SPEED;
 }
 
-/**
- * Khoảng cách từ tâm enemy tới điểm gần nhất trên ranh giới khối công trình đích (tính bằng ô).
- * Với Core 3×3 hoặc tường 1×1 và enemy 1×1 đứng sát cạnh, tâm enemy cách mép công trình đúng 0.5 ô.
- */
 export function getDistanceToEntityBounds(enemy: Entity, target: Entity): number {
   const enemyCenterX = enemy.x + enemy.width / 2;
   const enemyCenterY = enemy.y + enemy.height / 2;
@@ -58,19 +50,6 @@ export function getDistanceToEntityBounds(enemy: Entity, target: Entity): number
   return Math.hypot(enemyCenterX - nearestX, enemyCenterY - nearestY);
 }
 
-/**
- * Cập nhật AI của một enemy trong một khung hình.
- * State machine: 'spawning' → 'entering' → 'seeking' → 'moving' → 'attacking'.
- * - 'spawning': vừa xuất hiện tại SpawnNode (ngoài ranh giới), chuyển sang 'entering'.
- * - 'entering': di chuyển theo enemySpawnDirection vào trong bản đồ rồi chuyển sang 'seeking'.
- * - 'seeking': tìm đường tự do đến Core (findPath). Nếu bị chặn hoàn toàn, gọi findWeakestBreakPath
- *   để tìm chỗ block yếu nhất và tiến tới phá mở đường.
- * - 'moving': di chuyển theo enemyPath từng ô một; nếu gặp block mới chặn ngang đường thì chuyển 'seeking';
- *   khi vào tầm 0.5 ô của mục tiêu (Core hoặc block cần phá) → chuyển 'attacking'.
- * - 'attacking': tấn công mục tiêu mỗi giây trong tầm 0.5 ô (Spider ENEMY_DAMAGE, Small Spider SMALL_SPIDER_DAMAGE). Nếu phá xong block (hp <= 0) thì xoá block
- *   khỏi entities và chuyển 'seeking' đi tiếp tới Core.
- * @returns ID của công trình vừa bị phá huỷ (không phải Core), hoặc null nếu không có.
- */
 function seekPathToCoreOrBreak(enemy: Entity, core: Entity, entities: Entity[], map: EnvironmentMap): void {
   enemy.enemyTargetId = core.id;
   enemy.enemyState = 'seeking';
@@ -92,7 +71,6 @@ function seekPathToCoreOrBreak(enemy: Entity, core: Entity, entities: Entity[], 
     return;
   }
 
-  // Đường đi tới Core bị chặn hoàn toàn → tìm chỗ yếu nhất để phá block mở đường.
   const breakResult = findWeakestBreakPath(startTile, goalTile, map, entities, enemy.id);
   if (breakResult) {
     const target = breakResult.targetEntity ?? core;
@@ -166,7 +144,6 @@ export function updateEnemyAI(
         break;
       }
 
-      // Nếu người chơi mới xây công trình chặn bất kỳ ô nào phía trước trên tuyến đi tới Core, tính lại đường ngay.
       if (targetEntity.id === core.id) {
         let pathBlocked = false;
         for (let k = index; k < path.length; k++) {
@@ -199,7 +176,6 @@ export function updateEnemyAI(
             break;
           }
         } else {
-          // Có công trình mới chặn ngang đường hiện tại → tính lại đường đi / tìm chỗ yếu nhất.
           seekPathToCoreOrBreak(enemy, core, entities, map);
           break;
         }
@@ -218,7 +194,6 @@ export function updateEnemyAI(
         enemy.y = nextTile.y;
         enemy.enemyPathIndex = waypoint + 1;
 
-        // Khi đang tiến tới phá tường chắn, mỗi bước kiểm tra lại xem đã có khe hở đi thẳng tới Core chưa.
         if (targetEntity.id !== core.id) {
           const openPath = findPath(
             { x: Math.floor(enemy.x), y: Math.floor(enemy.y) },

@@ -41,7 +41,6 @@ describe('buildTerrainSprites', () => {
     map.terrain[3] = TERRAIN_SAND;
     map.terrain[4] = TERRAIN_WATER;
     map.terrain[5] = TERRAIN_GRASS;
-    // Texture giả cho mọi loại (không vẽ thật, chỉ kiểm tra số lượng và vị trí sprite).
     const fakeTexture = {} as Texture;
     const container = buildTerrainSprites(map, () => fakeTexture);
 
@@ -89,7 +88,6 @@ describe('buildTerrainSprites', () => {
     const map = createEnvironmentMap(2, 1);
     map.terrain[0] = TERRAIN_GRASS;
     map.terrain[1] = TERRAIN_WATER;
-    // Chỉ cỏ có asset.
     const fakeTexture = {} as Texture;
     const container = buildTerrainSprites(map, (id) => (id === TERRAIN_GRASS ? fakeTexture : undefined));
     const baseLayer = container.children[0] as Container;

@@ -4,19 +4,11 @@ import type { Entity, EnvironmentMap, Point } from '../types';
 
 const BREAK_HP_COST_WEIGHT = 1000;
 
-/** Kết quả tìm đường phá block yếu nhất khi đường tới Core bị chặn hoàn toàn. */
 export type BreakthroughPathResult = {
   path: Point[];
   targetEntity: Entity | null;
 };
 
-/**
- * Tìm công trình (không tính Core) đang chiếm ô (x, y) và có thể bị enemy phá.
- * @param entities Danh sách thực thể hiện có.
- * @param x Toạ độ ô X.
- * @param y Toạ độ ô Y.
- * @param enemyId ID enemy để tránh tự chặn (tuỳ chọn).
- */
 export function getBlockingBuildingAt(
   entities: Entity[],
   x: number,
@@ -43,19 +35,6 @@ export function getBlockingBuildingAt(
   return undefined;
 }
 
-/**
- * Kiểm tra xem một ô (x, y) có thể đi qua được cho enemy hay không.
- * - Phải nằm trong ranh giới bản đồ.
- * - Không phải nước.
- * - Không có tường môi trường.
- * - Không có công trình (trừ Core - đích cuối cùng của enemy).
- * @param map Map môi trường.
- * @param entities Danh sách thực thể hiện có.
- * @param x Toạ độ ô theo chiều ngang.
- * @param y Toạ độ ô theo chiều dọc.
- * @param enemyId ID của enemy hiện tại (để không chặn chính nó).
- * @returns true nếu ô có thể đi qua.
- */
 function isWalkableForEnemy(
   map: EnvironmentMap,
   entities: Entity[],
@@ -80,16 +59,6 @@ function isWalkableForEnemy(
   return getBlockingBuildingAt(entities, x, y, enemyId) === undefined;
 }
 
-/**
- * Tìm đường đi ngắn nhất từ start đến goal cho enemy bằng thuật toán BFS.
- * Đường đi tránh qua nước, tường môi trường, công trình (trừ Core).
- * @param start Vị trí bắt đầu (ô của enemy).
- * @param goal Vị trí đích (ô của Core).
- * @param map Map môi trường.
- * @param entities Danh sách thực thể hiện có.
- * @param enemyId ID của enemy hiện tại.
- * @returns Mảng các ô từ start đến goal (không bao gồm start), hoặc null nếu không tìm được đường.
- */
 export function findPath(
   start: Point,
   goal: Point,
@@ -130,10 +99,10 @@ export function findPath(
   tail++;
 
   const directions: Point[] = [
-    { x: 0, y: 1 },  // xuống (ưu tiên tiến vào hành lang thay vì đi ngang dọc mép border)
-    { x: 1, y: 0 },  // phải
-    { x: -1, y: 0 }, // trái
-    { x: 0, y: -1 }, // lên
+    { x: 0, y: 1 },
+    { x: 1, y: 0 },
+    { x: -1, y: 0 },
+    { x: 0, y: -1 },
   ];
 
   while (head < tail) {
@@ -185,12 +154,6 @@ export function findPath(
   return null;
 }
 
-/**
- * Khi đường đi tự do tới Core bị chặn hoàn toàn, dùng Dijkstra tìm tuyến đường xuyên qua
- * các công trình của người chơi có tổng lượng máu cần phá nhỏ nhất (ưu tiên chỗ yếu nhất,
- * nếu máu bằng nhau thì chọn đường gần nhất). Không đi xuyên qua tường môi trường hay nước.
- * Trả về đường đi và công trình đầu tiên nằm trên tuyến để enemy tiến tới phá.
- */
 export function findWeakestBreakPath(
   start: Point,
   goal: Point,
@@ -245,7 +208,6 @@ export function findWeakestBreakPath(
   const goalIdx = goalY * width + goalX;
   dist[startIdx] = 0;
 
-  // Binary min-heap lưu (cost, cellIndex) cho Dijkstra nhanh trên lưới 100×100.
   const heapCells: number[] = [startIdx];
   const heapCosts: number[] = [0];
 

@@ -28,14 +28,14 @@
           {
             "id": "base",
             "label": "Thân nhà chính (gồm khung viền)",
-            "src": "/assets/buildings/main_base/parts/base.png",
+            "src": "/assets/buildings/core/parts/base.png",
             "layer": 0,
             "scale": 1
           },
           {
             "id": "door",
             "label": "Cánh cửa (cánh phải là bản lật)",
-            "src": "/assets/buildings/main_base/parts/door.png",
+            "src": "/assets/buildings/core/parts/door.png",
             "layer": 1,
             "scale": 1
           }

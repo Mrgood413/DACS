@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BUILDING_BANNER,
+  BUILDING_CONVEYOR,
   BUILDING_COPPER_WALL,
   BUILDING_CORE,
   BUILDING_DRILL,
@@ -50,7 +50,7 @@ describe('ID môi trường', () => {
       BUILDING_DRILL,
       BUILDING_IRON_WALL,
       BUILDING_COPPER_WALL,
-      BUILDING_BANNER,
+      BUILDING_CONVEYOR,
       UNIT_DRONE,
       UNIT_BUG,
     ];

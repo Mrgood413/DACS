@@ -7,16 +7,13 @@ const MAX_NAME_LENGTH = 24;
 const MIN_PASSWORD_LENGTH = 6;
 const MAX_PASSWORD_LENGTH = 72;
 const KEY_LENGTH = 64;
-/** Tên ghi vào bảng điểm cho người chơi chưa đăng nhập; không cho đăng ký tên này. */
 export const GUEST_NAME = 'noname';
-/** Số phiên đăng nhập tối đa giữ lại cho mỗi tài khoản. */
 export const MAX_SESSIONS = 5;
 
 function fail(statusCode, message) {
   return Object.assign(new Error(message), { statusCode });
 }
 
-/** Khóa so trùng tên: không phân biệt hoa thường. */
 export function toNameKey(name) {
   return name.trim().normalize('NFC').toLowerCase();
 }
@@ -37,11 +34,6 @@ function readCredentials(input, minPasswordLength) {
   return { name, password };
 }
 
-/**
- * Đăng ký, đăng nhập và phiên làm việc. Mật khẩu lưu bằng scrypt kèm salt,
- * token chỉ lưu mã băm.
- * @param {object} userStore Repository có findByNameKey, findByTokenHash, insert, addSession, removeSession.
- */
 export function createAccountService(userStore) {
   async function openSession(user) {
     const token = randomBytes(32).toString('hex');
@@ -56,7 +48,6 @@ export function createAccountService(userStore) {
   }
 
   return {
-    /** Tạo sẵn tài khoản hệ thống nếu chưa có (không áp độ dài mật khẩu tối thiểu). */
     async ensureAccount(name, password) {
       if (!(await userStore.findByNameKey(toNameKey(name)))) {
         await userStore.insert(await buildUser(name, password));
@@ -76,7 +67,6 @@ export function createAccountService(userStore) {
       try {
         await userStore.insert(user);
       } catch (error) {
-        // Chỉ mục unique của MongoDB chặn hai lần đăng ký cùng lúc.
         if (error?.code === 11000) {
           throw fail(409, 'Tên tài khoản đã tồn tại.');
         }
@@ -86,7 +76,6 @@ export function createAccountService(userStore) {
     },
 
     async login(input) {
-      // Không chặn độ dài ở đây để tài khoản tạo sẵn (mật khẩu ngắn) đăng nhập được.
       const { name, password } = readCredentials(input, 1);
       const user = await userStore.findByNameKey(toNameKey(name));
       const expected = user ? Buffer.from(user.passwordHash, 'hex') : null;
@@ -97,7 +86,6 @@ export function createAccountService(userStore) {
       return openSession(user);
     },
 
-    /** @returns Tài khoản sở hữu token; ném lỗi 401 nếu token không hợp lệ. */
     async requireUser(token) {
       const user = token ? await userStore.findByTokenHash(hashToken(token)) : null;
       if (!user) {

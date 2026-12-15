@@ -4,7 +4,6 @@ import { createEntity } from '../entity/createEntity';
 import type { Entity, EntityType } from '../types';
 import { getUnitsInScreenRect } from './getUnitsInScreenRect';
 
-/** Tạo thực thể có id cho trước. */
 function entityWithId(id: number, type: EntityType, x: number, y: number): Entity {
   return { ...createEntity(type, x, y), id };
 }
@@ -12,7 +11,6 @@ function entityWithId(id: number, type: EntityType, x: number, y: number): Entit
 const NO_OFFSET = { x: 0, y: 0 };
 
 describe('getUnitsInScreenRect', () => {
-  // Drone ở ô (5, 5) → chiếm pixel thế giới 160..192.
   const drone = entityWithId(1, UNIT_DRONE, 5, 5);
 
   it('hộp kéo trùm một phần drone → chọn drone', () => {

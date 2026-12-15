@@ -7,7 +7,6 @@ const waves = [
   { id: 1, spawnGroups: [group(1, 1), group(2, 2)] },
   { id: 2, spawnGroups: [group(1, 3), group(2, 4), group(3, 5)] },
 ] as Wave[];
-/** Số con của từng nhóm, theo thứ tự spawn. */
 const counts = (cycle: number) => waves.map((_, i) => getCycleWave(waves, i, cycle).spawnGroups.map((g) => g.totalCount));
 
 describe('getCycleWave', () => {

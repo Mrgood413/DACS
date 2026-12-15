@@ -15,17 +15,6 @@ import {
 import type { Entity, Point } from '../types';
 import { shouldShowHealthBar } from './shouldShowHealthBar';
 
-/**
- * Xoá hình cũ rồi vẽ thanh máu/đạn dưới các công trình hoặc enemy đang bị thương. Gọi mỗi khung hình.
- * Công trình thường: thanh máu xanh theo tỉ lệ hp/maxHp.
- * Enemy (bug) bị thương: thanh máu đỏ theo tỉ lệ hp/maxHp.
- * Trụ súng đã xây xong: thanh đạn (đen → vàng, theo ammo/maxAmmo; trụ điện theo lượng điện), dùng cùng luật hiển thị như thanh máu.
- * Trụ súng đang xây, đang được sửa hoặc đang bị xoá: hiện thanh máu để thấy máu tăng / tụt.
- * graphics phải nằm trong lớp thế giới (di chuyển theo camera).
- * @param graphics Graphics dùng riêng cho thanh máu/đạn.
- * @param entities Danh sách thực thể.
- * @param mouseWorld Vị trí chuột trong thế giới (pixel), hoặc null khi chuột không ở trên map.
- */
 export function drawHealthBars(
   graphics: Graphics,
   entities: Entity[],
@@ -54,7 +43,6 @@ export function drawHealthBars(
     if (isTurret && !entity.constructing && !hpWorkIds.has(entity.id)) {
       const maxAmmo = entity.maxAmmo ?? 0;
       const ammo = entity.ammo ?? 0;
-      // Trụ điện không có đạn: thanh này cho biết lượng điện đang được cấp.
       const ratio =
         entity.type === BUILDING_ELECTRIC_TURRET
           ? (entity.powerEfficiency ?? 0)

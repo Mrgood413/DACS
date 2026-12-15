@@ -11,7 +11,6 @@ import type { Entity } from '../types';
 
 export type Rect = { x: number; y: number; width: number; height: number };
 
-/** Độ thụt vào (px) từ mép ô của phần che: vật phẩm chui xuống từ đây. */
 const COVER_INSET: Record<number, number> = {
   [BUILDING_JUNCTION]: 3,
   [BUILDING_ROUTER]: 3,
@@ -21,7 +20,6 @@ const COVER_INSET: Record<number, number> = {
   [BUILDING_CORE]: 4,
 };
 
-/** Các vùng che vật phẩm: vật phẩm đi "bên dưới" những công trình này. */
 export function getItemCovers(entities: Entity[]): Rect[] {
   const covers: Rect[] = [];
   for (const entity of entities) {
@@ -39,7 +37,6 @@ export function getItemCovers(entities: Entity[]): Rect[] {
   return covers;
 }
 
-/** Phần còn nhìn thấy của một hình chữ nhật sau khi trừ đi các vùng che. */
 export function subtractRects(rect: Rect, covers: Rect[]): Rect[] {
   let pieces = [rect];
   for (const cover of covers) {
@@ -53,7 +50,6 @@ export function subtractRects(rect: Rect, covers: Rect[]): Rect[] {
         next.push(piece);
         continue;
       }
-      // Cắt thành tối đa 4 mảnh: trên, dưới, trái, phải của vùng giao.
       if (top > piece.y) {
         next.push({ x: piece.x, y: piece.y, width: piece.width, height: top - piece.y });
       }

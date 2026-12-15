@@ -1,11 +1,5 @@
 import type { Mouse } from '../types';
 
-/**
- * Theo dõi vị trí chuột, chuột có trong cửa sổ không, giữ chuột trái (kéo chọn), giữ chuột phải và giữ phím Shift.
- * Shift được cập nhật từ cả sự kiện chuột (event.shiftKey) lẫn sự kiện bàn phím (phím 'Shift').
- * @param target Nơi nghe sự kiện chuột và bàn phím (chạy game: window; test: new EventTarget()).
- * @returns Một object Mouse duy nhất, được các sự kiện sửa trực tiếp.
- */
 export function createMouse(target: EventTarget): Mouse {
   const mouse: Mouse = {
     x: 0,

@@ -16,14 +16,10 @@ describe('getHudLayout', () => {
 
   it('ở màn hình 1280×720 → các cụm HUD không chồng lấn nhau và nằm gọn trong viewport', () => {
     const layout = getHudLayout(1280, 720);
-    // Wave HUD nằm dưới Map và phía trên Resources HUD
     expect(layout.waveRect.y).toBeGreaterThan(layout.mapRect.y + layout.mapRect.height);
     expect(layout.waveRect.y + layout.waveRect.height).toBeLessThan(layout.resourcesRect.y);
-    // Commands bar nằm ngay phía trên Selected panel
     expect(layout.commandsRect.y + layout.commandsRect.height).toBeLessThan(layout.selectedRect.y);
-    // Không chồng ngang giữa bottom-left và bottom-right
     expect(layout.resourcesRect.x + layout.resourcesRect.width).toBeLessThan(layout.selectedRect.x);
-    // Tất cả nằm trong [0..1280, 0..720]
     expect(layout.selectedRect.x + layout.selectedRect.width).toBeLessThan(1280);
     expect(layout.selectedRect.y + layout.selectedRect.height).toBeLessThan(720);
   });

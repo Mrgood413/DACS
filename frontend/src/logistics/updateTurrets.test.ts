@@ -88,7 +88,6 @@ describe('updateTurrets', () => {
     updateTurrets(entities, 0.05, bullets);
     expect(bullets).toHaveLength(1);
 
-    // Cho đạn bay đủ xa trong vài bước nhỏ để va chạm bug.
     for (let i = 0; i < 20 && bullets.length > 0; i++) {
       updateBullets(bullets, entities, 0.05);
     }

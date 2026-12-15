@@ -31,13 +31,6 @@ function readBearerToken(request) {
   return match ? match[1] : null;
 }
 
-/**
- * Tạo HTTP API cho bảng điểm, nhận repository để có thể kiểm thử mà không cần MongoDB.
- * @param {object} matchStore Repository có các hàm listTop và insert.
- * @param {{ allowedOrigin?: string, mapData?: object, waveData?: object, maps?: object[], accounts?: object }} options
- *   Cấu hình origin, dữ liệu map và wave, danh sách map và dịch vụ tài khoản.
- * @returns {import('node:http').Server} HTTP server chưa bắt đầu lắng nghe.
- */
 export function createApiServer(matchStore, options = {}) {
   const allowedOrigins = new Set(
     (options.allowedOrigin ?? 'http://localhost:3000,http://127.0.0.1:3000')
@@ -140,7 +133,6 @@ export function createApiServer(matchStore, options = {}) {
       }
       if (request.method === 'POST' && url.pathname === '/api/matches') {
         const match = validateMatch(await readJsonBody(request));
-        // Không tin tên client gửi: đã đăng nhập thì lấy tên tài khoản, khách thì lưu "noname".
         if (options.accounts !== undefined && request.headers.authorization !== undefined) {
           const user = await options.accounts.requireUser(readBearerToken(request));
           match.playerName = user.name;

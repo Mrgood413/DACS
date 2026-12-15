@@ -4,7 +4,6 @@ import type { ChainStrike, MuzzleShot } from '../logistics/updateTurrets';
 import type { Point } from '../types';
 import { drawGlow, mulberry32 } from './fxMath';
 
-// Thông số theo preview/gun-preview.html và preview/power-preview.html.
 const BARREL_TIP = 22;
 const MUZZLE_SECONDS = 0.06;
 const IMPACT_SECONDS = 0.26;
@@ -13,7 +12,6 @@ export const BOLT_SECONDS = 0.28;
 
 type Timed<T> = T & { age: number; seed: number };
 
-/** Hiệu ứng ngắn khi giao chiến: chớp đầu nòng, tia lửa chỗ trúng đạn, sét dây chuyền. */
 export class CombatEffects {
   private muzzles: Timed<MuzzleShot>[] = [];
   private impacts: Timed<BulletHit>[] = [];
@@ -38,7 +36,6 @@ export class CombatEffects {
     this.chains = [];
   }
 
-  /** Số hiệu ứng đang chạy. */
   get size(): number {
     return this.muzzles.length + this.impacts.length + this.chains.length;
   }
@@ -52,7 +49,6 @@ export class CombatEffects {
     this.chains = this.chains.filter((e) => e.age < BOLT_SECONDS + CHAIN_STEP_SECONDS * (e.points.length - 1));
   }
 
-  /** Vẽ lại mọi hiệu ứng. Graphics nên đặt blendMode 'add' để cộng sáng. */
   draw(graphics: Graphics): void {
     graphics.clear();
     for (const muzzle of this.muzzles) {
@@ -74,7 +70,6 @@ function drawMuzzleFlash(graphics: Graphics, shot: MuzzleShot, u: number): void 
   const y = shot.y + dirY * BARREL_TIP;
   const alpha = 0.8 * (1 - u);
   drawGlow(graphics, x, y, 5 + 3 * u, 0xffd9a0, alpha);
-  // Nón lửa: vài tam giác ngắn dần chồng lên nhau để nhạt về phía đầu.
   const length = 8 * (1 - 0.4 * u);
   for (const part of [1, 0.65, 0.35]) {
     graphics
@@ -101,10 +96,6 @@ function drawImpact(graphics: Graphics, hit: Timed<BulletHit>): void {
   }
 }
 
-/**
- * Đường sét kiểu chia đôi trung điểm: mỗi cấp đẩy lệch điểm giữa, biên độ giảm dần.
- * Hai cấp đầu dùng hạt giống của phát bắn (dáng ổn định), các cấp sau theo khung hình (rung).
- */
 export function boltPath(
   from: Point,
   to: Point,
@@ -134,7 +125,6 @@ export function boltPath(
   return points;
 }
 
-/** Ba lớp: quầng rộng mờ → viền cyan → lõi trắng mảnh. */
 function strokeBolt(graphics: Graphics, points: Point[], alpha: number, scale: number): void {
   for (const [width, color, strength] of [
     [7, 0x35bee0, 0.12],
@@ -173,7 +163,6 @@ function drawChain(graphics: Graphics, chain: Timed<ChainStrike>): void {
     const points = boltPath(from, to, mulberry32(seed), jitter, Math.min(14, length * 0.17));
     strokeBolt(graphics, points, alpha, 1);
 
-    // Hai nhánh cụt mảnh và mờ hơn.
     const heading = Math.atan2(to.y - from.y, to.x - from.x);
     for (let fork = 0; fork < 2; fork++) {
       const start = points[3 + Math.floor(jitter() * (points.length - 7))];
@@ -183,7 +172,6 @@ function drawChain(graphics: Graphics, chain: Timed<ChainStrike>): void {
       strokeBolt(graphics, boltPath(start, end, jitter, jitter, reach * 0.18, 3), alpha * 0.55, 0.6);
     }
 
-    // Chớp tại điểm trúng và ba tia lửa nhỏ.
     drawGlow(graphics, to.x, to.y, 5 + 4 * (1 - u), 0xdffbff, 0.5 * alpha);
     const spark = mulberry32(seed + 501 + frame * 13);
     for (let s = 0; s < 3; s++) {

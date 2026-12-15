@@ -3,7 +3,6 @@ import { ENEMY_MAX_SPAWNS, ENEMY_SPAWN_INTERVAL, UNIT_BUG } from '../config';
 import type { Entity, EnvironmentMap } from '../types';
 import { updateEnemies } from './updateEnemies';
 
-// Mock createEnemy để kiểm soát việc tạo enemy.
 vi.mock('../entity/createEnemy', () => ({
   createEnemy: vi.fn(),
 }));
@@ -67,7 +66,7 @@ describe('updateEnemies', () => {
 
     expect(mockedCreateEnemy).toHaveBeenCalledTimes(1);
     expect(entities).toContain(newEnemy);
-    expect(acc).toBe(0); // Đã reset accumulator
+    expect(acc).toBe(0);
   });
 
   it('đã đủ số lượng tối đa → không spawn, accumulator vẫn tăng', () => {
@@ -78,8 +77,8 @@ describe('updateEnemies', () => {
     const acc = updateEnemies(entities, map, 0, 1);
 
     expect(mockedCreateEnemy).not.toHaveBeenCalled();
-    expect(entities).toHaveLength(ENEMY_MAX_SPAWNS + 1); // Core + enemies
-    expect(acc).toBe(1); // accumulator tăng dù không spawn
+    expect(entities).toHaveLength(ENEMY_MAX_SPAWNS + 1);
+    expect(acc).toBe(1);
   });
 
   it('chưa đủ accumulator → không spawn', () => {
@@ -93,7 +92,6 @@ describe('updateEnemies', () => {
   });
 
   it('cập nhật AI cho mỗi enemy đang sống', () => {
-    // Không mock findPath → dùng map thực tế. Từ (0,0) đến Core (10,10) có đường đi.
     const enemy1 = makeEnemy(3, 0, 0);
     enemy1.enemyState = 'seeking';
     const enemy2 = makeEnemy(4, 1, 1);
@@ -103,7 +101,6 @@ describe('updateEnemies', () => {
 
     updateEnemies(entities, map, 0, 0.016);
 
-    // Cả hai enemy đều được cập nhật (tìm được đường từ seeking → moving).
     expect(enemy1.enemyState).toBe('moving');
     expect(enemy2.enemyState).toBe('moving');
   });

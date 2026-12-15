@@ -1,9 +1,10 @@
-import { Container, Graphics, Text, TextStyle } from 'pixi.js';
-import { ITEM_COPPER, ITEM_IRON } from '../config';
+import { Container, Graphics, Sprite, Text, TextStyle } from 'pixi.js';
+import type { Texture } from 'pixi.js';
+import { ITEM_COPPER, ITEM_ICON_CONTENT_RATIO, ITEM_IRON } from '../config';
 import type { CoreResources, Rect } from '../types';
 import { getHudLayout } from './getHudLayout';
+import { formatAmount } from './formatAmount';
 
-/** Trạng thái HUD kho tài nguyên: container cần add vào stage, hàm cập nhật và lấy vùng HUD. */
 export type ResourceCounter = {
   container: Container;
   update: (resources: CoreResources, screenWidth: number, screenHeight: number) => void;
@@ -12,15 +13,19 @@ export type ResourceCounter = {
 
 const FONT_FAMILY = "'Inter', system-ui, -apple-system, sans-serif";
 
-/**
- * Tạo HUD kho tài nguyên nhà chính ở góc dưới-trái màn hình theo thiết kế Figma:
- * khung #1B1C21 viền #3C404D, header TÀI NGUYÊN / CORE, hai hàng Đồng (#D97A38) và Sắt (#8A94A3),
- * và dòng tổng tài nguyên ở đáy khung.
- */
-export function createResourceCounter(): ResourceCounter {
+export function createResourceCounter(icons: ReadonlyMap<number, Texture>): ResourceCounter {
   const container = new Container();
   const bg = new Graphics();
   container.addChild(bg);
+
+  const createIcon = (item: number): Sprite => {
+    const sprite = new Sprite(icons.get(item));
+    sprite.anchor.set(0.5);
+    return sprite;
+  };
+  const copperIcon = createIcon(ITEM_COPPER);
+  const ironIcon = createIcon(ITEM_IRON);
+  container.addChild(copperIcon, ironIcon);
 
   const makeText = (text: string, fontSize: number, fontWeight: '400' | '600' | '700', fill: number) =>
     new Text({
@@ -77,11 +82,9 @@ export function createResourceCounter(): ResourceCounter {
     const footerLineY = rect.height - Math.max(26, Math.round(41 * scale));
 
     bg.clear();
-    // Khung ngoài
     bg.rect(0, 0, rect.width, rect.height)
       .fill({ color: 0x1b1c21, alpha: 0.94 })
       .stroke({ width: 2, color: 0x3c404d });
-    // Header nền tối hơn + đường phân cách
     bg.rect(2, 2, rect.width - 4, headerH - 2).fill(0x14161c);
     bg.moveTo(2, headerH).lineTo(rect.width - 2, headerH).stroke({ width: 1, color: 0x3c404d });
 
@@ -89,22 +92,12 @@ export function createResourceCounter(): ResourceCounter {
     const row1Y = headerH + Math.max(8, Math.round(14 * scale));
     const row2Y = row1Y + rowH + rowGap;
 
-    // Hàng Đồng
     bg.rect(padX, row1Y, rowW, rowH).fill(0x262932).stroke({ width: 1, color: 0x3c404d });
-    bg.rect(padX + Math.round(12 * scale), row1Y + Math.round((rowH - swatchSize) / 2), swatchSize, swatchSize)
-      .fill(0xd97a38)
-      .stroke({ width: 1, color: 0xffffff, alpha: 0.2 });
 
-    // Hàng Sắt
     bg.rect(padX, row2Y, rowW, rowH).fill(0x262932).stroke({ width: 1, color: 0x3c404d });
-    bg.rect(padX + Math.round(12 * scale), row2Y + Math.round((rowH - swatchSize) / 2), swatchSize, swatchSize)
-      .fill(0x8a94a3)
-      .stroke({ width: 1, color: 0xffffff, alpha: 0.2 });
 
-    // Đường kẻ footer
     bg.moveTo(padX, footerLineY).lineTo(rect.width - padX, footerLineY).stroke({ width: 1, color: 0x3c404d });
 
-    // Typography & positions
     const headerFont = Math.max(9, Math.round(12 * scale));
     const headerTextY = Math.round((headerH - headerFont) / 2);
     titleLeft.style.fontSize = headerFont;
@@ -116,6 +109,13 @@ export function createResourceCounter(): ResourceCounter {
     const qtyFont = Math.max(13, Math.round(20 * scale));
     const nameX = padX + Math.round(12 * scale) + swatchSize + Math.max(6, Math.round(10 * scale));
     const qtyX = rect.width - padX - Math.round(12 * scale);
+
+    const iconSize = swatchSize / ITEM_ICON_CONTENT_RATIO;
+    const iconX = padX + Math.round(12 * scale) + swatchSize / 2;
+    for (const [icon, rowY] of [[copperIcon, row1Y], [ironIcon, row2Y]] as const) {
+      icon.setSize(iconSize);
+      icon.position.set(iconX, rowY + rowH / 2);
+    }
 
     copperName.style.fontSize = nameFont;
     copperName.anchor.set(0, 0.5);
@@ -149,9 +149,9 @@ export function createResourceCounter(): ResourceCounter {
       const iron = resources.get(ITEM_IRON) ?? 0;
 
       if (copper !== lastCopper || iron !== lastIron) {
-        copperCount.text = String(copper);
-        ironCount.text = String(iron);
-        totalValue.text = String(copper + iron);
+        copperCount.text = formatAmount(copper);
+        ironCount.text = formatAmount(iron);
+        totalValue.text = formatAmount(copper + iron);
         lastCopper = copper;
         lastIron = iron;
       }

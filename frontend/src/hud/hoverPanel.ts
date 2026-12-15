@@ -4,7 +4,6 @@ import type { HoverInfo } from './getHoverInfo';
 
 const FONT_FAMILY = "'Inter', system-ui, sans-serif";
 
-/** Chữ thông tin công trình đang trỏ, vẽ đè lên khung thông tin góc dưới-phải. */
 export class HoverPanel extends Container {
   private key = '';
 
@@ -20,7 +19,6 @@ export class HoverPanel extends Container {
     if (info === null) {
       return;
     }
-    // Chia chiều cao khung cho tiêu đề + tối đa 3 dòng.
     const row = (panel.height - 16) / 4;
     const size = Math.max(9, Math.min(15, Math.floor(row * 0.65)));
     [info.title, ...info.lines].forEach((line, index) => {

@@ -26,11 +26,6 @@ function getTileBounds(startTile: Point | null, endTile: Point): {
   };
 }
 
-/**
- * Tìm các công trình nằm trong ô hoặc vùng kéo [startTile..endTile] hợp lệ cho hành động xóa hoặc sửa.
- * - 'deconstruct': công trình kiến trúc không phải Core, còn hp > 0, chưa nằm trong hàng chờ xóa.
- * - 'repair': công trình kiến trúc đã xây xong nhưng bị mất máu (hp < maxHp), chưa nằm trong hàng chờ sửa.
- */
 export function getActionTargets(
   entities: Entity[],
   existingPlans: BuildPlan[],
@@ -88,7 +83,6 @@ export function getActionTargets(
   return targets;
 }
 
-/** Tạo bóng xem trước dưới con trỏ / vùng kéo khi ở chế độ xóa hoặc sửa. */
 export function getActionPreviewGhosts(
   entities: Entity[],
   existingPlans: BuildPlan[],
@@ -109,7 +103,6 @@ export function getActionPreviewGhosts(
     }));
   }
 
-  // Khi rê chuột trên vùng trống hoặc giữ Shift kéo vùng chưa trúng mục tiêu, vẽ khung định vị chế độ ở con trỏ.
   return [
     {
       type: BUILDING_IRON_WALL,
@@ -123,10 +116,6 @@ export function getActionPreviewGhosts(
   ];
 }
 
-/**
- * Đưa các công trình mục tiêu vào cuối hàng chờ của drone cho hành động xóa hoặc sửa.
- * Nếu xóa một công trình đang xây dở, xoá kế hoạch 'build' tương ứng khỏi hàng chờ trước để tránh xung đột.
- */
 export function applyActionPlans(
   queue: BuildPlan[],
   targets: Entity[],
@@ -161,7 +150,6 @@ export function applyActionPlans(
   return added;
 }
 
-/** Huỷ mọi bóng 'build' chưa bắt đầu nằm trong ô hoặc vùng kéo [startTile..endTile] khi đang ở chế độ xóa. */
 export function applyCancelPendingBuildPlansInRect(
   buildQueues: BuildQueues,
   startTile: Point | null,

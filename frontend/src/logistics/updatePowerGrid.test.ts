@@ -25,10 +25,10 @@ describe('updatePowerGrid', () => {
   });
 
   it('nối chuỗi nhiều trụ cột nối điện truyền điện từ cối xay gió tới trụ súng điện ở xa', () => {
-    const windmill = { ...createEntity(BUILDING_WINDMILL, 0, 0), id: 1 }; // center (1, 1)
-    const pole1 = { ...createEntity(BUILDING_POWER_NODE, 5, 1), id: 2 }; // center (5.5, 1.5), dist ~4.53 <= 8
-    const pole2 = { ...createEntity(BUILDING_POWER_NODE, 10, 1), id: 3 }; // center (10.5, 1.5), dist 5 <= 8
-    const arcTurret = { ...createEntity(BUILDING_ELECTRIC_TURRET, 14, 1), id: 4 }; // center (14.5, 1.5), dist 4 <= 8
+    const windmill = { ...createEntity(BUILDING_WINDMILL, 0, 0), id: 1 };
+    const pole1 = { ...createEntity(BUILDING_POWER_NODE, 5, 1), id: 2 };
+    const pole2 = { ...createEntity(BUILDING_POWER_NODE, 10, 1), id: 3 };
+    const arcTurret = { ...createEntity(BUILDING_ELECTRIC_TURRET, 14, 1), id: 4 };
     const entities = [windmill, pole1, pole2, arcTurret];
 
     const grid = updatePowerGrid(entities);
@@ -37,7 +37,6 @@ describe('updatePowerGrid', () => {
     expect(grid.links.length).toBeGreaterThanOrEqual(3);
     expect(grid.links.every((l) => l.active)).toBe(true);
     expect(arcTurret.powered).toBe(true);
-    // 1 cối xay gió 10 điện cho trụ cần 30 điện → chạy 1/3 công suất
     expect(arcTurret.powerEfficiency).toBeCloseTo(WINDMILL_POWER_OUTPUT / ELECTRIC_TURRET_POWER_DEMAND);
   });
 
@@ -61,24 +60,22 @@ describe('updatePowerGrid', () => {
     expect(canPowerConnect(windmill, buildingPole)).toBe(false);
   });
 
-  it('đủ 3 cối xay gió → trụ điện 100%; 2 trụ điện dùng chung thì còn 50% (không tích điện)', () => {
+  it('đủ 5 cối xay gió → trụ điện 100%; 2 trụ điện dùng chung thì còn 50% (không tích điện)', () => {
     const pole = { ...createEntity(BUILDING_POWER_NODE, 5, 5), id: 1 };
-    const mills = [0, 1, 2].map((i) => ({ ...createEntity(BUILDING_WINDMILL, 3 + i, 3), id: 2 + i }));
-    const first = { ...createEntity(BUILDING_ELECTRIC_TURRET, 7, 5), id: 5 };
+    const mills = [0, 1, 2, 3, 4].map((i) => ({ ...createEntity(BUILDING_WINDMILL, 2 + i, 3), id: 2 + i }));
+    const first = { ...createEntity(BUILDING_ELECTRIC_TURRET, 7, 5), id: 7 };
 
     updatePowerGrid([pole, ...mills, first]);
     expect(first.powerEfficiency).toBe(1);
 
-    const second = { ...createEntity(BUILDING_ELECTRIC_TURRET, 7, 6), id: 6 };
+    const second = { ...createEntity(BUILDING_ELECTRIC_TURRET, 7, 6), id: 8 };
     updatePowerGrid([pole, ...mills, first, second]);
     expect(first.powerEfficiency).toBeCloseTo(0.5);
 
-    // Mất hết nguồn → dừng ngay, không còn điện dự trữ
     updatePowerGrid([pole, first, second]);
     expect(first.powerEfficiency).toBe(0);
   });
 
-  /** Trụ nối ở (10, 10) và các cối xay / trụ điện đặt rời nhau quanh nó. */
   const at = (type: number, x: number, y: number, id: number) => ({ ...createEntity(type, x, y), id });
   const pairsOf = (entities: Entity[]) => updatePowerGrid(entities).links.map((link) => [link.fromId, link.toId]);
 

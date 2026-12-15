@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BUILDING_BANNER,
+  BUILDING_CONVEYOR,
   BUILDING_ELECTRIC_TURRET,
   BUILDING_POWER_NODE,
   BUILDING_TURRET,
@@ -25,7 +25,7 @@ describe('thông tin khi trỏ vào công trình', () => {
   });
 
   it('băng chuyền → đang chở gì, bao nhiêu', () => {
-    const belt = { ...createEntity(BUILDING_BANNER, 2, 2), id: 1 };
+    const belt = { ...createEntity(BUILDING_CONVEYOR, 2, 2), id: 1 };
     const items = new Map([[1, [ITEM_COPPER, ITEM_IRON, ITEM_COPPER].map((type) => ({ type, progress: 0.5 }))]]);
     expect(getHoverInfo({ x: 2, y: 2 }, [belt], map, items, new Map())?.lines).toEqual([
       'Máu: 5/5',
@@ -42,7 +42,7 @@ describe('thông tin khi trỏ vào công trình', () => {
     ];
     expect(getHoverInfo({ x: 5, y: 1 }, entities, map, new Map(), new Map())?.lines).toEqual([
       'Máu: 100/100',
-      'Lưới điện: phát 10 / cần 30',
+      'Lưới điện: phát 10 / cần 50',
       'Hiệu suất: 33%',
     ]);
   });

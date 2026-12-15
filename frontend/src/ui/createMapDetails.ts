@@ -8,7 +8,6 @@ import { getMapSummary, type EnemySummary } from './getMapSummary';
 
 const ICON_PIXELS = 40;
 
-/** Ảnh mini map: mỗi ô của map là một điểm ảnh, màu giống minimap trong trận. */
 function createMapPreview(map: EnvironmentMap): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.className = 'map-preview';
@@ -37,7 +36,6 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-/** Ghép thân và chân giống con nhện trong trận (xem SpiderRig). */
 function createSpiderIcon(id: EnemySummary['id']): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = ICON_PIXELS;
@@ -70,7 +68,6 @@ function createSpiderIcon(id: EnemySummary['id']): HTMLCanvasElement {
   return canvas;
 }
 
-/** Một dòng "Nhãn: icon icon"; tên từng loại chỉ hiện khi trỏ chuột vào icon. */
 function createSection(title: string, icons: { element: HTMLElement; name: string }[]): HTMLElement {
   const section = document.createElement('div');
   section.className = 'map-info-row';
@@ -86,9 +83,6 @@ function createSection(title: string, icons: { element: HTMLElement; name: strin
   return section;
 }
 
-/**
- * Tạo khung thông tin map: mini map xem trước, icon tài nguyên và icon loại kẻ thù.
- */
 export function createMapDetails(map: EnvironmentMap, waves: Wave[]): HTMLElement[] {
   const summary = getMapSummary(map, waves);
   const ores = summary.ores.map((ore) => {

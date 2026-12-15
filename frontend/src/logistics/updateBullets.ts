@@ -3,10 +3,6 @@ import { getEntityCenter } from '../entity/getEntityCenter';
 import type { Bullet, Entity, EnvironmentMap } from '../types';
 import { hasClearShot } from './hasClearShot';
 
-/**
- * Khoảng cách nhỏ nhất từ tâm điểm P tới đoạn thẳng AB (tính bằng pixel).
- * Dùng để kiểm tra va chạm viên đạn di chuyển nhanh không bị xuyên qua mục tiêu.
- */
 function distancePointToSegment(
   px: number,
   py: number,
@@ -27,16 +23,8 @@ function distancePointToSegment(
   return Math.hypot(px - closestX, py - closestY);
 }
 
-/** Một viên đạn vừa trúng địch: điểm trúng, hướng bay và kẻ bị trúng (dùng cho hiệu ứng). */
 export type BulletHit = { x: number; y: number; angle: number; enemyId: number };
 
-/**
- * Cập nhật quỹ đạo đạn, kiểm tra trúng bug, trừ máu và xoá bug đã chết (hp <= 0) khỏi danh sách thực thể.
- * @param bullets Danh sách đạn đang bay (sửa tại chỗ: xoá viên đã trúng hoặc hết tầm).
- * @param entities Danh sách thực thể (sửa tại chỗ: trừ hp bug trúng đạn và xoá bug đã chết).
- * @param deltaSeconds Thời gian khung hình (giây).
- * @returns Mảng ID của các enemy đã bị tiêu diệt để lớp hiển thị gỡ bỏ.
- */
 export function updateBullets(
   bullets: Bullet[],
   entities: Entity[],
@@ -58,7 +46,6 @@ export function updateBullets(
     bullet.prevX = bullet.x;
     bullet.prevY = bullet.y;
 
-    // Bám nhẹ theo mục tiêu nếu mục tiêu còn sống để đạn không trượt khi bug rẽ hướng.
     const lockedTarget = bugs.find((b) => b.id === bullet.targetId && b.hp > 0);
     if (lockedTarget !== undefined) {
       const targetCenter = getEntityCenter(lockedTarget);
@@ -99,7 +86,6 @@ export function updateBullets(
       }
     }
 
-    // Đạn chạm tường địa hình trước khi tới địch thì mất.
     if (map !== undefined) {
       const end = hitBug === undefined ? { x: bullet.x, y: bullet.y } : getEntityCenter(hitBug);
       if (!hasClearShot(map, { x: bullet.prevX, y: bullet.prevY }, end)) {
@@ -109,7 +95,6 @@ export function updateBullets(
     }
 
     if (hitBug !== undefined) {
-      // Điểm trúng = điểm trên đoạn đường đạn gần tâm kẻ địch nhất.
       const center = getEntityCenter(hitBug);
       const angle = Math.atan2(bullet.y - bullet.prevY, bullet.x - bullet.prevX);
       const along = Math.max(

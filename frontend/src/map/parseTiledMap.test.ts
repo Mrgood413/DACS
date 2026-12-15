@@ -101,12 +101,12 @@ describe('parseTiledMap', () => {
     expect(parsed.spawnNodeGroups[0].nodes[0].inwardDirection).toEqual({ x: 1, y: 0 });
   });
 
-  it('parses green-map/map.json spawnnode along left edge (y=28..40)', () => {
-    const mapPath = resolve(process.cwd(), '../backend/maps/big-lake-map/map.json');
+  it('parses map-1/map.json spawnnode along left edge (y=28..40)', () => {
+    const mapPath = resolve(process.cwd(), '../backend/maps/map-1/map.json');
     const rawMap = JSON.parse(readFileSync(mapPath, 'utf8'));
     const parsed = parseTiledMap(rawMap);
 
-    expect(parsed.mapId).toBe('green-map');
+    expect(parsed.mapId).toBe('map-1');
     expect(parsed.waveFile).toBe('wave.json');
     expect(parsed.corePosition).toEqual({ x: 28, y: 82 });
     expect(parsed.spawnNodeGroups).toHaveLength(1);

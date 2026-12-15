@@ -19,19 +19,21 @@ import { applyUnitMovement } from '../unit/applyUnitMovement';
 import { getMoveTarget } from '../unit/getMoveTarget';
 import { canPay, changeResources } from './buildCost';
 import { canPlaceBuilding } from './canPlaceBuilding';
+import { isEnemyOnTile } from './getBlockedTiles';
 import { dropCargo, getOreItem } from './mining';
 
-/**
- * Cho một drone làm tiếp mục đầu hàng chờ (xây mới, xóa, sửa chữa hoặc đào quặng) trong một khung hình.
- * Sửa tại chỗ drone, queue, entities.
- * - 'build' (mặc định): ngoài tầm thì bay lại; trong tầm thì đặt công trình 0 máu rồi thêm BUILD_HP_PER_SECOND
- *   máu mỗi giây (tường nhân WALL_BUILD_MULTIPLIER).
- * - 'deconstruct': ngoài tầm thì bay lại; trong tầm thì rút máu công trình xuống theo tốc độ maxHp / BUILD_TIME_SECONDS,
- *   khi hp <= 0 thì xoá công trình khỏi entities và ghi id vào removedIds.
- * - 'repair': ngoài tầm thì bay lại; trong tầm thì hồi REPAIR_HP_PER_SECOND máu mỗi giây tới maxHp.
- * - 'mine': đào quặng vào kho của drone; đầy thì bay về nhà chính rồi quay lại, tới khi hàng chờ có việc khác.
- * Truyền resources thì khởi công mới trừ tài nguyên. instant (chế độ cheat) thì khởi công là xong ngay.
- */
+function isEnemyOnFootprint(entities: Entity[], plan: BuildPlan): boolean {
+  const { width, height } = getEntityDefinition(plan.type);
+  for (let y = plan.y; y < plan.y + height; y++) {
+    for (let x = plan.x; x < plan.x + width; x++) {
+      if (isEnemyOnTile(entities, x, y)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 export function applyBuildStep(
   drone: Entity,
   queue: BuildPlan[],
@@ -52,13 +54,11 @@ export function applyBuildStep(
 
   if (action === 'mine') {
     const item = getOreItem(map, entities, plan);
-    // Có việc khác xếp sau, hoặc ô không còn đào được → bỏ lệnh đào (quặng đang mang vẫn giữ).
     if (item === null || queue.length > 1) {
       drone.returning = false;
       queue.shift();
       return null;
     }
-    // Đổi sang loại quặng khác thì bỏ số đang mang.
     if (drone.cargoItem !== item) {
       dropCargo(drone);
       drone.cargoItem = item;
@@ -66,7 +66,6 @@ export function applyBuildStep(
     const core = entities.find((entity) => entity.type === BUILDING_CORE);
     drone.returning = core !== undefined && (drone.returning || (drone.cargoCount ?? 0) >= DRONE_CARGO_CAPACITY);
     if (drone.returning && core !== undefined) {
-      // Đầy kho: bay về phía nhà chính, vào tầm thì depositCargo nhận quặng rồi drone quay lại đào.
       const target = getMoveTarget(
         (core.x + core.width / 2) * TILE_SIZE,
         (core.y + core.height / 2) * TILE_SIZE,
@@ -110,7 +109,6 @@ export function applyBuildStep(
 
     site.hp = Math.max(0, site.hp - (site.maxHp / BUILD_TIME_SECONDS) * deltaSeconds);
     if (site.hp <= 0) {
-      // Phá công trình còn đang xây dở thì hoàn lại tài nguyên đã bỏ ra.
       if (site.constructing && resources !== undefined) {
         changeResources(resources, site.type, 1);
       }
@@ -149,7 +147,6 @@ export function applyBuildStep(
     return null;
   }
 
-  // Ngoài tầm xây (khoảng cách tâm drone → tâm công trình, tính bằng ô) thì bay lại gần, khung hình này chưa xây.
   const { width, height } = getEntityDefinition(plan.type);
   const planCenterX = plan.x + width / 2;
   const planCenterY = plan.y + height / 2;
@@ -161,11 +158,13 @@ export function applyBuildStep(
   }
 
   if (plan.entityId === null) {
+    if (isEnemyOnFootprint(entities, plan)) {
+      return null;
+    }
     if (!canPlaceBuilding(map, entities, [], plan.type, plan.x, plan.y)) {
       queue.shift();
       return null;
     }
-    // Khởi công thì mới trừ tài nguyên; chưa đủ thì chờ.
     if (resources !== undefined) {
       if (!canPay(resources, plan.type)) {
         return null;
@@ -185,7 +184,6 @@ export function applyBuildStep(
 
   const site = entities.find((entity) => entity.id === plan.entityId);
   if (site === undefined) {
-    // Công trình đang xây đã biến mất (bị phá) → bỏ.
     queue.shift();
     return null;
   }

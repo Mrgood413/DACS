@@ -10,7 +10,7 @@ function findTexts(container: ReturnType<typeof createResourceCounter>['containe
 
 describe('createResourceCounter', () => {
   it('neo HUD ở góc dưới-trái màn hình, hiện Đồng, Sắt và Tổng tài nguyên trong Core', () => {
-    const hud = createResourceCounter();
+    const hud = createResourceCounter(new Map());
     const resources: CoreResources = new Map([
       [ITEM_COPPER, 3],
       [ITEM_IRON, 5],
@@ -36,7 +36,7 @@ describe('createResourceCounter', () => {
   });
 
   it('kho rỗng thì hiện 0, đổi số liệu thì đổi nội dung và tổng', () => {
-    const hud = createResourceCounter();
+    const hud = createResourceCounter(new Map());
     hud.update(new Map(), 1280, 720);
     expect(findTexts(hud.container).map((t) => t.text)).toContain('0');
 
@@ -48,7 +48,7 @@ describe('createResourceCounter', () => {
   });
 
   it('đổi kích thước màn hình thì HUD bám sát góc dưới-trái', () => {
-    const hud = createResourceCounter();
+    const hud = createResourceCounter(new Map());
     hud.update(new Map(), 1280, 720);
     const rect1 = hud.getRect(1280, 720);
     hud.update(new Map(), 1855, 1146);

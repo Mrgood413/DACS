@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDING_BANNER, BUILDING_TURRET, ITEM_COPPER, ITEM_IRON, UNIT_DRONE } from '../config';
+import { BUILDING_CONVEYOR, BUILDING_TURRET, ITEM_COPPER, ITEM_IRON, UNIT_DRONE } from '../config';
 import { createEntity } from '../entity/createEntity';
 import { createEnvironmentMap } from '../map/createEnvironmentMap';
 import type { BuildGhost, BuildPlan, BuildQueues, CoreResources } from '../types';
@@ -8,7 +8,7 @@ import { applyCancelPlanAt } from './applyCancelPlanAt';
 import { getBuildCost, getUnaffordableTypes, limitByResources } from './buildCost';
 
 const map = createEnvironmentMap(20, 20);
-const ghost = (x: number): BuildGhost => ({ type: BUILDING_BANNER, x, y: 0, rotation: 1, valid: true, blockedTiles: [] });
+const ghost = (x: number): BuildGhost => ({ type: BUILDING_CONVEYOR, x, y: 0, rotation: 1, valid: true, blockedTiles: [] });
 const plan = (): BuildPlan => ({ type: BUILDING_TURRET, x: 5, y: 6, rotation: 0, entityId: null });
 const rich = (): CoreResources => new Map([[ITEM_COPPER, 25], [ITEM_IRON, 10]]);
 
@@ -21,7 +21,7 @@ describe('tài nguyên để xây', () => {
   });
 
   it('chỉ đặt được trong phạm vi kho, đã trừ phần dành cho công trình đang chờ', () => {
-    const resources: CoreResources = new Map([[ITEM_COPPER, 22]]);
+    const resources: CoreResources = new Map([[ITEM_COPPER, 20], [ITEM_IRON, 12]]);
     const ghosts = [ghost(0), ghost(1), ghost(2)];
     expect(limitByResources(ghosts, resources, []).map((g) => g.valid)).toEqual([true, true, true]);
     expect(limitByResources(ghosts, resources, [plan()]).map((g) => g.valid)).toEqual([true, true, false]);
@@ -29,11 +29,11 @@ describe('tài nguyên để xây', () => {
   });
 
   it('menu làm mờ đúng loại không đủ tài nguyên', () => {
-    const types = [BUILDING_BANNER, BUILDING_TURRET];
+    const types = [BUILDING_CONVEYOR, BUILDING_TURRET];
     expect(getUnaffordableTypes(types, new Map(), [])).toEqual(types);
-    expect(getUnaffordableTypes(types, new Map([[ITEM_COPPER, 5]]), [])).toEqual([BUILDING_TURRET]);
+    expect(getUnaffordableTypes(types, new Map([[ITEM_IRON, 5]]), [])).toEqual([BUILDING_TURRET]);
     expect(getUnaffordableTypes(types, rich(), [])).toEqual([]);
-    expect(getUnaffordableTypes(types, rich(), [plan()])).toEqual([BUILDING_TURRET]);
+    expect(getUnaffordableTypes(types, rich(), [plan()])).toEqual(types);
   });
 
   it('khởi công mới trừ tài nguyên; huỷ công trình đang xây dở thì hoàn lại', () => {

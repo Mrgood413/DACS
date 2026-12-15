@@ -10,7 +10,9 @@ import {
   isEnemyType,
   MATCH_DURATION_SECONDS,
   TILE_SIZE,
+  UNIT_DRONE,
   ITEM_COPPER,
+  ITEM_ICON_URLS,
   ITEM_IRON,
   LINE_OF_SIGHT_RANGE,
   CHEAT_RESOURCE_AMOUNT,
@@ -79,6 +81,7 @@ import { getMouseWorldPosition } from './camera/getMouseWorldPosition';
 import { applyCamera } from './camera/applyCamera';
 import { zoomCameraAtPoint } from './camera/zoomCamera';
 import { drawMinimap } from './minimap/drawMinimap';
+import { drawMinimapEntities } from './minimap/drawMinimapEntities';
 import { getMinimapScale } from './minimap/getMinimapScale';
 import { getMinimapCameraRect } from './minimap/getMinimapCameraRect';
 import { drawMinimapCameraRect } from './minimap/drawMinimapCameraRect';
@@ -139,22 +142,15 @@ import type {
   WaveRuntime,
 } from './spawn/types';
 
-/** Lề nới thêm quanh bản đồ cho vùng cắt thực thể trong màn mở đầu (pixel). */
 const INTRO_MASK_MARGIN = 1024;
 
-/**
- * Điểm bắt đầu của frontend: hiện sảnh trên nền đen; tới lần vào trận đầu tiên mới dựng thế giới,
- * nhà chính, drone, camera, minimap, chọn drone và menu xây dựng.
- */
 export async function main(): Promise<void> {
   let worldReady = false;
-  /** Gọi khi người chơi bấm vào trận lần đầu, để bắt đầu dựng thế giới. */
   let requestWorld = (): void => {};
   const worldRequested = new Promise<void>((resolve) => {
     requestWorld = resolve;
   });
   let hasStarted = false;
-  // Gán sau khi dựng thế giới; bấm Bắt đầu ở sảnh sẽ chạy màn nhà chính đáp xuống.
   let startIntro = (): void => {};
   let currentPlayerName = '';
   let currentMapName = '';
@@ -181,7 +177,6 @@ export async function main(): Promise<void> {
   const map = gameMap.environment;
   const spawnNodeGroups = gameMap.spawnNodeGroups;
   const matchDurationSeconds = waveBundle.matchDurationSeconds || MATCH_DURATION_SECONDS;
-  // Sảnh chỉ cần dữ liệu map để xem trước ở "Tạo trận"; khung vẽ và ảnh chờ tới khi vào trận.
   lobbyUI.setMapDetails(map, waveBundle.waves);
   lobbyUI.setReady(true);
   if (new URLSearchParams(window.location.search).has('testOutcome')) {
@@ -190,21 +185,21 @@ export async function main(): Promise<void> {
   await worldRequested;
   const app = await createApp();
 
-  // Tải asset cho mọi thực thể và tường môi trường trước khi dựng thế giới.
-  const [artTextures, wallTextures] = await Promise.all([loadArtTextures(), loadTextureMap(ENV_WALL_TEXTURE_URLS)]);
+  const [artTextures, wallTextures, itemIcons] = await Promise.all([
+    loadArtTextures(),
+    loadTextureMap(ENV_WALL_TEXTURE_URLS),
+    loadTextureMap(ITEM_ICON_URLS),
+  ]);
   const getArt = (key: string) => artTextures.get(key);
 
-  // Lớp 1: thế giới game (di chuyển theo camera): địa hình (sprite asset) → tường môi trường → thực thể → viền map.
   const world = new Container();
   world.addChild(await drawTerrainSprites(map));
   world.addChild(drawEnvironmentWalls(map, (wallId) => wallTextures.get(wallId)));
   const worldVisibilityGraphics = new Graphics();
   world.addChild(worldVisibilityGraphics);
-  // Dây điện nằm dưới công trình; bóng, sóng và bụi lúc nhà chính đáp cũng vậy.
   const powerLineGraphics = new Graphics();
   const introBackGraphics = new Graphics();
   world.addChild(powerLineGraphics, introBackGraphics);
-  // Lúc bắt đầu chỉ có nhà chính và drone của người chơi.
   const entities = createStartingEntities(gameMap.corePosition);
   let visibilityTiles = getVisibilityMap(map, entities, LINE_OF_SIGHT_RANGE);
   let visibilitySourceKey = getVisibilitySourceKey(entities);
@@ -213,7 +208,6 @@ export async function main(): Promise<void> {
   const entityLayer = drawEntities(entities, getArt);
   entityLayer.setMapBounds(map.width, map.height);
   entityLayer.setVisibleEnemyIds(visibleEnemyIds);
-  // Cắt vùng hiển thị thực thể theo đúng ranh giới map để kẻ địch chỉ lộ hình khi bước ra từ viền đen.
   const entityMapMask = new Graphics();
   const setEntityMapMask = (margin: number): void => {
     entityMapMask
@@ -227,51 +221,42 @@ export async function main(): Promise<void> {
   world.addChild(entityLayer);
   const powerCoils = new PowerCoilLayer(getArt(ART_KEYS.powerNode));
   world.addChild(powerCoils);
-  // Bóng mờ của công trình đang chờ xây, rồi bóng xem trước dưới con trỏ (chỉ vẽ lại khi thay đổi).
   const planGhosts = new Container();
   world.addChild(planGhosts);
   const previewGhosts = new Container();
   world.addChild(previewGhosts);
-  // Vật phẩm trên băng chuyền (vẽ lại mỗi khung hình, nằm trên thực thể).
   const conveyorItemGraphics = new Graphics();
   world.addChild(conveyorItemGraphics);
-  // Đạn do trụ súng bắn ra (vẽ lại mỗi khung hình, nằm trên thực thể).
   const bulletGraphics = new Graphics();
   world.addChild(bulletGraphics);
-  // Chớp nòng, tia lửa trúng đạn, sét.
   const combatEffects = new CombatEffects();
   const combatGraphics = new Graphics();
   combatGraphics.blendMode = 'add';
   world.addChild(combatGraphics);
-  // Tia nano của drone khi đào / xây / sửa / xoá.
   const nanoGraphics = new Graphics();
   const nanoEffects = new NanoEffects();
   world.addChild(nanoGraphics);
-  // Thanh máu / thanh đạn dưới công trình (vẽ lại mỗi khung hình).
   const healthBars = new Graphics();
   world.addChild(healthBars);
-  // Khung xanh đánh dấu đơn vị đang được chọn (toạ độ thế giới, nằm trên thực thể).
   const selectedMarkers = new Graphics();
   world.addChild(selectedMarkers);
   world.addChild(drawMapBorder(map));
   app.stage.addChild(world);
 
-  // Lớp 2: hộp chọn (toạ độ màn hình, không di chuyển theo camera).
   const selection = new Graphics();
   app.stage.addChild(selection);
 
-  // Lớp 3: minimap, nằm trong khung Figma góc trên-trái.
   const minimap = new Container();
   const minimapFrame = new Graphics();
   const minimapContent = new Container();
   const minimapMapContainer = new Container();
   const minimapVisibilityGraphics = new Graphics();
   const minimapCamera = new Graphics();
-  minimapContent.addChild(minimapMapContainer, minimapCamera);
+  const minimapEntities = new Graphics();
+  minimapContent.addChild(minimapMapContainer, minimapEntities, minimapCamera);
   minimap.addChild(minimapFrame, minimapContent);
   app.stage.addChild(minimap);
 
-  // Lớp 4: thanh chế độ (chỉ hiện khi đang chọn unit) & khung thông tin / menu xây dựng góc dưới-phải theo Figma.
   const buildMenu = new Container();
   buildMenu.visible = true;
   app.stage.addChild(buildMenu);
@@ -279,22 +264,19 @@ export async function main(): Promise<void> {
   buildModeBar.visible = false;
   app.stage.addChild(buildModeBar);
   const hoverPanel = new HoverPanel();
-  const costTooltip = new CostTooltip();
+  const costTooltip = new CostTooltip(itemIcons);
   costTooltip.visible = false;
   app.stage.addChild(hoverPanel, costTooltip);
 
-  // Lớp 5: HUD kho tài nguyên nhà chính, neo góc dưới-trái theo Figma.
-  const resourceCounter = createResourceCounter();
+  const resourceCounter = createResourceCounter(itemIcons);
   app.stage.addChild(resourceCounter.container);
 
-  // Trạng thái logistics: item trên băng, thời gian sản xuất của máy đào, kho nhà chính, đạn đang bay.
   const conveyorItems: ConveyorItems = new Map();
   const sinkingItems: SinkingItem[] = [];
   const drillAccumulators: DrillAccumulators = new Map();
   const coreResources: CoreResources = new Map();
   const bullets: Bullet[] = [];
   const nextBulletId = { current: 1 };
-  // Wave system: tải từ cặp file phụ thuộc green-map (map.json + wave.json).
   const searchParams = new URLSearchParams(window.location.search);
   const hasPreWaveParam = window.location.search.includes('preWave=');
   const preWaveParam = Number(searchParams.get('preWave'));
@@ -312,7 +294,6 @@ export async function main(): Promise<void> {
 
   let waveTemplates = createConfiguredWaveTemplates();
   let currentWaveIndex = 0;
-  // Số wave đã tới trong trận (tăng tiếp khi lịch wave lặp lại ở chế độ endless).
   let waveNumber = 1;
   let waveRuntime: WaveRuntime | null = null;
   let waveTemplate: Wave | null = null;
@@ -329,7 +310,6 @@ export async function main(): Promise<void> {
   function updateVisibility(force = false): void {
     const nextSourceKey = getVisibilitySourceKey(entities);
     if (force || nextSourceKey !== visibilitySourceKey) {
-      // Chế độ cheat bỏ line of sight: cả map luôn nhìn thấy.
       visibilityTiles = isCheatMode()
         ? new Uint8Array(map.width * map.height).fill(1)
         : getVisibilityMap(map, entities, LINE_OF_SIGHT_RANGE);
@@ -346,7 +326,6 @@ export async function main(): Promise<void> {
     entityLayer.setVisibleEnemyIds(visibleEnemyIds);
   }
 
-  // Lớp 6: HUD Wave, đặt ngay dưới minimap với chiều rộng bằng khung minimap.
   const waveHUD = createWaveHUD(hudLayout.mapRect.width, hudLayout.mapRect.height, hudLayout.waveRect, hudLayout.scale);
   app.stage.addChild(waveHUD);
 
@@ -392,6 +371,7 @@ export async function main(): Promise<void> {
     );
     minimapMapContainer.addChild(drawMinimap(map, minimapMaxSize), minimapVisibilityGraphics);
     minimapContent.position.set(minimapOffsetX, minimapOffsetY);
+    updateMinimapEntities();
 
     layoutWaveHUD(waveHUD, hudLayout.waveRect, hudLayout.scale);
     buildMenuLayout = getBuildMenuLayout(
@@ -401,6 +381,10 @@ export async function main(): Promise<void> {
     );
     buildModeBarLayout = getBuildModeBarLayout(buildMenuLayout.panel, hudLayout.scale);
     lastHudScreenKey = `${screenWidth}x${screenHeight}`;
+  }
+
+  function updateMinimapEntities(): void {
+    drawMinimapEntities(minimapEntities, entities, visibleEnemyIds, TILE_SIZE * minimapScale);
   }
 
   function isOverBuildMenu(x: number, y: number): boolean {
@@ -435,16 +419,12 @@ export async function main(): Promise<void> {
   const mouse = createMouse(window);
   const clicks = createMouseClicks(window);
   const toolHotkeys = createToolHotkeys(window);
-  // Đơn vị đang được chọn và lệnh di chuyển đang chờ.
   let selectedIds: number[] = [];
   const moveOrders: MoveOrders = new Map();
-  // Hàng chờ xây của từng drone, và khoá của lần vẽ bóng gần nhất (để chỉ vẽ lại khi thay đổi).
   const buildQueues: BuildQueues = new Map();
   let planGhostsKey = '';
   let previewGhostsKey = '';
-  // Hướng xoay công trình sắp đặt (0–3), đổi bằng phím Space hoặc Shift + lăn chuột.
   let buildRotation = 0;
-  // Camera bắt đầu ở tâm nhà chính (thực thể đầu tiên của createStartingEntities), zoom mặc định 1.0.
   const startEntity = entities[0];
   let camera: Camera =
     startEntity !== undefined
@@ -458,10 +438,8 @@ export async function main(): Promise<void> {
   let enemiesDefeated = 0;
   document.body.dataset.state = 'playing';
 
-  // Màn mở đầu: số giây đã trôi, hoặc null khi đã vào trận.
   let introSeconds: number | null = null;
 
-  /** Vẽ một khung hình của màn mở đầu: camera giữ gần chỗ đáp, nhà chính, drone và hiệu ứng. */
   function renderIntro(seconds: number): void {
     const core = entities.find((entity) => entity.type === BUILDING_CORE);
     if (core === undefined) {
@@ -491,7 +469,6 @@ export async function main(): Promise<void> {
     setEntityMapMask(0);
   }
 
-  /** Chế độ cheat: nạp đầy kho nhà chính. */
   function refillCheatResources(): void {
     if (isCheatMode()) {
       coreResources.set(ITEM_COPPER, CHEAT_RESOURCE_AMOUNT);
@@ -502,11 +479,9 @@ export async function main(): Promise<void> {
   startIntro = () => {
     settingsButton.element.style.display = 'inline-flex';
     introSeconds = 0;
-    // Tên người chơi vừa đổi có thể bật/tắt cheat nên tính lại tầm nhìn.
     updateVisibility(true);
     healthBars.clear();
     selectedMarkers.clear();
-    // Nhà chính rơi từ ngoài màn hình nên tạm nới vùng cắt, kẻo bị xén khi bản đồ có nhà ở gần mép trên.
     setEntityMapMask(INTRO_MASK_MARGIN);
     renderIntro(0);
   };
@@ -601,7 +576,6 @@ export async function main(): Promise<void> {
     };
     const isOutcomeTest = new URLSearchParams(window.location.search).has('testOutcome');
     if (isCheatMode()) {
-      // Không đưa trận cheat vào bảng điểm chung.
       gameOverModal.setSaveStatus('Chế độ cheat: kết quả không được lưu.');
       victoryModal.setSaveStatus('Chế độ cheat: kết quả không được lưu.');
     } else if (!isOutcomeTest) {
@@ -685,7 +659,8 @@ export async function main(): Promise<void> {
     applyCamera(world, camera, app.screen.width, app.screen.height, cameraZoom);
 
     entityLayer.updateViews(entities, map);
-    drawConveyorItems(conveyorItemGraphics, entities, conveyorItems);
+    drawConveyorItems(conveyorItemGraphics, entities, conveyorItems, itemIcons);
+    updateMinimapEntities();
     drawPowerLines(powerLineGraphics, [], entities);
     drawBullets(bulletGraphics, bullets);
     drawHealthBars(healthBars, entities, null, visibleEnemyIds);
@@ -719,7 +694,6 @@ export async function main(): Promise<void> {
     await matchSavePromise;
     resetGame();
     hasStarted = false;
-    // Menu không có nút bánh răng.
     settingsButton.element.style.display = 'none';
     lobbyUI.showLobby();
   }
@@ -801,8 +775,17 @@ export async function main(): Promise<void> {
     }
   });
 
-  // Thả chuột trái trên minimap → camera DỊCH CHUYỂN TỨC THỜI tới vị trí trên map
-  // tương ứng với điểm được thu nhỏ (không chạy mượt dần nữa).
+  window.addEventListener('keydown', (event) => {
+    if (event.code !== 'Tab' || !hasStarted || gameOutcome !== 'playing' || isSettingsOpen) {
+      return;
+    }
+    event.preventDefault();
+    const drone = entities.find((entity) => entity.type === UNIT_DRONE);
+    if (introSeconds === null && drone !== undefined) {
+      camera = getEntityCenter(drone);
+    }
+  });
+
   window.addEventListener('mouseup', (event) => {
     if (gameOutcome !== 'playing' || isSettingsOpen || introSeconds !== null) {
       return;
@@ -858,7 +841,6 @@ export async function main(): Promise<void> {
 
     const deltaSeconds = Math.min(ticker.deltaMS / 1000, 0.05);
 
-    // Trong màn mở đầu: chưa nhận lệnh, chưa tính giờ trận, wave hay logistics (Esc vẫn mở được cài đặt).
     if (introSeconds !== null) {
       const escape = clicks.escapePressed;
       clearMouseClicks(clicks);
@@ -877,11 +859,9 @@ export async function main(): Promise<void> {
     }
     matchElapsedSeconds += deltaSeconds;
     refillCheatResources();
-    // Khung thông tin góc dưới-phải luôn hiển thị; thanh chế độ (Xây dựng / Phá bỏ / Tương tác) chỉ hiện khi đã chọn unit.
     buildMenu.visible = true;
     buildModeBar.visible = selectedIds.length > 0;
 
-    // Phím tắt Q (xây), E (xóa) và R (tương tác) chỉ hoạt động khi đã chọn ít nhất 1 unit.
     if (selectedIds.length > 0) {
       if (toolHotkeys.buildPressed) {
         droneToolState = toggleBuildMode(droneToolState, buildableTypes[0] ?? null);
@@ -895,7 +875,6 @@ export async function main(): Promise<void> {
     } else {
       droneToolState = exitDroneToolMode(droneToolState);
     }
-    // WASD chuyển loại công trình đang chọn trong menu xây.
     droneToolState = stepBuildSelection(droneToolState, buildableTypes, toolHotkeys.menuX, toolHotkeys.menuY);
     clearToolHotkeys(toolHotkeys);
 
@@ -906,7 +885,6 @@ export async function main(): Promise<void> {
     );
     buildModeBarLayout = getBuildModeBarLayout(buildMenuLayout.panel, hudLayout.scale);
 
-    // Lăn chuột: Shift + lăn chuột ở chế độ xây để xoay hướng công trình; lăn chuột thường để zoom in / out quanh con trỏ.
     if (clicks.rotateDelta !== 0) {
       if (droneToolState.mode === 'build' && mouse.shiftDown) {
         buildRotation = ((buildRotation + clicks.rotateDelta) % 4 + 4) % 4;
@@ -929,7 +907,6 @@ export async function main(): Promise<void> {
       }
     }
 
-    // Con trỏ đang trên HUD thì không cuộn mép màn hình.
     const direction = isOverUi(mouse.x, mouse.y)
       ? { x: 0, y: 0 }
       : getEdgeScrollDirection(mouse, app.screen.width, app.screen.height);
@@ -937,18 +914,14 @@ export async function main(): Promise<void> {
 
     applyCamera(world, camera, app.screen.width, app.screen.height, cameraZoom);
 
-    // Vị trí chuột trong thế giới — null khi chuột không ở trên map (ra ngoài cửa sổ, hoặc trên HUD).
     const mouseWorld: Point | null =
       mouse.inside && !isOverUi(mouse.x, mouse.y) ? getMouseWorldPosition(mouse.x, mouse.y, world) : null;
     const dragStartWorld = getMouseWorldPosition(mouse.dragStartX, mouse.dragStartY, world);
     const dragStartTile = getTileAt(dragStartWorld.x, dragStartWorld.y);
 
-    // Xử lý thả chuột trái bằng vị trí và Shift lúc thả (clicks.left*), không dùng mouse.x vì chuột có thể đã đi tiếp.
     if (clicks.leftReleased) {
       if (isOverBuildMenu(mouse.dragStartX, mouse.dragStartY)) {
-        // Thanh chế độ chỉ để xem (đổi chế độ bằng phím Q/E/R); chỉ các ô công trình bấm được.
         if (selectedIds.length > 0 && droneToolState.mode === 'build') {
-          // Click ô trong menu → chọn loại công trình đó; click lại ô đang chọn → bỏ chọn.
           const slot = getBuildMenuSlotAt(buildMenuLayout, clicks.leftX, clicks.leftY);
           const type = slot === null ? undefined : buildableTypes[slot];
           if (type !== undefined) {
@@ -960,8 +933,6 @@ export async function main(): Promise<void> {
         const releaseTile = getTileAt(releaseWorld.x, releaseWorld.y);
         if (droneToolState.mode === 'build' && droneToolState.selectedBuildType !== null) {
           const buildType = droneToolState.selectedBuildType;
-          // Click thường lên công trình đã có trong hàng chờ → huỷ nó (đang xây dở thì xoá luôn),
-          // vẫn giữ công trình đang chọn để huỷ tiếp.
           const cancel = clicks.leftShift
             ? { cancelled: false, removedEntityId: null }
             : applyCancelPlanAt(buildQueues, entities, releaseTile, coreResources);
@@ -969,7 +940,6 @@ export async function main(): Promise<void> {
             entityLayer.removeEntity(cancel.removedEntityId);
           }
           if (!cancel.cancelled) {
-            // Chế độ xây: đặt 1 công trình ở ô thả chuột, hoặc cả hàng nếu giữ Shift kéo → vào hàng chờ của drone.
             const ghosts = limitByResources(
               getBuildPreview(
                 map,
@@ -989,7 +959,6 @@ export async function main(): Promise<void> {
               applyPlacePlans(queue, ghosts);
               buildQueues.set(droneId, queue);
             }
-            // Click thường (không giữ Shift) chỉ đặt một công trình rồi thoát chế độ; giữ Shift để xếp tiếp hàng chờ.
             if (!clicks.leftShift) {
               droneToolState = exitDroneToolMode(droneToolState);
             }
@@ -1018,7 +987,6 @@ export async function main(): Promise<void> {
           } else if (droneId !== undefined && getOreItem(map, entities, releaseTile) !== null) {
             const queue = buildQueues.get(droneId) ?? [];
             toggleMinePlan(queue, releaseTile);
-            // Tắt đào bằng cách click lại ô đó cũng mất số quặng đang mang.
             const drone = entities.find((entity) => entity.id === droneId);
             if (drone !== undefined && !queue.some((plan) => plan.action === 'mine')) {
               dropCargo(drone);
@@ -1029,9 +997,6 @@ export async function main(): Promise<void> {
             droneToolState = exitDroneToolMode(droneToolState);
           }
         } else {
-          // Không ở chế độ thao tác công trình. Thả chuột trái (kéo hộp hoặc click) trên map:
-          // trúng drone → chọn; click (không kéo) trúng công trình đang chờ/đang xây → huỷ nó, giữ lựa chọn drone;
-          // còn lại → chọn theo hộp (vùng trống thì bỏ chọn).
           const box = getSelectionRect(mouse.dragStartX, mouse.dragStartY, clicks.leftX, clicks.leftY);
           const unitsHit = getUnitsInScreenRect(entities, box, world);
           const isClick = isClickRelease(mouse.dragStartX, mouse.dragStartY, clicks.leftX, clicks.leftY);
@@ -1049,14 +1014,12 @@ export async function main(): Promise<void> {
       }
     }
     if (droneToolState.mode !== 'none' && (clicks.escapePressed || clicks.rightPressed)) {
-      // Đang ở chế độ xây / xóa / sửa: Esc hoặc chuột phải → thoát chế độ (chuột phải lúc này không ra lệnh di chuyển).
       droneToolState = exitDroneToolMode(droneToolState);
     } else if (clicks.escapePressed) {
       openSettings();
       clearMouseClicks(clicks);
       return;
     } else if (clicks.rightPressed && !isOverUi(clicks.rightX, clicks.rightY)) {
-      // Bấm chuột phải trên map → drone đang chọn bay tới điểm bấm.
       const target = getMouseWorldPosition(clicks.rightX, clicks.rightY, world);
       applyMoveCommand(moveOrders, entities, selectedIds, target.x, target.y, map);
       cancelMining(buildQueues, entities, selectedIds);
@@ -1064,7 +1027,6 @@ export async function main(): Promise<void> {
     clearMouseClicks(clicks);
 
     applyMoveOrders(entities, moveOrders, DRONE_SPEED, deltaSeconds);
-    // Drone làm hàng chờ (xây / xóa / sửa); công trình vừa bắt đầu xây thì vẽ thêm, công trình bị xóa thì gỡ bỏ.
     const removedBuildEntityIds: number[] = [];
     for (const site of applyBuildQueues(
       buildQueues,
@@ -1090,7 +1052,6 @@ export async function main(): Promise<void> {
     }
     entityLayer.updateViews(entities, map);
 
-    // Logistics: máy đào → băng chuyền / junction / router → kho / trụ súng; cối xay gió + trụ cột nối điện nạp điện cho trụ điện.
     updateDrills(entities, map, drillAccumulators, conveyorItems, deltaSeconds);
     updateSinkingItems(sinkingItems, deltaSeconds);
     updateConveyors(entities, conveyorItems, coreResources, deltaSeconds, sinkingItems);
@@ -1117,7 +1078,6 @@ export async function main(): Promise<void> {
     for (const deadEnemyId of deadEnemyIds) {
       entityLayer.removeEntity(deadEnemyId);
     }
-    // Wave system: spawn enemy theo Wave → SpawnGroup → SpawnNodeGroup → SpawnNode (từ green-map).
     if (waveRuntime && waveTemplate) {
       if (!isWaveCompleted(waveRuntime)) {
         const countBeforeWave = entities.length;
@@ -1140,7 +1100,6 @@ export async function main(): Promise<void> {
           );
         }
       } else {
-        // Endless: hết wave cuối thì quay lại wave đầu, không chờ chuẩn bị lại.
         waveRuntime.interWaveAccumulator += deltaSeconds;
         if (waveRuntime.interWaveAccumulator >= waveTemplate.interWaveIntervalSeconds) {
           currentWaveIndex = getNextWaveIndex(currentWaveIndex, waveTemplates.length);
@@ -1154,7 +1113,6 @@ export async function main(): Promise<void> {
       }
     }
 
-    // Enemy AI: cập nhật di chuyển và tấn công cho mọi kẻ địch đang sống; gỡ công trình bị phá khỏi lớp hiển thị.
     for (const enemy of [...entities]) {
       if (isEnemyType(enemy.type) && entities.includes(enemy)) {
         const destroyedId = updateEnemyAI(enemy, entities, map, deltaSeconds);
@@ -1168,7 +1126,7 @@ export async function main(): Promise<void> {
     updateVisibility();
     entityLayer.updateViews(entities, map);
     entityLayer.updateAnimations(entities, deltaSeconds);
-    drawConveyorItems(conveyorItemGraphics, entities, conveyorItems, sinkingItems);
+    drawConveyorItems(conveyorItemGraphics, entities, conveyorItems, itemIcons, sinkingItems);
     drawPowerLines(powerLineGraphics, powerGrid.links, entities);
     powerCoils.update(powerGrid.links, entities);
     drawBullets(bulletGraphics, bullets);
@@ -1178,13 +1136,12 @@ export async function main(): Promise<void> {
     refillCheatResources();
     resourceCounter.update(coreResources, app.screen.width, app.screen.height);
 
-    // Cập nhật HUD Wave.
     updateWaveHUD(waveHUD, waveTemplate, waveRuntime, waveNumber, getWaveCycle(waveNumber, waveTemplates.length));
 
     drawHealthBars(healthBars, entities, mouseWorld, visibleEnemyIds);
+    updateMinimapEntities();
     drawSelectedUnits(selectedMarkers, entities, selectedIds);
 
-    // Bóng mờ: hàng chờ xây, và bóng xem trước dưới con trỏ ở chế độ xây (một cái, hoặc cả hàng khi giữ Shift kéo).
     const planGhostList = getPlanGhosts(buildQueues);
     const planKey = getGhostsKey(planGhostList);
     if (planKey !== planGhostsKey) {
@@ -1223,14 +1180,12 @@ export async function main(): Promise<void> {
           startTile,
           endTile,
         );
-        // Trỏ vào quặng ở chế độ tương tác: khung sáng báo đào được.
         const first = previewList[0];
         if (droneToolState.mode === 'interact' && first?.valid === false && getOreItem(map, entities, endTile) !== null) {
           previewList = [{ ...first, valid: true, blockedTiles: [] }];
         }
       }
     }
-    // Bảng giá trên con trỏ (kéo cả hàng thì là tổng giá), và thông tin công trình đang trỏ khi chưa chọn đơn vị.
     const costType = droneToolState.mode === 'build' ? droneToolState.selectedBuildType : null;
     if (costType !== null && mouseWorld !== null) {
       costTooltip.show(getBuildCost(costType, Math.max(1, previewList.length)), coreResources, mouse.x, mouse.y);
@@ -1272,7 +1227,6 @@ export async function main(): Promise<void> {
       getMinimapCameraRect(camera, app.screen.width, app.screen.height, map, minimapMaxSize, cameraZoom),
     );
 
-    // Bỏ chọn unit thì ẩn thanh chế độ & thoát chế độ thao tác hiện tại (vẫn giữ khung dưới-phải theo bố cục Figma).
     if (selectedIds.length === 0) {
       droneToolState = exitDroneToolMode(droneToolState);
     }
@@ -1305,7 +1259,6 @@ export async function main(): Promise<void> {
       buildModeBarDrawnKey = buildModeBarKey;
     }
 
-    // Hộp chọn chỉ hiện khi bắt đầu kéo trên map (không phải trên minimap hay menu) và không ở chế độ xây/xóa/sửa.
     const action = getMouseAction(mouse);
     if (action === 'DRAGGING' && droneToolState.mode === 'none' && !isOverUi(mouse.dragStartX, mouse.dragStartY)) {
       drawSelectionBox(selection, getSelectionRect(mouse.dragStartX, mouse.dragStartY, mouse.x, mouse.y));
@@ -1313,7 +1266,6 @@ export async function main(): Promise<void> {
       drawSelectionBox(selection, null);
     }
 
-    // Chế độ endless chỉ kết thúc khi thua.
     if (shouldTriggerGameOver(entities)) {
       finishGame('defeat');
     }

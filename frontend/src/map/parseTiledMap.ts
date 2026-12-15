@@ -223,10 +223,6 @@ function parseSpawnNodeGroups(
   return groups;
 }
 
-/**
- * Đọc vị trí nhà chính từ khung hình chữ nhật trong object layer "spawnbase" (góc trên-trái làm tròn theo ô).
- * @returns Toạ độ ô, hoặc undefined nếu map không có layer này.
- */
 function readSpawnBase(map: Record<string, unknown>): Point | undefined {
   if (!Array.isArray(map.layers)) {
     return undefined;
@@ -278,10 +274,6 @@ function readTileLayer(map: Record<string, unknown>, name: string, tileCount: nu
   });
 }
 
-/**
- * Chuyển các GID của Tiled terrain.tsx thành dữ liệu map dùng bởi game.
- * Vị trí nhà chính lấy từ layer "spawnbase"; map kiểu cũ dùng GID 17 (base 3×3, neo theo cạnh dưới ô dữ liệu).
- */
 export function parseTiledMap(data: unknown): ParsedTiledMap {
   const source = asRecord(data, 'Dữ liệu map');
   const width = readPositiveInteger(source.width, 'Chiều rộng');

@@ -3,11 +3,6 @@ import type { BuildMenuLayout, Rect } from '../types';
 
 export const BUILD_GRID_COLUMNS = 6;
 
-/**
- * Tính vị trí khung menu dưới-phải (khớp hộp "thông tin / selected unit" 553×196 theo tỉ lệ Figma)
- * và chia các ô biểu tượng công trình (tối đa 6 cột) căn giữa bên trong khung đó.
- * Khi itemCount = 0 → trả về slots rỗng để vẽ hộp trống trơn theo Figma.
- */
 export function getBuildMenuLayout(itemCount: number, screenWidth: number, screenHeight: number): BuildMenuLayout {
   const { selectedRect: panel, scale } = getHudLayout(screenWidth, screenHeight);
 

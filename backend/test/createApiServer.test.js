@@ -68,8 +68,8 @@ test('API từ chối payload sai và origin không được phép', async (cont
   assert.equal(forbidden.status, 403);
 });
 
-test('API trả map Tiled và cấu hình wave green-map phụ thuộc lẫn nhau', async (context) => {
-  const { mapData, waveData } = await loadMapBundle(new URL('../maps/big-lake-map', import.meta.url));
+test('API trả map Tiled và cấu hình wave map-1 phụ thuộc lẫn nhau', async (context) => {
+  const { mapData, waveData } = await loadMapBundle(new URL('../maps/map-1', import.meta.url));
   const server = createApiServer(
     { listTop: async () => [], insert: async () => 'unused' },
     { mapData, waveData },
@@ -91,7 +91,7 @@ test('API trả map Tiled và cấu hình wave green-map phụ thuộc lẫn nha
   assert.equal(waveResponse.status, 200);
   const responseWave = await waveResponse.json();
   assert.deepEqual(responseWave, waveData);
-  assert.equal(responseWave.mapId, 'green-map');
+  assert.equal(responseWave.mapId, 'map-1');
   assert.equal(responseWave.waves.length, 5);
 });
 
@@ -107,7 +107,7 @@ test('loadMapBundle từ chối khi map và wave không khớp tham chiếu spaw
       tilewidth: 32,
       tileheight: 32,
       properties: [
-        { name: 'mapId', type: 'string', value: 'green-map' },
+        { name: 'mapId', type: 'string', value: 'map-1' },
         { name: 'waveFile', type: 'string', value: 'wave.json' },
       ],
       layers: [
@@ -118,7 +118,7 @@ test('loadMapBundle từ chối khi map và wave không khớp tham chiếu spaw
   await writeFile(
     join(tempDir, 'wave.json'),
     JSON.stringify({
-      mapId: 'green-map',
+      mapId: 'map-1',
       mapFile: 'map.json',
       waves: [{ id: 1, batches: [{ id: 1, spawnNodeGroupId: 999, enemies: [{ enemyType: 'spider', count: 1 }] }] }],
     }),

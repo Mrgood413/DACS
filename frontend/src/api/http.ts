@@ -1,4 +1,3 @@
-/** Đọc phản hồi JSON của backend; báo lỗi rõ ràng khi nội dung không phải object JSON. */
 export async function readJsonObject(response: Response): Promise<Record<string, unknown>> {
   let body: unknown;
   try {

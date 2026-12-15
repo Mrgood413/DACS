@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BUILDING_BANNER,
+  BUILDING_CONVEYOR,
   BUILDING_CORE,
   BUILDING_ELECTRIC_TURRET,
   BUILDING_JUNCTION,
@@ -15,7 +15,7 @@ describe('getBuildableTypes', () => {
   it('có 10 loại công trình, gồm băng chuyền, router, junction, dàn khoan, cối xay gió, trụ cột nối điện, tường và trụ súng', () => {
     const types = getBuildableTypes();
     expect(types).toHaveLength(10);
-    expect(types[0]).toBe(BUILDING_BANNER);
+    expect(types[0]).toBe(BUILDING_CONVEYOR);
     expect(types[1]).toBe(BUILDING_ROUTER);
     expect(types[2]).toBe(BUILDING_JUNCTION);
     expect(types).toContain(BUILDING_WINDMILL);

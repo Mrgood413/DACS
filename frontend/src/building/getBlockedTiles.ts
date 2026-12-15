@@ -1,24 +1,9 @@
-import { BUILDING_DRILL } from '../config';
+import { BUILDING_DRILL, isEnemyType } from '../config';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
 import { isOreTerrain } from '../map/isOreTerrain';
 import type { BuildPlan, Entity, EntityType, EnvironmentMap, Point } from '../types';
 import { isTerrainBuildable } from './isTerrainBuildable';
 
-/**
- * Liệt kê các ô của một công trình (đặt tại (x, y)) không xây được. Một ô bị chặn khi:
- * - nền đất không cho phép (isTerrainBuildable: ngoài map, nước, tường môi trường);
- * - là quặng mà công trình không phải máy đào (chỉ máy đào được đặt lên quặng);
- * - đã có công trình khác (kể cả đang xây) hoặc công trình đang chờ xây. Đơn vị (drone, bug) không chặn.
- * Riêng máy đào: phải có ít nhất 1 ô quặng bên dưới; không có ô quặng nào thì mọi ô của nó đều bị chặn.
- * Đây là nguồn duy nhất cho luật đặt công trình: canPlaceBuilding = danh sách này rỗng.
- * @param map Map môi trường.
- * @param entities Danh sách thực thể hiện có.
- * @param plans Các công trình đang chờ xây (của mọi drone).
- * @param type Mã loại công trình muốn đặt.
- * @param x Ô góc trên-trái theo chiều ngang.
- * @param y Ô góc trên-trái theo chiều dọc.
- * @returns Các ô bị chặn, theo thứ tự hàng từ trên xuống, trong hàng từ trái qua phải. Rỗng nếu đặt được.
- */
 export function getBlockedTiles(
   map: EnvironmentMap,
   entities: Entity[],
@@ -43,21 +28,34 @@ export function getBlockedTiles(
       if (
         !isTerrainBuildable(map, tileX, tileY) ||
         (onOre && !isDrill) ||
-        isCoveredByBuilding(entities, plans, tileX, tileY)
+        isCoveredByBuilding(entities, plans, tileX, tileY) ||
+        isEnemyOnTile(entities, tileX, tileY)
       ) {
         blocked.push({ x: tileX, y: tileY });
       }
     }
   }
 
-  // Máy đào không có ô quặng nào bên dưới → cả khối không đặt được.
   if (isDrill && oreCount === 0) {
     return footprint;
   }
   return blocked;
 }
 
-/** Ô (x, y) có nằm dưới một công trình có sẵn hoặc một công trình đang chờ xây không. */
+const ENEMY_OVERLAP_TOLERANCE = 0.05;
+
+export function isEnemyOnTile(entities: Entity[], x: number, y: number): boolean {
+  const limit = 1 - ENEMY_OVERLAP_TOLERANCE;
+  return entities.some(
+    (entity) =>
+      isEnemyType(entity.type) &&
+      entity.x - x < limit &&
+      x - entity.x < entity.width - ENEMY_OVERLAP_TOLERANCE &&
+      entity.y - y < limit &&
+      y - entity.y < entity.height - ENEMY_OVERLAP_TOLERANCE,
+  );
+}
+
 function isCoveredByBuilding(entities: Entity[], plans: BuildPlan[], x: number, y: number): boolean {
   for (const entity of entities) {
     if (getEntityDefinition(entity.type).group === 'Unit') {

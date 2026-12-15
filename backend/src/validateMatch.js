@@ -5,12 +5,6 @@ function isNonNegativeInteger(value) {
   return Number.isSafeInteger(value) && value >= 0;
 }
 
-/**
- * Kiểm tra đầu vào và tính điểm từ tài nguyên do client gửi.
- * @param {unknown} input Dữ liệu JSON nhận từ frontend.
- * @returns {object} Bản ghi đã chuẩn hóa để lưu MongoDB.
- * @throws {Error} Khi payload sai định dạng.
- */
 export function validateMatch(input) {
   if (input === null || typeof input !== 'object' || Array.isArray(input)) {
     throw Object.assign(new Error('Dữ liệu trận đấu không hợp lệ.'), { statusCode: 400 });

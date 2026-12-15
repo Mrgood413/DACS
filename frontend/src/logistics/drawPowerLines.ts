@@ -4,13 +4,10 @@ import { BUILDING_POWER_NODE, POWER_WIRE_COLOR, TILE_SIZE } from '../config';
 import { getEntityCenter } from '../entity/getEntityCenter';
 import type { Entity, Point, PowerLink } from '../types';
 
-// Theo preview/power-preview.html: dây đồng đơn giản, cắm vào cuộn đồng trên nút điện.
 const WIRE_WIDTH = 2;
 const IDLE_ALPHA = 0.45;
-/** Đoạn dây đè lên thân nút dài quá mép thân một chút để nối liền với đoạn nằm dưới. */
 const NODE_EDGE_RADIUS = 17;
 const COIL_SHAPE = [-2.5, -6, 2.5, -6, 6, -2.5, 6, 2.5, 2.5, 6, -2.5, 6, -6, 2.5, -6, -2.5];
-/** Nới ra để gồm cả viền tối quanh cuộn. */
 const COIL_OUTLINE_SCALE = 1.11;
 
 type ResolvedLink = { a: Entity; b: Entity; alpha: number; path: Point[] };
@@ -28,12 +25,10 @@ function resolveLinks(links: PowerLink[], entities: Entity[]): ResolvedLink[] {
   return resolved;
 }
 
-/** Đường dây đi theo ô, không đi chéo: từ from chạy ngang trước rồi mới rẽ dọc tới to. */
 export function getWirePath(from: Point, to: Point): Point[] {
   return from.x === to.x || from.y === to.y ? [from, to] : [from, { x: to.x, y: from.y }, to];
 }
 
-/** Đường dây (pixel) của một đoạn nối: theo route đã né địa hình nếu có, không thì chữ L. */
 export function getLinkPath(route: Point[] | undefined, a: Entity, b: Entity): Point[] {
   return route === undefined
     ? getWirePath(getEntityCenter(a), getEntityCenter(b))
@@ -48,7 +43,6 @@ function strokeWire(graphics: Graphics, path: Point[], alpha: number): void {
   graphics.stroke({ width: WIRE_WIDTH, color: POWER_WIRE_COLOR, alpha, cap: 'round', join: 'round' });
 }
 
-/** Vẽ dây nối giữa tâm hai công trình. Graphics này phải nằm DƯỚI lớp công trình. */
 export function drawPowerLines(graphics: Graphics, links: PowerLink[], entities: Entity[]): void {
   graphics.clear();
   for (const { alpha, path } of resolveLinks(links, entities)) {
@@ -56,7 +50,6 @@ export function drawPowerLines(graphics: Graphics, links: PowerLink[], entities:
   }
 }
 
-/** Lớp nằm TRÊN công trình: đoạn dây chạy trên thân nút điện, rồi vẽ lại cuộn đồng đè lên dây. */
 export class PowerCoilLayer extends Container {
   private readonly wires = new Graphics();
   private readonly coils = new Container();

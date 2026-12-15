@@ -1,5 +1,5 @@
 import {
-  BUILDING_BANNER,
+  BUILDING_CONVEYOR,
   BUILDING_COPPER_WALL,
   BUILDING_CORE,
   BUILDING_DRILL,
@@ -22,6 +22,7 @@ import {
 } from '../config';
 import { getDrillOutput } from '../logistics/getDrillOutput';
 import { computePowerGrid } from '../logistics/updatePowerGrid';
+import { formatAmount } from './formatAmount';
 import type { ConveyorItems, CoreResources, Entity, EnvironmentMap, ItemType, Point } from '../types';
 
 export type HoverInfo = { title: string; lines: string[] };
@@ -30,7 +31,7 @@ export const ITEM_NAMES: Record<number, string> = { [ITEM_COPPER]: 'Đồng', [I
 
 const NAMES: Record<number, string> = {
   [BUILDING_CORE]: 'Nhà chính',
-  [BUILDING_BANNER]: 'Băng chuyền',
+  [BUILDING_CONVEYOR]: 'Băng chuyền',
   [BUILDING_ROUTER]: 'Bộ chia',
   [BUILDING_JUNCTION]: 'Giao lộ',
   [BUILDING_DRILL]: 'Máy đào',
@@ -43,7 +44,6 @@ const NAMES: Record<number, string> = {
   [UNIT_DRONE]: 'Drone',
 };
 
-/** "Đồng 3 · Sắt 1" từ danh sách loại vật phẩm, hoặc "trống". */
 function describeItems(types: ItemType[]): string {
   const parts = [ITEM_COPPER, ITEM_IRON]
     .map((item) => ({ item, count: types.filter((type) => type === item).length }))
@@ -52,10 +52,6 @@ function describeItems(types: ItemType[]): string {
   return parts.length > 0 ? parts.join(' · ') : 'trống';
 }
 
-/**
- * Thông tin của công trình (hoặc drone) nằm ở ô đang trỏ, để hiện trong bảng thông tin.
- * @returns null nếu ô đó không có gì.
- */
 export function getHoverInfo(
   tile: Point,
   entities: Entity[],
@@ -63,7 +59,6 @@ export function getHoverInfo(
   conveyorItems: ConveyorItems,
   resources: CoreResources,
 ): HoverInfo | null {
-  // Drone có toạ độ lẻ: xét theo tâm ô đang trỏ.
   const x = tile.x + 0.5;
   const y = tile.y + 0.5;
   const hit = entities.filter(
@@ -94,9 +89,9 @@ export function getHoverInfo(
 
   switch (entity.type) {
     case BUILDING_CORE:
-      lines.push(`Kho: Đồng ${resources.get(ITEM_COPPER) ?? 0} · Sắt ${resources.get(ITEM_IRON) ?? 0}`);
+      lines.push(`Kho: Đồng ${formatAmount(resources.get(ITEM_COPPER) ?? 0)} · Sắt ${formatAmount(resources.get(ITEM_IRON) ?? 0)}`);
       break;
-    case BUILDING_BANNER: {
+    case BUILDING_CONVEYOR: {
       const items = (conveyorItems.get(entity.id) ?? []).map((item) => item.type);
       lines.push(`Đang chở: ${items.length}/${CONVEYOR_ITEM_CAPACITY}`, describeItems(items));
       break;

@@ -6,14 +6,6 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-/**
- * Tính khung chữ nhật trên minimap thể hiện vùng camera đang nhìn. Khung bị cắt để không vượt ra ngoài minimap.
- * @param camera Vị trí camera (pixel trên map, là tâm màn hình).
- * @param screenWidth Chiều rộng màn hình (pixel).
- * @param screenHeight Chiều cao màn hình (pixel).
- * @param map Map hiện tại (chỉ cần width, height).
- * @returns Rect tính bằng pixel của minimap.
- */
 export function getMinimapCameraRect(
   camera: Camera,
   screenWidth: number,

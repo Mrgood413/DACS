@@ -8,17 +8,6 @@ import { getTargetInDirection } from './getConveyorTarget';
 import type { SinkingItem } from './sinkingItems';
 import { tryDeliverItem } from './tryDeliverItem';
 
-/**
- * Cập nhật mọi Junction (khối giao nhau):
- * - Mỗi hướng di chuyển (0 = lên, 1 = phải, 2 = xuống, 3 = trái) có hàng đợi độc lập trong junctionBuffers,
- *   nhờ đó 2 tuyến băng chuyền giao cắt nhau không bao giờ trộn hàng hóa.
- * - Giai đoạn 1: đẩy các item trong từng làn tiến về phía đầu ra theo tốc độ băng chuyền.
- * - Giai đoạn 2: item tới đầu ra được giao thẳng sang ô phía đối diện theo đúng hướng di chuyển của làn đó.
- * @param entities Danh sách thực thể.
- * @param conveyorItems Vật phẩm trên băng chuyền (sửa tại chỗ).
- * @param coreResources Kho nhà chính (sửa tại chỗ).
- * @param deltaSeconds Thời gian khung hình (giây).
- */
 export function updateJunctions(
   entities: Entity[],
   conveyorItems: ConveyorItems,

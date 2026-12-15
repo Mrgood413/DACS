@@ -1,5 +1,5 @@
 import {
-  BUILDING_BANNER,
+  BUILDING_CONVEYOR,
   BUILDING_CORE,
   BUILDING_ELECTRIC_TURRET,
   BUILDING_JUNCTION,
@@ -10,7 +10,6 @@ import type { Entity, Point } from '../types';
 import { findBuildingAt } from './findBuildingAt';
 import { getConveyorDirection } from './getConveyorDirection';
 
-/** Kết quả phân tích ô mà một băng chuyền / router / junction hướng tới. */
 export type ConveyorTarget =
   | { kind: 'conveyor'; entity: Entity }
   | { kind: 'turret'; entity: Entity }
@@ -19,9 +18,6 @@ export type ConveyorTarget =
   | { kind: 'core'; entity: Entity }
   | { kind: 'none' };
 
-/**
- * Xác định công trình nằm ở ô kề theo một hướng xác định (0 = lên, 1 = phải, 2 = xuống, 3 = trái).
- */
 export function getTargetInDirection(origin: Entity, direction: number, entities: Entity[]): ConveyorTarget {
   const dir = getConveyorDirection(direction);
   const next: Point = { x: origin.x + dir.x, y: origin.y + dir.y };
@@ -29,7 +25,7 @@ export function getTargetInDirection(origin: Entity, direction: number, entities
   if (building === undefined || building.constructing) {
     return { kind: 'none' };
   }
-  if (building.type === BUILDING_BANNER) {
+  if (building.type === BUILDING_CONVEYOR) {
     return { kind: 'conveyor', entity: building };
   }
   if (building.type === BUILDING_ROUTER) {
@@ -47,12 +43,6 @@ export function getTargetInDirection(origin: Entity, direction: number, entities
   return { kind: 'none' };
 }
 
-/**
- * Xác định công trình mà băng chuyền đang hướng vào (ô ngay kế tiếp theo hướng).
- * @param conveyor Băng chuyền cần xét.
- * @param entities Danh sách thực thể.
- * @returns Mô tả đích: băng chuyền khác, bộ phân phối, khối giao nhau, trụ súng, nhà chính hoặc không có.
- */
 export function getConveyorTarget(conveyor: Entity, entities: Entity[]): ConveyorTarget {
   return getTargetInDirection(conveyor, conveyor.rotation, entities);
 }

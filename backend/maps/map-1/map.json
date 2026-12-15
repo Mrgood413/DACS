@@ -20116,7 +20116,7 @@
   {
    "name": "mapId",
    "type": "string",
-   "value": "green-map"
+   "value": "map-1"
   },
   {
    "name": "waveFile",

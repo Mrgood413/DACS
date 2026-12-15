@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BUILDING_BANNER,
+  BUILDING_CONVEYOR,
   BUILDING_COPPER_WALL,
   BUILDING_CORE,
   BUILDING_DRILL,
@@ -48,15 +48,15 @@ describe('createEntity', () => {
   });
 
   it('băng rôn: rotation 0–3 giữ nguyên', () => {
-    expect(createEntity(BUILDING_BANNER, 1, 1, 2).rotation).toBe(2);
-    expect(createEntity(BUILDING_BANNER, 1, 1, 0).rotation).toBe(0);
-    expect(createEntity(BUILDING_BANNER, 1, 1, 3).rotation).toBe(3);
+    expect(createEntity(BUILDING_CONVEYOR, 1, 1, 2).rotation).toBe(2);
+    expect(createEntity(BUILDING_CONVEYOR, 1, 1, 0).rotation).toBe(0);
+    expect(createEntity(BUILDING_CONVEYOR, 1, 1, 3).rotation).toBe(3);
   });
 
   it('băng rôn: rotation âm và quá 3 được chuẩn hoá về 0–3', () => {
-    expect(createEntity(BUILDING_BANNER, 1, 1, -1).rotation).toBe(3);
-    expect(createEntity(BUILDING_BANNER, 1, 1, 4).rotation).toBe(0);
-    expect(createEntity(BUILDING_BANNER, 1, 1, 7).rotation).toBe(3);
+    expect(createEntity(BUILDING_CONVEYOR, 1, 1, -1).rotation).toBe(3);
+    expect(createEntity(BUILDING_CONVEYOR, 1, 1, 4).rotation).toBe(0);
+    expect(createEntity(BUILDING_CONVEYOR, 1, 1, 7).rotation).toBe(3);
   });
 
   it('thực thể không xoay được thì rotation luôn là 0 dù truyền số nào', () => {

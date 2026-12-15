@@ -14,10 +14,6 @@ export type HudLayout = {
   selectedRect: Rect;
 };
 
-/**
- * Tính tỉ lệ và tọa độ toàn bộ HUD trong trận dựa trên khung thiết kế Figma (1855×1146),
- * co giãn đều để vừa mọi độ phân giải mà không chồng lấn hoặc tràn màn hình.
- */
 export function getHudLayout(screenWidth: number, screenHeight: number): HudLayout {
   const rawScale = Math.min(screenWidth / FIGMA_REF_WIDTH, screenHeight / FIGMA_REF_HEIGHT);
   const scale = Math.max(0.5, Math.min(1.15, rawScale));

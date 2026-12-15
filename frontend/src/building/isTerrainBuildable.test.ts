@@ -3,7 +3,6 @@ import { ENV_WALL_BUSH, TERRAIN_IRON_ORE, TERRAIN_SAND, TERRAIN_WATER } from '..
 import { createEnvironmentMap } from '../map/createEnvironmentMap';
 import { isTerrainBuildable } from './isTerrainBuildable';
 
-/** Map 5×1 với ô (1, 0) đổi thành loại địa hình cho trước. */
 function mapWithTerrain(terrain: number) {
   const map = createEnvironmentMap(5, 1);
   map.terrain[1] = terrain;

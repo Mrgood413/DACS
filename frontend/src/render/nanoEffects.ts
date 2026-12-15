@@ -11,18 +11,14 @@ import type { Entity, EnvironmentMap, Point } from '../types';
 import { drawGlow } from './fxMath';
 import { getDashSegments } from './getDashSegments';
 
-// Tia nano của drone: đào và xoá thì hút hạt về mũi drone, xây thì đẩy hạt vào giữa ô, sửa chỉ có viền nét đứt
-// (máu tăng đã thấy trên thanh máu). Thông số theo preview/nano-beam.html.
 const PARTICLE_COLOR = 0xffffff;
 const OUTLINE_COLOR = 0xffd37f;
 const BUILD_COLOR = 0xffd37f;
 const FLASH_COLOR = 0xfff1cc;
-/** Màu khi đào: quầng ở quặng, quầng ở mũi drone. */
 const ORE_COLORS: Record<number, [number, number]> = {
   [ITEM_COPPER]: [0xffb070, 0xffd9b0],
   [ITEM_IRON]: [0xcfe0ee, 0xffffff],
 };
-/** Mũi drone cách tâm drone bấy nhiêu pixel. */
 const NOSE_DISTANCE = 12;
 const DONE_FLASH_SECONDS = 0.4;
 
@@ -34,7 +30,6 @@ type Particle = {
   x1: number;
   y1: number;
   size: number;
-  /** true = bị hút (chậm rồi lao nhanh, nhỏ dần); false = bị đẩy (phóng nhanh rồi chậm lại). */
   suck: boolean;
   life: number;
   t: number;
@@ -42,12 +37,10 @@ type Particle = {
 
 type Emitter = { particles: Particle[]; spawn: number; flash: number };
 
-/** Ô vuông/chữ nhật (pixel thế giới) đang được thao tác. */
 type Area = { left: number; top: number; width: number; height: number };
 
 export class NanoEffects {
   private readonly emitters = new Map<number, Emitter>();
-  /** Công trình đang xây ở khung trước, để loé viền khi vừa xây xong. */
   private readonly building = new Map<number, Area>();
   private flashes: { area: Area; age: number }[] = [];
   private seconds = 0;
@@ -58,7 +51,6 @@ export class NanoEffects {
     this.flashes = [];
   }
 
-  /** Tiến hiệu ứng một khung hình rồi vẽ lại toàn bộ. */
   draw(graphics: Graphics, entities: Entity[], map: EnvironmentMap, deltaSeconds: number): void {
     graphics.clear();
     this.seconds += deltaSeconds;
@@ -93,7 +85,6 @@ export class NanoEffects {
         const color = ORE_COLORS[getOreItem(map, entities, drone.miningTile) ?? ITEM_COPPER][1];
         drawGlow(graphics, nose.x, nose.y, 6 + 4 * emitter.flash, color, 0.5 + 0.4 * emitter.flash);
       }
-      // Drone ngừng làm: hạt đang bay vẫn bay nốt rồi mới bỏ.
       if (!busy.has(id) && emitter.particles.length === 0) {
         this.emitters.delete(id);
       }
@@ -141,7 +132,6 @@ export class NanoEffects {
     this.drawOutline(graphics, area);
   }
 
-  /** Viền nét đứt chạy quanh ô đang được thao tác. */
   private drawOutline(graphics: Graphics, area: Area): void {
     const left = area.left - 1;
     const top = area.top - 1;
@@ -168,7 +158,6 @@ export class NanoEffects {
       const u = 1 - ease;
       const x = u * u * particle.x0 + 2 * u * ease * particle.cx + ease * ease * particle.x1;
       const y = u * u * particle.y0 + 2 * u * ease * particle.cy + ease * ease * particle.y1;
-      // Hạt là ô vuông xoay: bốn đỉnh cách tâm nửa đường chéo.
       const radius = (particle.size * (particle.suck ? 1 - 0.55 * t : 0.6 + 0.4 * t)) / Math.SQRT2;
       const angle = t * 6 + Math.PI / 4;
       const dx = Math.cos(angle) * radius;
@@ -178,7 +167,6 @@ export class NanoEffects {
     });
   }
 
-  /** Công trình vừa xây xong: khung sáng nở ra rồi tắt. */
   private drawFinished(graphics: Graphics, byId: Map<number, Entity>, deltaSeconds: number): void {
     for (const [id, area] of this.building) {
       const site = byId.get(id);
@@ -216,7 +204,6 @@ function getArea(entity: Entity): Area {
   };
 }
 
-/** Vị trí mũi drone khi quay về phía target. */
 function getNose(drone: Entity, target: Point): Point {
   const x = (drone.x + drone.width / 2) * TILE_SIZE;
   const y = (drone.y + drone.height / 2) * TILE_SIZE;
@@ -224,7 +211,6 @@ function getNose(drone: Entity, target: Point): Point {
   return { x: x + ((target.x - x) / length) * NOSE_DISTANCE, y: y + ((target.y - y) / length) * NOSE_DISTANCE };
 }
 
-/** Sinh thêm hạt theo mật độ; mỗi hạt đi một đường cong lệch ngẫu nhiên sang hai bên. */
 function emit(
   emitter: Emitter,
   deltaSeconds: number,

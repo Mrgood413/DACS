@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BUILDING_BANNER,
+  BUILDING_CONVEYOR,
   BUILDING_CORE,
   BUILDING_TURRET,
   CONVEYOR_ITEM_SPACING,
@@ -19,14 +19,14 @@ function item(type: number, progress: number): ConveyorItem {
 
 describe('updateConveyors', () => {
   it('item tiến theo tốc độ băng chuyền', () => {
-    const conveyor = createEntity(BUILDING_BANNER, 0, 0, 1);
+    const conveyor = createEntity(BUILDING_CONVEYOR, 0, 0, 1);
     const items: ConveyorItems = new Map([[conveyor.id, [item(ITEM_COPPER, 0)]]]);
     updateConveyors([conveyor], items, new Map(), 0.5);
     expect(items.get(conveyor.id)?.[0]?.progress).toBeCloseTo(0.6);
   });
 
   it('nhiều item trên một ô: item trước đi trước, item sau giữ khoảng cách', () => {
-    const conveyor = createEntity(BUILDING_BANNER, 0, 0, 1);
+    const conveyor = createEntity(BUILDING_CONVEYOR, 0, 0, 1);
     const items: ConveyorItems = new Map([
       [conveyor.id, [item(ITEM_COPPER, 0), item(ITEM_IRON, 0.25)]],
     ]);
@@ -39,7 +39,7 @@ describe('updateConveyors', () => {
   });
 
   it('tới đầu băng và có trụ súng nhận đồng → item biến mất, đủ 2 đồng được 1 đạn', () => {
-    const conveyor = createEntity(BUILDING_BANNER, 0, 0, 1);
+    const conveyor = createEntity(BUILDING_CONVEYOR, 0, 0, 1);
     const turret = createEntity(BUILDING_TURRET, 1, 0);
     const items: ConveyorItems = new Map([[conveyor.id, [item(ITEM_COPPER, 1)]]]);
     updateConveyors([conveyor, turret], items, new Map(), 0.1);
@@ -52,7 +52,7 @@ describe('updateConveyors', () => {
   });
 
   it('trụ súng đầy đạn thì item đứng lại ở đầu băng', () => {
-    const conveyor = createEntity(BUILDING_BANNER, 0, 0, 1);
+    const conveyor = createEntity(BUILDING_CONVEYOR, 0, 0, 1);
     const turret = createEntity(BUILDING_TURRET, 1, 0);
     turret.ammo = TURRET_MAX_AMMO;
     const items: ConveyorItems = new Map([[conveyor.id, [item(ITEM_COPPER, 1)]]]);
@@ -62,7 +62,7 @@ describe('updateConveyors', () => {
   });
 
   it('vào nhà chính → cộng vào kho', () => {
-    const conveyor = createEntity(BUILDING_BANNER, 0, 3, 0);
+    const conveyor = createEntity(BUILDING_CONVEYOR, 0, 3, 0);
     const core = createEntity(BUILDING_CORE, 0, 0);
     const resources: CoreResources = new Map();
     const items: ConveyorItems = new Map([[conveyor.id, [item(ITEM_IRON, 1)]]]);
@@ -72,9 +72,9 @@ describe('updateConveyors', () => {
   });
 
   it('chuyển item sang băng chuyền kế khi tới đầu ra', () => {
-    const first = createEntity(BUILDING_BANNER, 0, 0, 2); // hướng xuống
+    const first = createEntity(BUILDING_CONVEYOR, 0, 0, 2);
     first.id = 1;
-    const second = createEntity(BUILDING_BANNER, 0, 1, 2);
+    const second = createEntity(BUILDING_CONVEYOR, 0, 1, 2);
     second.id = 2;
     const items: ConveyorItems = new Map([[first.id, [item(ITEM_COPPER, 1)]]]);
     updateConveyors([first, second], items, new Map(), 0);
@@ -83,7 +83,7 @@ describe('updateConveyors', () => {
   });
 
   it('băng chuyền đang xây thì không vận chuyển', () => {
-    const conveyor = createEntity(BUILDING_BANNER, 0, 0, 1);
+    const conveyor = createEntity(BUILDING_CONVEYOR, 0, 0, 1);
     conveyor.constructing = true;
     const items: ConveyorItems = new Map([[conveyor.id, [item(ITEM_COPPER, 0)]]]);
     updateConveyors([conveyor], items, new Map(), 1);
@@ -91,7 +91,7 @@ describe('updateConveyors', () => {
   });
 
   it('băng chuyền không có item thì bỏ qua', () => {
-    const conveyor = createEntity(BUILDING_BANNER, 0, 0, 1);
+    const conveyor = createEntity(BUILDING_CONVEYOR, 0, 0, 1);
     const items: ConveyorItems = new Map();
     updateConveyors([conveyor], items, new Map(), 1);
     expect(items.size).toBe(0);

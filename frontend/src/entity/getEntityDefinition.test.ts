@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BUILDING_BANNER,
+  BUILDING_CONVEYOR,
   BUILDING_COPPER_WALL,
   BUILDING_CORE,
   BUILDING_DRILL,
@@ -41,7 +41,7 @@ describe('getEntityDefinition', () => {
   });
 
   it('băng rôn: 1×1, Architecture, xoay được 4 hướng', () => {
-    expect(getEntityDefinition(BUILDING_BANNER)).toEqual({ type: BUILDING_BANNER, width: 1, height: 1, group: 'Architecture', rotatable: true });
+    expect(getEntityDefinition(BUILDING_CONVEYOR)).toEqual({ type: BUILDING_CONVEYOR, width: 1, height: 1, group: 'Architecture', rotatable: true });
   });
 
   it('junction: 1×1, Architecture, không xoay được', () => {

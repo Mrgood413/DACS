@@ -11,7 +11,6 @@ const makeBug = (): Entity => ({
   x: 1.7,
   enemyState: 'moving',
   enemyTargetId: 1,
-  // Đi sang phải rồi rẽ xuống tại ô (2, 1).
   enemyPath: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 2, y: 2 }, { x: 2, y: 3 }],
   enemyPathIndex: 1,
 });

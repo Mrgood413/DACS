@@ -63,7 +63,6 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     const hpAfter50s = core.hp;
     expect(hpAfter50s).toBeLessThan(1000);
 
-    // Trong đúng 1 giây tiếp theo, 1 spider tấn công gây thêm 30 damage.
     for (let step = 0; step < 10; step++) {
       for (const bug of bugs) {
         updateEnemyAI(bug, entities, map, dt);
@@ -108,7 +107,6 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     const entities = createStartingEntities(layout.core);
     const core = entities[0];
 
-    // Dựng tường kín ngang hành lang tại y = 65; ô x = 54 yếu chỉ còn 5 HP (các ô khác 800 HP).
     let nextId = 100;
     let weakWallId = -1;
     for (let x = layout.corridorLeft; x <= layout.corridorRight; x++) {
@@ -124,12 +122,10 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     bug.enemyState = 'seeking';
     entities.push(bug);
 
-    // Cho bug di chuyển tới ô yếu (54, 64), phá wall 5 HP (mất ~5s), rồi đi tiếp tới Core (48, 75).
     for (let step = 0; step < 250; step++) {
       updateEnemyAI(bug, entities, map, 0.1);
     }
 
-    // Ô tường yếu nhất ở (54, 65) đã bị phá hoàn toàn, các tường khác còn nguyên, và bug đã tới tấn công Core.
     expect(entities.some((e) => e.id === weakWallId)).toBe(false);
     expect(entities.filter((e) => e.type === BUILDING_IRON_WALL)).toHaveLength(
       layout.corridorRight - layout.corridorLeft,
@@ -148,20 +144,17 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     bug.enemySpawnDirection = { x: 0, y: 1 };
     entities.push(bug);
 
-    // Sau 2 giây: bug phải đã bước qua border (y > 1) tiến thẳng xuống hành lang, không đứng yên hay đi ngang ở y=0.
     for (let step = 0; step < 20; step++) {
       updateEnemyAI(bug, entities, map, 0.1);
     }
     expect(bug.y).toBeGreaterThan(2);
     expect(bug.enemyState).toBe('moving');
 
-    // Đặt một đoạn tường chắn ngay phía trước bug (x = 41..46 tại y = 10), vẫn chừa lối bên phải.
     let nextId = 50;
     for (let x = 41; x <= 46; x++) {
       entities.push({ ...createEntity(BUILDING_IRON_WALL, x, 10), id: nextId++ });
     }
 
-    // Bug tiếp tục di chuyển vòng qua đoạn tường và tới tấn công Core (không bị đứng im).
     for (let step = 0; step < 450; step++) {
       updateEnemyAI(bug, entities, map, 0.1);
     }
@@ -169,9 +162,9 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     expect(core.hp).toBeLessThan(1000);
   });
 
-  it('green-map: kiểm tra lịch 5 wave, khoảng nghỉ 10s giữa đợt và bot bước từ spawnnode edge qua nước tới Core', () => {
-    const mapRaw = JSON.parse(readFileSync(resolve(process.cwd(), '../backend/maps/big-lake-map/map.json'), 'utf8'));
-    const waveRaw = JSON.parse(readFileSync(resolve(process.cwd(), '../backend/maps/big-lake-map/wave.json'), 'utf8'));
+  it('map-1: kiểm tra lịch 5 wave, khoảng nghỉ 10s giữa đợt và bot bước từ spawnnode edge qua nước tới Core', () => {
+    const mapRaw = JSON.parse(readFileSync(resolve(process.cwd(), '../backend/maps/map-1/map.json'), 'utf8'));
+    const waveRaw = JSON.parse(readFileSync(resolve(process.cwd(), '../backend/maps/map-1/wave.json'), 'utf8'));
     const parsedMap = parseTiledMap(mapRaw);
     const bundle = bindWavesToMap(waveRaw, parsedMap.spawnNodeGroups, parsedMap.mapId);
 
@@ -186,7 +179,6 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     expect(bundle.waves[4].spawnGroups).toHaveLength(3);
     expect(bundle.waves.every((w) => w.interGroupIntervalSeconds === 10)).toBe(true);
 
-    // Mô phỏng Wave 4 trên green-map thật (đợt 1: 4 spider + 2 small_spider, nghỉ 10s, đợt 2: 8 small_spider + 2 spider).
     const entities = createStartingEntities(parsedMap.corePosition);
     const core = entities[0];
     const wave4 = bundle.waves[3];
@@ -195,14 +187,12 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     const groupRuntimes = new Map<number, SpawnGroupRuntime>();
     const nodeGroupRuntimes = new Map<number, SpawnNodeGroupRuntime>();
 
-    // Đợt 1 spawn ngay lập tức tại x = -1 (ẩn ngoài mép map).
     updateWave(wave4, runtime, entities, parsedMap.environment, parsedMap.spawnNodeGroups, groupRuntimes, nodeGroupRuntimes, 0.05);
     const batch1Enemies = entities.filter((e) => isEnemyType(e.type));
     expect(batch1Enemies.filter((e) => e.type === UNIT_BUG)).toHaveLength(4);
     expect(batch1Enemies.filter((e) => e.type === UNIT_SMALL_SPIDER)).toHaveLength(2);
     expect(batch1Enemies.every((e) => !isEntityVisibleInMap(e, parsedMap.environment))).toBe(true);
 
-    // Chạy 9 giây: vẫn đang nghỉ giữa đợt, chưa spawn đợt 2; địch đợt 1 đã bước qua mép map và đang di chuyển.
     const dt = 0.1;
     for (let step = 0; step < 90; step++) {
       updateWave(wave4, runtime, entities, parsedMap.environment, parsedMap.spawnNodeGroups, groupRuntimes, nodeGroupRuntimes, dt);
@@ -216,7 +206,6 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     expect(batch1Enemies.every((e) => isEntityVisibleInMap(e, parsedMap.environment))).toBe(true);
     expect(batch1Enemies.every((e) => e.enemyState === 'moving' || e.enemyState === 'attacking')).toBe(true);
 
-    // Chạy thêm 1.5 giây (đủ 10s nghỉ giữa đợt) → spawn đợt 2 (8 small_spider + 2 spider).
     for (let step = 0; step < 15; step++) {
       updateWave(wave4, runtime, entities, parsedMap.environment, parsedMap.spawnNodeGroups, groupRuntimes, nodeGroupRuntimes, dt);
       for (const entity of entities) {
@@ -230,8 +219,6 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     expect(allWave4Enemies.filter((e) => e.type === UNIT_SMALL_SPIDER)).toHaveLength(10);
     expect(runtime.completed).toBe(true);
 
-    // Chạy tiếp tới khi tất cả địch vượt bờ nước, đi hết map tới tấn công Core.
-    // Giữ Core không bị phá trước khi cả bầy tới nơi (test này chỉ kiểm tra đường đi).
     core.hp = 1_000_000;
     for (let step = 0; step < 2000; step++) {
       for (const entity of entities) {
@@ -242,5 +229,5 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     }
     expect(allWave4Enemies.every((e) => e.enemyState === 'attacking')).toBe(true);
     expect(core.hp).toBeLessThan(1_000_000);
-  }, 30_000); // mô phỏng dài trên map thật
+  }, 30_000);
 });

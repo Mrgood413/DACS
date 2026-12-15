@@ -3,16 +3,6 @@ import type { Entity, EntityType } from '../types';
 import { getEntityDefinition } from './getEntityDefinition';
 import { getNextEntityId } from './getNextEntityId';
 
-/**
- * Tạo một entity enemy (spider hoặc small spider) tại vị trí (x, y).
- * Toạ độ có thể âm hoặc >= map width/height vì enemy spawn ngoài ranh giới bản đồ.
- * @param entities Danh sách thực thể hiện có (dùng để cấp id mới).
- * @param x Ô góc trên-trái theo chiều ngang (có thể nằm ngoài ranh giới).
- * @param y Ô góc trên-trái theo chiều dọc (có thể nằm ngoài ranh giới).
- * @param spawnNodeId ID của spawn node mà enemy xuất từ đó.
- * @param enemyEntityType Mã loại thực thể địch (mặc định UNIT_BUG).
- * @returns Entity enemy mới, trạng thái 'spawning', mục tiêu là Core (id 1).
- */
 export function createEnemy(
   entities: Entity[],
   x: number,
@@ -34,7 +24,7 @@ export function createEnemy(
     maxHp,
     constructing: false,
     enemyState: 'spawning',
-    enemyTargetId: 1, // Core luôn có id = 1 (tạo trong createStartingEntities)
+    enemyTargetId: 1,
     enemyPath: [],
     enemyPathIndex: 0,
     enemyLastAttackTime: 0,

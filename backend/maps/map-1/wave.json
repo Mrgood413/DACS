@@ -1,5 +1,5 @@
 {
-  "mapId": "green-map",
+  "mapId": "map-1",
   "mapFile": "map.json",
   "spawnNodeLayer": "spawnnode",
   "spawnNodeGroupId": 4,

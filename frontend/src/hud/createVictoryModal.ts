@@ -1,3 +1,4 @@
+import { formatAmount } from './formatAmount';
 import { MATCH_DURATION_SECONDS } from '../config';
 import { hasMatchDurationElapsed } from '../spawn/hasMatchDurationElapsed';
 import type { Entity } from '../types';
@@ -20,13 +21,6 @@ export type VictoryModal = {
   destroy: () => void;
 };
 
-/**
- * Kiểm tra chiến thắng khi hết thời lượng trận và nhà chính vẫn còn sống.
- * @param elapsedSeconds Thời gian trận đã chạy.
- * @param durationSeconds Thời lượng trận được cấu hình.
- * @param entities Thực thể hiện có trong trận.
- * @returns true nếu nhà chính còn sống khi trận hết giờ.
- */
 export function shouldTriggerVictory(
   elapsedSeconds: number,
   durationSeconds: number,
@@ -38,10 +32,6 @@ export function shouldTriggerVictory(
   );
 }
 
-/**
- * Tạo màn hình chiến thắng (804×566 theo tỉ lệ Figma):
- * Banner CHIẾN THẮNG (#6EE06E), 3 ô số liệu WAVE / TÀI NGUYÊN / ĐỊCH ĐÃ HẠ, và nút vàng "THOÁT".
- */
 export function createVictoryModal(onRestart: () => void): VictoryModal {
   const overlay = document.createElement('div');
   overlay.setAttribute('role', 'dialog');
@@ -199,7 +189,7 @@ export function createVictoryModal(onRestart: () => void): VictoryModal {
     element: overlay,
     show(stats: VictoryStats) {
       waveStat.valueEl.textContent = `${Math.round(stats.waveReached)}`;
-      resourceStat.valueEl.textContent = `${Math.round(stats.totalResources)}`;
+      resourceStat.valueEl.textContent = formatAmount(Math.round(stats.totalResources));
       killsStat.valueEl.textContent = `${Math.round(stats.enemiesDefeated)}`;
       durationStat.valueEl.textContent = `${Math.floor(stats.durationSeconds / 60)}:${String(
         Math.floor(stats.durationSeconds % 60),

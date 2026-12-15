@@ -4,17 +4,6 @@ import { findConveyorAt } from './findConveyorAt';
 import { getDrillOutput } from './getDrillOutput';
 import { tryAcceptOnConveyor } from './tryAcceptOnConveyor';
 
-/**
- * Cho mọi máy đào sản xuất vật phẩm theo số ô quặng bên dưới (mỗi ô = 30 item/phút).
- * Item làm ra được giữ trong máy (tối đa DRILL_ITEM_CAPACITY) rồi đẩy ra một băng chuyền ngẫu nhiên ở cạnh,
- * theo luật nhận của băng chuyền (không nhận băng hướng vào máy). Kho đầy thì ngừng đào.
- * @param entities Danh sách thực thể.
- * @param map Map môi trường.
- * @param accumulators Bộ đếm thời gian sản xuất (sửa tại chỗ).
- * @param conveyorItems Item trên băng chuyền (sửa tại chỗ).
- * @param deltaSeconds Thời gian khung hình (giây).
- * @param random Hàm ngẫu nhiên [0,1) — truyền vào để test được (mặc định Math.random).
- */
 export function updateDrills(
   entities: Entity[],
   map: EnvironmentMap,
@@ -41,7 +30,6 @@ export function updateDrills(
     if (stored <= 0 || output.outputTiles.length === 0) {
       continue;
     }
-    // Thử các cạnh theo thứ tự ngẫu nhiên cho tới khi có băng chuyền nhận được item.
     const candidates = [...output.outputTiles];
     for (let i = candidates.length - 1; i > 0; i--) {
       const j = Math.floor(random() * (i + 1));

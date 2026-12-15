@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyBuildQueues } from '../building/applyBuildQueues';
+import { applyBuildStep } from '../building/applyBuildStep';
 import { applyCancelPlanAt } from '../building/applyCancelPlanAt';
 import { getBlockedTiles } from '../building/getBlockedTiles';
 import { getPlanGhosts } from '../building/getPlanGhosts';
@@ -13,6 +14,7 @@ import {
   DRONE_CARGO_CAPACITY,
   ITEM_IRON,
   TERRAIN_IRON_ORE,
+  UNIT_BUG,
   UNIT_DRONE,
 } from '../config';
 import { createConstructionSite } from '../entity/createConstructionSite';
@@ -94,7 +96,7 @@ describe('drone đào quặng', () => {
     const unit = { ...drone(), cargoItem: ITEM_IRON, cargoCount: 12 };
     cancelMining(queues, [unit], [1]);
     expect(queues.size).toBe(0);
-    expect(unit.cargoCount).toBe(0); // di chuyển chỗ khác thì mất quặng đang mang
+    expect(unit.cargoCount).toBe(0);
   });
 
   it('lệnh đào không có bóng, không chặn đặt máy đào, không bị click huỷ; quặng có công trình thì không đào được', () => {
@@ -136,5 +138,19 @@ describe('drone bay có quán tính', () => {
     expect(unit.vx).toBeCloseTo(6 - DRONE_ACCELERATION * 0.1);
     glideUnits([unit], map, 1);
     expect(unit.vx).toBeCloseTo(0);
+  });
+});
+
+describe('xây ở chỗ có quái', () => {
+  it('quái đang đứng đó thì drone chờ, quái đi rồi mới khởi công', () => {
+    const drone = { ...createEntity(UNIT_DRONE, 4, 4), id: 1 };
+    const bug = { ...createEntity(UNIT_BUG, 5, 5), id: 2 };
+    const entities = [drone, bug];
+    const queue: BuildPlan[] = [{ type: BUILDING_IRON_WALL, x: 5, y: 5, rotation: 0, entityId: null }];
+    const map = createEnvironmentMap(20, 20);
+    expect(applyBuildStep(drone, queue, entities, map, 5, 0.1)).toBeNull();
+    expect(queue).toHaveLength(1);
+    bug.x = 7;
+    expect(applyBuildStep(drone, queue, entities, map, 5, 0.1)?.type).toBe(BUILDING_IRON_WALL);
   });
 });

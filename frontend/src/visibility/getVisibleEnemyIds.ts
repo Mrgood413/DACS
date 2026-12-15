@@ -1,13 +1,6 @@
 import { isEnemyType } from '../config';
 import type { Entity } from '../types';
 
-/**
- * Lấy ID kẻ địch có ô trung tâm nằm trong vùng nhìn thấy.
- * @param entities Các thực thể hiện có.
- * @param visibility Mảng tầm nhìn phẳng theo kích thước map.
- * @param mapWidth Chiều rộng map tính bằng ô.
- * @returns Tập ID kẻ địch đang nhìn thấy.
- */
 export function getVisibleEnemyIds(
   entities: Entity[],
   visibility: Uint8Array,

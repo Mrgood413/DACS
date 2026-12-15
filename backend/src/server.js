@@ -14,7 +14,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('PORT phải là số nguyên từ 1 đến 65535.');
 }
 
-const { mapData, waveData } = await loadMapBundle(new URL('../maps/big-lake-map', import.meta.url));
+const { mapData, waveData } = await loadMapBundle(new URL('../maps/map-1', import.meta.url));
 const maps = await listMaps(new URL('../maps', import.meta.url));
 const client = new MongoClient(mongoUri);
 await client.connect();
@@ -54,7 +54,6 @@ const matchStore = {
   },
 };
 
-// Tài khoản bật chế độ cheat trong game (mật khẩu công khai, kết quả cheat không được lưu).
 const accounts = createAccountService(userStore);
 await accounts.ensureAccount('cheat', '1111');
 

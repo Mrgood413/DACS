@@ -5,12 +5,6 @@ import { getMinimapScale } from './getMinimapScale';
 import { getTerrainColor } from '../map/getTerrainColor';
 import { getEnvironmentWallAppearance } from '../map/getEnvironmentWallAppearance';
 
-/**
- * Vẽ bản đồ thu nhỏ: nền đen, mỗi ô của map là một ô vuông nhỏ cùng màu địa hình (ô có tường môi trường thì màu tường),
- * viền vàng quanh map.
- * @param map Map môi trường hiện tại.
- * @returns Graphics đã vẽ xong, góc trên-trái của map thu nhỏ ở (0, 0). Không có đường lưới.
- */
 export function drawMinimap(map: EnvironmentMap, maxSize?: number): Graphics {
   const scale = getMinimapScale(map, maxSize);
   const tilePx = TILE_SIZE * scale;
@@ -23,7 +17,6 @@ export function drawMinimap(map: EnvironmentMap, maxSize?: number): Graphics {
 
   for (let y = 0; y < map.height; y++) {
     for (let x = 0; x < map.width; x++) {
-      // Ô có tường môi trường thì tô màu tường, không thì màu địa hình.
       const index = y * map.width + x;
       const wall = getEnvironmentWallAppearance(map.wall[index] ?? 0);
       const color = wall !== null ? wall.color : getTerrainColor(map.terrain[index] ?? 0);

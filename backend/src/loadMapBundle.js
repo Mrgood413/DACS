@@ -10,13 +10,6 @@ function getTiledProperty(entity, name) {
   return prop?.value;
 }
 
-/**
- * Đọc và kiểm tra cặp file map.json + wave.json trong cùng thư mục bản đồ (ví dụ: green-map).
- * Hai file phụ thuộc chéo nhau: map khai báo mapId/waveFile và lớp spawnnode,
- * còn wave khai báo mapId/mapFile và tham chiếu đúng spawnNodeGroupId có trong map.
- * @param {string | URL} bundleDir Đường dẫn thư mục chứa map.json và file wave.
- * @returns {Promise<{ mapData: object, waveData: object }>}
- */
 export async function loadMapBundle(bundleDir) {
   const dirPath = bundleDir instanceof URL ? fileURLToPath(bundleDir) : bundleDir;
   const mapFileName = 'map.json';

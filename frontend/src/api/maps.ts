@@ -8,7 +8,6 @@ export type MapSummary = {
   waves: number;
 };
 
-/** Lấy danh sách map có trong thư mục maps của backend. */
 export async function getMaps(): Promise<MapSummary[]> {
   const response = await fetch('/api/maps');
   const body = await readJsonObject(response);

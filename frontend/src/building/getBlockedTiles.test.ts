@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDING_CORE, BUILDING_DRILL, BUILDING_IRON_WALL, TERRAIN_IRON_ORE, UNIT_DRONE } from '../config';
+import { BUILDING_CORE, BUILDING_DRILL, BUILDING_IRON_WALL, TERRAIN_IRON_ORE, UNIT_BUG, UNIT_DRONE } from '../config';
 import { createEntity } from '../entity/createEntity';
 import { createEnvironmentMap } from '../map/createEnvironmentMap';
 import { getBlockedTiles } from './getBlockedTiles';
 
-/** Map 10×10 toàn cỏ, các ô cho trước là quặng sắt. */
 function mapWithOre(...tiles: Array<[number, number]>) {
   const map = createEnvironmentMap(10, 10);
   for (const [x, y] of tiles) {
@@ -12,6 +11,14 @@ function mapWithOre(...tiles: Array<[number, number]>) {
   }
   return map;
 }
+
+describe('getBlockedTiles — quái đứng trên ô', () => {
+  it('chặn mọi ô quái đang lấn vào, ô khác vẫn xây được', () => {
+    const bug = { ...createEntity(UNIT_BUG, 2, 2), x: 2.4 };
+    const at = (x: number, y: number) => getBlockedTiles(mapWithOre(), [bug], [], BUILDING_IRON_WALL, x, y).length;
+    expect([at(2, 2), at(3, 2), at(1, 2), at(4, 2), at(2, 3)]).toEqual([1, 1, 0, 0, 0]);
+  });
+});
 
 describe('getBlockedTiles — công trình thường (không phải máy đào)', () => {
   it('ô cỏ trống → không ô nào bị chặn', () => {

@@ -2,7 +2,6 @@ export type ToolHotkeys = {
   buildPressed: boolean;
   deconstructPressed: boolean;
   interactPressed: boolean;
-  /** Số bước chuyển loại công trình trong menu xây bằng A/D (ngang) và W/S (dọc) kể từ khung hình trước. */
   menuX: number;
   menuY: number;
 };
@@ -14,10 +13,6 @@ const MENU_STEP_BY_CODE: Record<string, [number, number]> = {
   KeyD: [1, 0],
 };
 
-/**
- * Ghi nhận phím tắt: Q (xây dựng), E (xóa), R (tương tác) và WASD (chuyển loại công trình muốn xây).
- * Giữ phím không lặp lại: mỗi lần nhấn là một bước.
- */
 export function createToolHotkeys(target: EventTarget): ToolHotkeys {
   const hotkeys: ToolHotkeys = {
     buildPressed: false,
@@ -50,7 +45,6 @@ export function createToolHotkeys(target: EventTarget): ToolHotkeys {
   return hotkeys;
 }
 
-/** Xoá cờ phím tắt ở cuối mỗi khung hình sau khi main đã xử lý. */
 export function clearToolHotkeys(hotkeys: ToolHotkeys): void {
   hotkeys.buildPressed = false;
   hotkeys.deconstructPressed = false;

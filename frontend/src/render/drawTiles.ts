@@ -1,5 +1,6 @@
 import { Graphics } from 'pixi.js';
 import {
+  GRID_LINE_ALPHA,
   GRID_LINE_COLOR,
   GRID_LINE_WIDTH,
   TILE_COLORS,
@@ -8,11 +9,6 @@ import {
 } from '../config';
 import type { GameMap } from '../types';
 
-/**
- * Vẽ toàn bộ ô của map và đường lưới giữa các ô.
- * @param map Map từ createMap.
- * @returns Graphics đã vẽ xong, góc trên-trái của ô (0, 0) ở toạ độ (0, 0).
- */
 export function drawTiles(map: GameMap): Graphics {
   const graphics = new Graphics();
 
@@ -30,7 +26,7 @@ export function drawTiles(map: GameMap): Graphics {
   for (let i = 0; i <= map.height; i++) {
     graphics.moveTo(0, i * TILE_SIZE).lineTo(map.width * TILE_SIZE, i * TILE_SIZE);
   }
-  graphics.stroke({ width: GRID_LINE_WIDTH, color: GRID_LINE_COLOR });
+  graphics.stroke({ width: GRID_LINE_WIDTH, color: GRID_LINE_COLOR, alpha: GRID_LINE_ALPHA });
 
   return graphics;
 }

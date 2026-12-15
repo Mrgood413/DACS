@@ -22,7 +22,6 @@ describe('drawBuildMenu', () => {
     expect(container.children).toHaveLength(1 + types.length);
   });
 
-  /** Vẽ menu chỉ có một loại công trình, trả về khung bao biểu tượng và ô của nó. */
   function drawSingleIcon(type: number, getArt?: (key: string) => Texture | undefined) {
     const layout = getBuildMenuLayout(1, 800, 600);
     const container = new Container();

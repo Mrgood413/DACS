@@ -14,10 +14,6 @@ const WAVE_HUD_PADDING_X = 10;
 const WAVE_HUD_PADDING_Y = 8;
 const WAVE_HUD_LINE_GAP = 20;
 
-/**
- * Tính vị trí và kích thước hộp HUD Wave: nằm ngay dưới minimap,
- * canh thẳng mép trái và có chiều rộng bằng chiều rộng minimap.
- */
 export function getWaveHUDRect(minimapWidth: number, minimapHeight: number): Rect {
   return {
     x: MINIMAP_MARGIN,
@@ -70,7 +66,6 @@ export function createWaveHUD(minimapWidth: number, minimapHeight: number, custo
   return container;
 }
 
-/** Cập nhật vị trí, kích thước và cỡ chữ của Wave HUD theo bố cục responsive. */
 export function layoutWaveHUD(hud: Container, rect: Rect, scale = 1): void {
   const ref = hud as Container & {
     _bg: Graphics;

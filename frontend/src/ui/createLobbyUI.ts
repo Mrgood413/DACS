@@ -1,3 +1,4 @@
+import { formatAmount } from '../hud/formatAmount';
 import { login, logout, register, restoreSession, type Account } from '../api/auth';
 import { getMaps, type MapSummary } from '../api/maps';
 import { getLeaderboard, type LeaderboardEntry } from '../api/matches';
@@ -12,20 +13,13 @@ export type LobbyUI = {
   showLobby: () => void;
   hide: () => void;
   setReady: (ready: boolean) => void;
-  /** Nạp mini map, tài nguyên và kẻ thù của map đã tải để hiện ở "Tạo trận". */
   setMapDetails: (map: EnvironmentMap, waves: Wave[]) => void;
 };
 
-/** Tên hiển thị và lưu cho người chơi chưa đăng nhập. */
 const GUEST_NAME = 'noname';
 
 type LobbyView = 'leaderboard' | 'create' | 'account';
 
-/**
- * Tạo màn hình bắt đầu và lobby: bảng điểm, tạo trận (chọn map/chế độ) và tài khoản.
- * @param onStart Được gọi với tên người chơi và tên map khi bắt đầu trận.
- * @returns Các thao tác hiển thị màn hình lobby.
- */
 export function createLobbyUI(onStart: (playerName: string, mapName: string) => void): LobbyUI {
   const element = document.createElement('main');
   element.className = 'lobby-shell';
@@ -52,7 +46,6 @@ export function createLobbyUI(onStart: (playerName: string, mapName: string) => 
   settingsButton.className = 'button button-secondary';
   settingsButton.type = 'button';
   settingsButton.textContent = 'CÀI ĐẶT';
-  // Cùng hộp thoại cài đặt với trong trận; ở menu thì "THOÁT" chỉ đóng hộp thoại.
   const settingsModal = createSettingsModal(
     () => settingsModal.hide(),
     () => settingsModal.hide(),
@@ -121,7 +114,6 @@ export function createLobbyUI(onStart: (playerName: string, mapName: string) => 
   table.append(tableBody);
   tableWrapper.append(table);
 
-  // Bảng "tạo trận": chọn map có trên backend và chế độ chơi.
   const createView = document.createElement('div');
   createView.className = 'lobby-view create-view';
   const mapHeading = document.createElement('h3');
@@ -148,7 +140,6 @@ export function createLobbyUI(onStart: (playerName: string, mapName: string) => 
   mapDetails.className = 'create-column map-details';
   createView.append(createChoices, mapDetails);
 
-  // Bảng tài khoản: đăng nhập / đăng ký, hoặc đăng xuất khi đã đăng nhập.
   const accountView = document.createElement('div');
   accountView.className = 'lobby-view';
   const accountForm = document.createElement('form');
@@ -216,7 +207,8 @@ export function createLobbyUI(onStart: (playerName: string, mapName: string) => 
       const row = document.createElement('tr');
       addCell(row, String(index + 1), 'leaderboard-rank');
       addCell(row, entry.playerName);
-      addCell(row, entry.score.toLocaleString(), 'leaderboard-score');
+      addCell(row, formatAmount(entry.score), 'leaderboard-score');
+      (row.lastElementChild as HTMLElement).title = entry.score.toLocaleString();
       addCell(row, `WAVE ${entry.waveReached}`, 'leaderboard-score');
       addCell(row, formatDuration(entry.durationSeconds));
       addCell(row, new Date(entry.finishedAt).toLocaleString());

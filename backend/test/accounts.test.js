@@ -79,7 +79,7 @@ test('API tài khoản: trận đã đăng nhập lấy tên tài khoản, khác
     resources: { copper: 1, iron: 1 },
     waveReached: 7,
     enemiesDefeated: 0,
-    mapName: 'big-lake-map',
+    mapName: 'map-1',
   };
 
   const registered = await post('/api/register', { name: 'Pilot', password: 'secret123' });
@@ -92,8 +92,7 @@ test('API tài khoản: trận đã đăng nhập lấy tên tài khoản, khác
   assert.equal((await post('/api/matches', match, 'bad-token')).status, 401);
   assert.equal((await post('/api/matches', { ...match, playerName: 'Someone else' }, token)).status, 201);
   assert.equal(saved[0].playerName, 'Pilot');
-  assert.equal(saved[0].mapName, 'big-lake-map');
-  // Khách nhập tên gì (kể cả trùng tài khoản) cũng được lưu là noname.
+  assert.equal(saved[0].mapName, 'map-1');
   assert.equal((await post('/api/matches', match)).status, 201);
   assert.equal(saved[1].playerName, 'noname');
   assert.equal((await post('/api/register', { name: 'NoName', password: 'secret123' })).status, 409);
@@ -115,5 +114,5 @@ test('tài khoản tạo sẵn đăng nhập được với mật khẩu ngắn 
 
 test('listMaps chỉ liệt kê thư mục map hợp lệ', async () => {
   const maps = await listMaps(new URL('../maps', import.meta.url));
-  assert.deepEqual(maps, [{ id: 'big-lake-map', name: 'big-lake-map', width: 100, height: 100, waves: 5 }]);
+  assert.deepEqual(maps, [{ id: 'map-1', name: 'map-1', width: 100, height: 100, waves: 5 }]);
 });

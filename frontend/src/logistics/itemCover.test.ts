@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BUILDING_BANNER,
+  BUILDING_CONVEYOR,
   BUILDING_CORE,
   BUILDING_JUNCTION,
   BUILDING_TURRET,
@@ -20,7 +20,7 @@ const area = (rects: { width: number; height: number }[]) =>
 describe('vật phẩm chui xuống dưới công trình', () => {
   it('junction và nhà chính có vùng che, băng chuyền thì không', () => {
     const covers = getItemCovers([
-      createEntity(BUILDING_BANNER, 0, 0),
+      createEntity(BUILDING_CONVEYOR, 0, 0),
       createEntity(BUILDING_JUNCTION, 1, 0),
       createEntity(BUILDING_CORE, 3, 0),
     ]);
@@ -32,13 +32,13 @@ describe('vật phẩm chui xuống dưới công trình', () => {
 
   it('chỉ còn phần ló ra ngoài vùng che', () => {
     const cover = { x: 10, y: 0, width: 20, height: 20 };
-    expect(area(subtractRects({ x: 0, y: 0, width: 8, height: 8 }, [cover]))).toBe(64); // chưa chạm
-    expect(area(subtractRects({ x: 6, y: 6, width: 8, height: 8 }, [cover]))).toBe(32); // chui một nửa
-    expect(subtractRects({ x: 15, y: 6, width: 8, height: 8 }, [cover])).toEqual([]); // khuất hẳn
+    expect(area(subtractRects({ x: 0, y: 0, width: 8, height: 8 }, [cover]))).toBe(64);
+    expect(area(subtractRects({ x: 6, y: 6, width: 8, height: 8 }, [cover]))).toBe(32);
+    expect(subtractRects({ x: 15, y: 6, width: 8, height: 8 }, [cover])).toEqual([]);
   });
 
   it('item giao cho trụ súng được tính ngay, hình trôi tiếp tới giữa ô rồi biến mất', () => {
-    const conveyor = createEntity(BUILDING_BANNER, 0, 0, 1);
+    const conveyor = createEntity(BUILDING_CONVEYOR, 0, 0, 1);
     const turret = createEntity(BUILDING_TURRET, 1, 0);
     turret.id = 1;
     turret.ammoCharge = TURRET_COPPER_PER_AMMO - 1;

@@ -8,10 +8,6 @@ export type SettingsButton = {
   destroy: () => void;
 };
 
-/**
- * Nút mở cài đặt ở góc trên-phải màn hình (56×60 theo tỉ lệ Figma):
- * nền #1B1C21 (0.94), viền #3C404D, icon bánh răng #F4F4F6; khi mở cài đặt chuyển viền vàng #FFD37F.
- */
 export function createSettingsButton(onClick: () => void): SettingsButton {
   const button = document.createElement('button');
   button.type = 'button';

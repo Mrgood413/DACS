@@ -3,7 +3,6 @@ import { ENV_WALL_NONE, ENV_WALL_STONE, TERRAIN_COPPER_ORE, TERRAIN_GRASS, TERRA
 import { createEnvironmentMap } from './createEnvironmentMap';
 import { createLaneEnvironment } from './createLaneEnvironment';
 
-// Map 100×100: hành lang cột 38..61; làn sắt x 40..42, làn đồng x 57..59, cả hai y 82..95 (xem getLaneLayout).
 const map = createLaneEnvironment(createEnvironmentMap(100, 100));
 const wallAt = (x: number, y: number) => map.wall[y * 100 + x];
 const terrainAt = (x: number, y: number) => map.terrain[y * 100 + x];

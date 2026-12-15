@@ -10,7 +10,7 @@ export interface WaveTemplate extends Wave {
   spawnGroups: SpawnGroup[];
 }
 
-export type GreenMapWaveBundle = {
+export type MapWaveBundle = {
   mapId: string;
   mapFile: string;
   matchDurationSeconds: number;
@@ -19,9 +19,6 @@ export type GreenMapWaveBundle = {
 
 const VALID_ENEMY_KINDS = new Set<EnemyKind>(['Bug', 'Tank', 'spider', 'small_spider']);
 
-/**
- * Fallback SpawnNodeGroup dùng cho unit test khi không nạp từ map.json.
- */
 export const SPAWN_NODE_GROUPS: SpawnNodeGroup[] = [
   {
     id: 1,
@@ -60,15 +57,6 @@ function makeBatchGroup(
   };
 }
 
-/**
- * Tạo lịch 5 wave mặc định cho green-map (dùng chung khi test hoặc fallback):
- * - 3 phút chuẩn bị → Wave 1: 1 spider
- * - 5 phút → Wave 2: 3 spider
- * - 5 phút → Wave 3: 3 spider đợt 1, 4 spider đợt 2
- * - 7 phút → Wave 4: 4 spider + 2 small_spider đợt 1, 8 small_spider + 2 spider đợt 2
- * - 5 phút → Wave 5: 4 spider đợt 1, 4 spider đợt 2, 10 small_spider đợt 3
- * Khoảng cách nghỉ giữa các đợt là 10 giây.
- */
 export function createWaveTemplates(spawnNodeGroupId = 1): WaveTemplate[] {
   return [
     {
@@ -154,15 +142,11 @@ function readPositiveInt(value: unknown, label: string): number {
   return value;
 }
 
-/**
- * Ràng buộc file wave.json với spawnnode đã parse từ map.json trong thư mục green-map.
- * Ném lỗi nếu mapId không khớp hoặc wave tham chiếu spawnNodeGroupId không tồn tại trong map.
- */
 export function bindWavesToMap(
   rawWaveData: unknown,
   spawnNodeGroups: SpawnNodeGroup[],
   expectedMapId?: string,
-): GreenMapWaveBundle {
+): MapWaveBundle {
   const data = asObject(rawWaveData, 'Dữ liệu wave');
   const mapId = typeof data.mapId === 'string' && data.mapId.trim() !== '' ? data.mapId : '';
   const mapFile = typeof data.mapFile === 'string' && data.mapFile.trim() !== '' ? data.mapFile : '';

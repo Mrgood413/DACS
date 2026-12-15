@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
 import {
-  BUILDING_BANNER,
+  BUILDING_CONVEYOR,
   BUILDING_CORE,
   BUILDING_DRILL,
   BUILDING_ELECTRIC_TURRET,
@@ -24,10 +24,8 @@ import { ART_KEYS, getConveyorArtKey, getJunctionArtKey } from '../render/buildi
 import { createEntity } from './createEntity';
 import { drawEntity } from './drawEntity';
 
-/** Ảnh giả đúng cỡ trong game: 1×1 là 32 px, 2×2 là 64 px, 3×3 là 96 px. */
 const sized = (width: number, height = width): Texture => new Texture({ frame: new Rectangle(0, 0, width, height) });
 
-/** Tra ảnh giả: khoá → texture theo bảng; khoá không có trong bảng → undefined. */
 const artOf = (table: Record<string, Texture>) => (key: string) => table[key];
 
 describe('drawEntity', () => {
@@ -38,7 +36,6 @@ describe('drawEntity', () => {
     );
     expect(core.getLocalBounds().width).toBeCloseTo(3 * TILE_SIZE);
     expect(core.getLocalBounds().height).toBeCloseTo(3 * TILE_SIZE);
-    // children: thân, lớp cửa, mặt nạ khoang.
     expect(core.children).toHaveLength(3);
     const doors = core.children[1] as Container;
     const [left, right] = doors.children as Sprite[];
@@ -153,7 +150,6 @@ describe('drawEntity', () => {
     turret.stepRecoil(TURRET_RECOIL_SECONDS);
     expect(barrel.y).toBe(0);
 
-    // Phát bắn thứ hai lại giật; cùng số phát thì không giật thêm.
     turret.syncShotCount(1);
     turret.stepRecoil(0);
     expect(barrel.y).toBe(0);
@@ -180,7 +176,7 @@ describe('drawEntity', () => {
   it('trụ súng điện: đầu súng một mảnh (không có nòng) nên không giật', () => {
     const turret = drawEntity(
       createEntity(BUILDING_ELECTRIC_TURRET, 0, 0),
-      artOf({ [ART_KEYS.turretBase]: sized(32), [ART_KEYS.arcTurretHead]: sized(32) }),
+      artOf({ [ART_KEYS.turretBase]: sized(32), [ART_KEYS.electricTurretHead]: sized(32) }),
     );
     expect((turret.children[1] as Container).children).toHaveLength(1);
     expect(() => {
@@ -194,7 +190,7 @@ describe('drawEntity', () => {
     const curve5 = sized(32);
     const art = artOf({ [getConveyorArtKey('straight', 0)]: straight0, [getConveyorArtKey('curve_left', 3)]: curve5 });
 
-    const up = drawEntity(createEntity(BUILDING_BANNER, 0, 0, 0), art);
+    const up = drawEntity(createEntity(BUILDING_CONVEYOR, 0, 0, 0), art);
     const rotator = up.children[0] as Container;
     expect(rotator.rotation).toBeCloseTo(-Math.PI / 2);
     const sprite = rotator.children[0] as Sprite;
@@ -206,18 +202,16 @@ describe('drawEntity', () => {
     expect(sprite.scale.y).toBeGreaterThan(0);
     expect(sprite.texture).toBe(curve5);
     expect(up.getConveyorShape()).toBe('curve_left');
-    // Ảnh của khung/kiểu chưa có thì giữ ảnh cũ thay vì biến mất.
     up.setBeltState('cross', 2);
     expect(sprite.texture).toBe(curve5);
 
-    // Kiểu "phải" dùng ảnh "trái" lật dọc.
     up.setBeltState('curve_right', 3);
     expect(sprite.texture).toBe(curve5);
     expect(sprite.scale.y).toBeLessThan(0);
     up.setBeltState('curve_left', 3);
     expect(sprite.scale.y).toBeGreaterThan(0);
 
-    expect((drawEntity(createEntity(BUILDING_BANNER, 0, 0, 1), art).children[0] as Container).rotation).toBe(0);
+    expect((drawEntity(createEntity(BUILDING_CONVEYOR, 0, 0, 1), art).children[0] as Container).rotation).toBe(0);
   });
 
   it('junction: đứng yên khi không có băng chuyền đổ vào; có thì đổi ảnh theo khung và xoay theo hướng dòng chảy', () => {
@@ -234,7 +228,6 @@ describe('drawEntity', () => {
     junction.setJunctionFlow(null, 2);
     expect(sprite.texture).toBe(f0);
 
-    // Ảnh gốc chạy xuống; mỗi hướng khác xoay thêm 90° theo chiều kim đồng hồ.
     junction.setJunctionFlow(2, 2);
     expect(sprite.texture).toBe(f3);
     expect(rotator.rotation).toBeCloseTo(0);
@@ -243,7 +236,6 @@ describe('drawEntity', () => {
     junction.setJunctionFlow(1, 2);
     expect(rotator.rotation).toBeCloseTo(-Math.PI / 2);
 
-    // Hết băng đổ vào → về khung 0 (đứng yên).
     junction.setJunctionFlow(null, 3);
     expect(sprite.texture).toBe(f0);
   });
@@ -263,7 +255,7 @@ describe('drawEntity', () => {
     expect(spider.position.x).toBe(TILE_SIZE / 2);
     expect(spider.rotation).toBeCloseTo(Math.PI);
     expect(spider.scale.x).toBeCloseTo((SPIDER_SIZE_TILES * TILE_SIZE) / 40);
-    expect((spider.children[0] as Container).children).toHaveLength(8); // 8 chân + thân + lớp loé sáng
+    expect((spider.children[0] as Container).children).toHaveLength(8);
 
     const small = drawEntity(createEntity(UNIT_SMALL_SPIDER, 0, 0), art).children[0] as Container;
     expect(small.scale.x).toBeCloseTo((SMALL_SPIDER_SIZE_TILES * TILE_SIZE) / 40);

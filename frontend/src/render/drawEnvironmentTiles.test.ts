@@ -40,10 +40,7 @@ describe('drawEnvironmentTiles', () => {
     map.terrain[3] = TERRAIN_SAND;
     map.terrain[4] = TERRAIN_WATER;
     const graphics = drawEnvironmentTiles(map);
-    // PixiJS không công khai danh sách màu trong bounds; kiểm tra extents đúng 5 ô
-    // (gián tiếp: 5 ô được vẽ) và hàm không ném lỗi với cả 5 loại địa hình.
     expect(graphics.getLocalBounds().width).toBeCloseTo(5 * TILE_SIZE + GRID_LINE_WIDTH);
-    // Lớp wall không bị hàm này đụng tới.
     for (const wall of map.wall) {
       expect(wall).toBe(ENV_WALL_NONE);
     }

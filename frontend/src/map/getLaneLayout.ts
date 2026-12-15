@@ -9,18 +9,8 @@ import {
 } from '../config';
 import type { LaneLayout } from '../types';
 
-/** Kích thước nhà chính (ô) — khớp định nghĩa BUILDING_CORE trong getEntityDefinition. */
 const CORE_SIZE = 3;
 
-/**
- * Tính bố cục map hành lang: vị trí hành lang, 2 làn quặng, nhà chính và drone lúc bắt đầu.
- * Nguồn duy nhất cho bố cục — createLaneEnvironment (vẽ map) và createStartingEntities (đặt thực thể) đều dùng hàm này.
- * Từ dưới lên: làn quặng (cách mép dưới ORE_LANE_BOTTOM_MARGIN) → nhà chính → drone.
- * @param width Số ô ngang của map.
- * @param height Số ô dọc của map.
- * @returns LaneLayout, toạ độ tính bằng ô.
- * @throws Error nếu map quá nhỏ để chứa bố cục.
- */
 export function getLaneLayout(width: number, height: number): LaneLayout {
   const neededHeight = ORE_LANE_BOTTOM_MARGIN + ORE_LANE_LENGTH + CORE_GAP_ABOVE_LANES + CORE_SIZE + DRONE_GAP_ABOVE_CORE + 1;
   if (width < CORRIDOR_WIDTH || height < neededHeight) {

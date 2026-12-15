@@ -6,13 +6,6 @@ export type SettingsModal = {
   destroy: () => void;
 };
 
-/**
- * Tạo hộp thoại Cài đặt (850×1086 theo tỉ lệ Figma):
- * - Header #15171D: tiêu đề "CÀI ĐẶT" (#FFD37F) ở giữa và nút đóng "X" viền đỏ (#FF5B5B) ở góc trên-phải.
- * - Thân hộp (#1B1C21): nút bật/tắt toàn màn hình.
- * Dùng chung cho màn hình bắt đầu và trong trận.
- * - Footer #15171D: nút vàng "THOÁT" (#FFD37F) căn giữa.
- */
 export function createSettingsModal(onClose: () => void, onExit: () => void): SettingsModal {
   const overlay = document.createElement('div');
   overlay.setAttribute('role', 'dialog');

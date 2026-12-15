@@ -1,3 +1,4 @@
+import { formatAmount } from './formatAmount';
 import { BUILDING_CORE } from '../config';
 import type { Entity } from '../types';
 
@@ -18,16 +19,11 @@ export type GameOverModal = {
   destroy: () => void;
 };
 
-/** Kiểm tra điều kiện thua trận: nhà chính không còn tồn tại hoặc hết máu (hp <= 0). */
 export function shouldTriggerGameOver(entities: Entity[]): boolean {
   const core = entities.find((entity) => entity.type === BUILDING_CORE);
   return core === undefined || core.hp <= 0;
 }
 
-/**
- * Tạo màn hình thua trận (804×566 theo tỉ lệ Figma):
- * Banner THẤT BẠI (#FF5B5B), 3 ô số liệu WAVE / TÀI NGUYÊN / ĐỊCH ĐÃ HẠ, và nút vàng "THOÁT".
- */
 export function createGameOverModal(onRestart: () => void): GameOverModal {
   const overlay = document.createElement('div');
   overlay.setAttribute('role', 'dialog');
@@ -183,7 +179,7 @@ export function createGameOverModal(onRestart: () => void): GameOverModal {
     element: overlay,
     show(stats: GameOverStats) {
       waveStat.valueEl.textContent = `${Math.round(stats.waveReached)}`;
-      resourceStat.valueEl.textContent = `${Math.round(stats.totalResources)}`;
+      resourceStat.valueEl.textContent = formatAmount(Math.round(stats.totalResources));
       killsStat.valueEl.textContent = `${Math.round(stats.enemiesDefeated)}`;
       durationStat.valueEl.textContent = `${Math.floor(stats.durationSeconds / 60)}:${String(
         Math.floor(stats.durationSeconds % 60),

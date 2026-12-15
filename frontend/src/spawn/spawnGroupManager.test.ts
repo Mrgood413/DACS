@@ -68,14 +68,13 @@ describe('spawnGroupManager', () => {
     const group = makeSpawnNodeGroup([makeSpawnNode(1), makeSpawnNode(2)], { kind: 'random' });
     const runtime: SpawnNodeGroupRuntime = { id: 1, nextNodeIndex: 0 };
 
-    // Chạy nhiều lần, đều phải trả về 1 trong 2 node
     const ids = new Set<number>();
     for (let i = 0; i < 50; i++) {
       const node = selectSpawnNode(group, runtime);
       expect(node).toBeDefined();
       ids.add(node!.id);
     }
-    expect(ids.size).toBe(2); // cả 2 node đều được chọn ít nhất 1 lần
+    expect(ids.size).toBe(2);
   });
 
   it('updateSpawnGroup: batch đầu tiên spawn hết cùng lúc, không cần chờ', () => {
@@ -91,10 +90,10 @@ describe('spawnGroupManager', () => {
     );
 
     expect(result.spawned).toBe(true);
-    expect(runtime.spawnedCount).toBe(2); // batchSize = 2, spawn hết cùng lúc
+    expect(runtime.spawnedCount).toBe(2);
     expect(runtime.accumulator).toBe(0);
     expect(entities).toHaveLength(2);
-    expect(result.completed).toBe(true); // totalCount = 2, đã đủ
+    expect(result.completed).toBe(true);
   });
 
   it('updateSpawnGroup: group chưa xong thì accumulator chạy, không spawn xen kẽ', () => {
@@ -105,17 +104,14 @@ describe('spawnGroupManager', () => {
     const nodeGroups: SpawnNodeGroup[] = [makeSpawnNodeGroup()];
     const nodeGroupRuntimes = new Map<number, SpawnNodeGroupRuntime>();
 
-    // Đợt 1: spawn 2 kẻ ngay lập tức
     updateSpawnGroup(group, runtime, entities, map, nodeGroups, nodeGroupRuntimes, 0.016);
     expect(runtime.spawnedCount).toBe(2);
     expect(entities).toHaveLength(2);
 
-    // Chạy 2 giây (chưa đủ 3 giây) → không spawn đợt 2
     updateSpawnGroup(group, runtime, entities, map, nodeGroups, nodeGroupRuntimes, 2);
     expect(runtime.spawnedCount).toBe(2);
     expect(entities).toHaveLength(2);
 
-    // Chạy thêm 1 giây (đủ 3 giây) → spawn đợt 2
     updateSpawnGroup(group, runtime, entities, map, nodeGroups, nodeGroupRuntimes, 1);
     expect(runtime.spawnedCount).toBe(4);
     expect(entities).toHaveLength(4);

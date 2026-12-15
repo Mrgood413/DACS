@@ -9,14 +9,8 @@ const STEPS: ReadonlyArray<readonly [number, number]> = [
   [0, -1],
 ];
 
-/** Địa hình không đổi trong trận nên đường dây đã tìm được giữ lại cho các khung hình sau. */
 const cache = new WeakMap<EnvironmentMap, Map<string, Point[] | null>>();
 
-/**
- * Đường dây đi theo ô từ ô from tới ô to, né nước và tường môi trường.
- * Ưu tiên chữ L ngang trước, rồi chữ L dọc trước, cuối cùng mới đi vòng theo đường ngắn nhất.
- * @returns Các ô đầu, ô rẽ và ô cuối; null nếu không có đường hoặc phải vòng dài hơn POWER_DETOUR_LIMIT ô.
- */
 export function getWireRoute(map: EnvironmentMap, from: Point, to: Point): Point[] | null {
   let routes = cache.get(map);
   if (routes === undefined) {
@@ -35,7 +29,6 @@ export function getWireRoute(map: EnvironmentMap, from: Point, to: Point): Point
   return route;
 }
 
-/** Chữ L qua ô rẽ corner nếu mọi ô trên đường đều trống. */
 function tryCorner(map: EnvironmentMap, from: Point, corner: Point, to: Point): Point[] | null {
   for (const [a, b] of [
     [from, corner],
@@ -51,7 +44,6 @@ function tryCorner(map: EnvironmentMap, from: Point, corner: Point, to: Point): 
   return simplify([from, corner, to]);
 }
 
-/** Tìm đường ngắn nhất (BFS 4 hướng), không đi quá độ dài cho phép. */
 function findDetour(map: EnvironmentMap, from: Point, to: Point): Point[] | null {
   const limit = Math.abs(to.x - from.x) + Math.abs(to.y - from.y) + POWER_DETOUR_LIMIT;
   const indexOf = (p: Point): number => p.y * map.width + p.x;
@@ -81,7 +73,6 @@ function findDetour(map: EnvironmentMap, from: Point, to: Point): Point[] | null
   return null;
 }
 
-/** Bỏ các điểm nằm giữa một đoạn thẳng, chỉ giữ hai đầu và các ô rẽ. */
 function simplify(path: Point[]): Point[] {
   const points = path.filter((p, i) => i === 0 || p.x !== path[i - 1].x || p.y !== path[i - 1].y);
   return points.filter((p, i) => {

@@ -2,7 +2,6 @@ import { BUILDING_CORE, CORE_DEPOSIT_RANGE, ITEM_COPPER, ITEM_IRON, TERRAIN_COPP
 import { getEntityDefinition } from '../entity/getEntityDefinition';
 import type { BuildPlan, BuildQueues, CoreResources, Entity, EnvironmentMap, ItemType, Point } from '../types';
 
-/** Loại vật phẩm drone đào được ở ô này, hoặc null nếu không phải quặng hay đã bị công trình che. */
 export function getOreItem(map: EnvironmentMap, entities: Entity[], tile: Point): ItemType | null {
   if (tile.x < 0 || tile.y < 0 || tile.x >= map.width || tile.y >= map.height) {
     return null;
@@ -20,12 +19,10 @@ export function getOreItem(map: EnvironmentMap, entities: Entity[], tile: Point)
   return covered ? null : item;
 }
 
-/** Bật lệnh đào ở ô này (thay lệnh đào cũ); đang đào đúng ô đó thì tắt. Sửa queue tại chỗ. */
 export function toggleMinePlan(queue: BuildPlan[], tile: Point): void {
   const same = queue.some((plan) => plan.action === 'mine' && plan.x === tile.x && plan.y === tile.y);
   removeMinePlans(queue);
   if (!same) {
-    // type chỉ để plan có kích thước 1×1; lệnh đào không dựng công trình nào.
     queue.push({ type: UNIT_DRONE, x: tile.x, y: tile.y, rotation: 0, entityId: null, action: 'mine' });
   }
 }
@@ -38,14 +35,12 @@ function removeMinePlans(queue: BuildPlan[]): void {
   }
 }
 
-/** Bỏ toàn bộ quặng drone đang mang. */
 export function dropCargo(drone: Entity): void {
   drone.cargoCount = 0;
   drone.mineProgress = 0;
   drone.returning = false;
 }
 
-/** Quặng trong drone tự chuyển vào kho khi drone cách mép nhà chính không quá CORE_DEPOSIT_RANGE ô. */
 export function depositCargo(entities: Entity[], resources: CoreResources): void {
   const core = entities.find((entity) => entity.type === BUILDING_CORE);
   if (core === undefined) {
@@ -68,7 +63,6 @@ export function depositCargo(entities: Entity[], resources: CoreResources): void
   }
 }
 
-/** Người chơi ra lệnh di chuyển: dừng đào và mất số quặng đang mang. */
 export function cancelMining(buildQueues: BuildQueues, entities: Entity[], droneIds: number[]): void {
   for (const id of droneIds) {
     const drone = entities.find((entity) => entity.id === id);

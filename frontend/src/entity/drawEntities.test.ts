@@ -3,7 +3,7 @@ import { Rectangle, Sprite, Texture } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import {
   BUILD_GHOST_ALPHA,
-  BUILDING_BANNER,
+  BUILDING_CONVEYOR,
   BUILDING_CORE,
   BUILDING_DRILL,
   BUILDING_JUNCTION,
@@ -31,7 +31,6 @@ import { createEntity } from './createEntity';
 import { getCoreIntroPose, INTRO_DRONE_AT } from '../render/coreIntro';
 import { drawEntities } from './drawEntities';
 
-/** Bộ ảnh giả đủ mọi khoá; mỗi khoá một texture riêng để so sánh được ảnh nào đang hiện. */
 function fullArt(): (key: string) => Texture | undefined {
   const textures = new Map<string, Texture>();
   for (const key of getAllArtKeys()) {
@@ -45,7 +44,7 @@ describe('drawEntities', () => {
     const entities = [
       createEntity(BUILDING_CORE, 1, 2),
       createEntity(UNIT_DRONE, 3, 4),
-      createEntity(BUILDING_BANNER, 5, 6, 1),
+      createEntity(BUILDING_CONVEYOR, 5, 6, 1),
     ];
     expect(drawEntities(entities).children.length).toBe(3);
   });
@@ -78,7 +77,6 @@ describe('drawEntities', () => {
     const layer = drawEntities([site], fullArt());
     const view = layer.children[0] as Container;
     const [ghost, content, mask] = view.children as Container[];
-    // Giữ đúng thứ tự lớp ảnh như hình thường: đế ở dưới, đầu súng (gồm nòng và thân) ở trên.
     expect(content.children.map((child) => child.children.length)).toEqual([0, 2]);
     expect(view.alpha).toBe(1);
     expect(ghost.alpha).toBeCloseTo(BUILD_GHOST_ALPHA);
@@ -87,7 +85,6 @@ describe('drawEntities', () => {
     site.hp = site.maxHp / 2;
     layer.updateViews([site]);
     expect(content.visible).toBe(true);
-    // Nửa máu = nửa dưới của ô 32×32.
     expect(mask.getLocalBounds().minY).toBeCloseTo(TILE_SIZE / 2);
 
     const drone = { ...createEntity(UNIT_DRONE, 1, 1), id: 9 };
@@ -133,32 +130,30 @@ describe('drawEntities', () => {
 
   it('băng chuyền: mọi băng dùng chung một khung hình (đồng bộ), kể cả băng mới xây thêm giữa chừng', () => {
     const art = fullArt();
-    const first = { ...createEntity(BUILDING_BANNER, 0, 0, 1), id: 1 };
-    const second = { ...createEntity(BUILDING_BANNER, 5, 3, 0), id: 2 };
+    const first = { ...createEntity(BUILDING_CONVEYOR, 0, 0, 1), id: 1 };
+    const second = { ...createEntity(BUILDING_CONVEYOR, 5, 3, 0), id: 2 };
     const layer = drawEntities([first, second], art);
     const textureOf = (index: number): Texture => (((layer.children[index] as Container).children[0] as Container).children[0] as Sprite).texture;
 
     const quarter = CONVEYOR_BELT_CYCLE_SECONDS / 4;
     layer.updateAnimations([first, second], quarter);
-    const expectedFrame = CONVEYOR_FRAME_COUNT / 4; // 1
+    const expectedFrame = CONVEYOR_FRAME_COUNT / 4;
     expect(textureOf(0)).toBe(art(getConveyorArtKey('straight', expectedFrame)));
     expect(textureOf(1)).toBe(art(getConveyorArtKey('straight', expectedFrame)));
 
-    const late = { ...createEntity(BUILDING_BANNER, 9, 9, 2), id: 3 };
+    const late = { ...createEntity(BUILDING_CONVEYOR, 9, 9, 2), id: 3 };
     layer.addEntity(late, art);
     layer.updateAnimations([first, second, late], 0);
     expect(textureOf(2)).toBe(art(getConveyorArtKey('straight', expectedFrame)));
 
-    // Hết một chu kỳ thì vạch quay lại khung đầu tiên.
     layer.updateAnimations([first, second, late], CONVEYOR_BELT_CYCLE_SECONDS * 0.75);
     expect(textureOf(0)).toBe(art(getConveyorArtKey('straight', 0)));
   });
 
   it('băng chuyền tự đổi hình khi nối với băng chuyền khác (rẽ, chữ T)', () => {
     const art = fullArt();
-    // Băng giữa hướng phải (1), băng bên trên chạy xuống đổ vào nó từ bên trái hướng chạy.
-    const middle = { ...createEntity(BUILDING_BANNER, 5, 5, 1), id: 1 };
-    const above = { ...createEntity(BUILDING_BANNER, 5, 4, 2), id: 2 };
+    const middle = { ...createEntity(BUILDING_CONVEYOR, 5, 5, 1), id: 1 };
+    const above = { ...createEntity(BUILDING_CONVEYOR, 5, 4, 2), id: 2 };
     const layer = drawEntities([middle, above], art);
     const textureOf = (index: number): Texture => (((layer.children[index] as Container).children[0] as Container).children[0] as Sprite).texture;
 
@@ -166,7 +161,7 @@ describe('drawEntities', () => {
     expect(textureOf(0)).toBe(art(getConveyorArtKey('curve_left', 0)));
     expect(textureOf(1)).toBe(art(getConveyorArtKey('straight', 0)));
 
-    const behind = { ...createEntity(BUILDING_BANNER, 4, 5, 1), id: 3 };
+    const behind = { ...createEntity(BUILDING_CONVEYOR, 4, 5, 1), id: 3 };
     layer.addEntity(behind, art);
     layer.updateAnimations([middle, above, behind], 0);
     expect(textureOf(0)).toBe(art(getConveyorArtKey('tee_left', 0)));
@@ -182,14 +177,12 @@ describe('drawEntities', () => {
     layer.updateAnimations([junction], CONVEYOR_BELT_CYCLE_SECONDS / 2);
     expect(texture()).toBe(art(getJunctionArtKey(0)));
 
-    // Băng chuyền bên trái (4, 5) hướng phải đổ vào → dòng chảy sang phải.
-    const feeder = { ...createEntity(BUILDING_BANNER, 4, 5, 1), id: 2 };
+    const feeder = { ...createEntity(BUILDING_CONVEYOR, 4, 5, 1), id: 2 };
     layer.addEntity(feeder, art);
     layer.updateAnimations([junction, feeder], 0);
     expect(texture()).toBe(art(getJunctionArtKey(CONVEYOR_FRAME_COUNT / 2)));
     expect(rotator().rotation).toBeCloseTo(-Math.PI / 2);
 
-    // Băng chuyền đang xây thì chưa tính; bỏ băng đó đi thì junction lại đứng yên.
     layer.updateAnimations([junction], 0);
     expect(texture()).toBe(art(getJunctionArtKey(0)));
   });
@@ -241,17 +234,16 @@ describe('drawEntities', () => {
     const layer = drawEntities([core, drone]);
     const site = createConstructionSite(3, BUILDING_CORE, 9, 9);
     layer.addEntity(site);
-    // Thứ tự con: core, công trình mới, drone (trên cùng).
     expect(layer.children[1].x).toBe(9 * TILE_SIZE);
     expect(layer.children[2].x).toBe(1 * TILE_SIZE);
   });
 
   it('băng chuyền: ảnh gốc hướng phải, rotation 0 (lên) xoay -90°, rotation 1 (phải) không xoay', () => {
     const getArt = fullArt();
-    const up = drawEntities([createEntity(BUILDING_BANNER, 0, 0, 0)], getArt);
+    const up = drawEntities([createEntity(BUILDING_CONVEYOR, 0, 0, 0)], getArt);
     expect(up.children[0].children[0].rotation).toBeCloseTo(-Math.PI / 2);
 
-    const right = drawEntities([createEntity(BUILDING_BANNER, 0, 0, 1)], getArt);
+    const right = drawEntities([createEntity(BUILDING_CONVEYOR, 0, 0, 1)], getArt);
     expect(right.children[0].children[0].rotation).toBeCloseTo(0);
   });
 
@@ -261,16 +253,13 @@ describe('drawEntities', () => {
     layer.setMapBounds(20, 20);
     layer.addEntity(bug);
 
-    // Ở vùng tối ngoài map (y = -5) → ẩn hoàn toàn.
     expect(layer.children[0].visible).toBe(false);
 
-    // Bắt đầu bước qua ranh giới (y = -0.6 → 0.4 phần thân nằm trong map).
     bug.y = -0.6;
     layer.updateViews([bug]);
     expect(layer.children[0].visible).toBe(true);
     expect(layer.children[0].alpha).toBeCloseTo(0.4);
 
-    // Đã bước hẳn vào trong map (y = 0) → hiện rõ hoàn toàn.
     bug.y = 0;
     layer.updateViews([bug]);
     expect(layer.children[0].visible).toBe(true);

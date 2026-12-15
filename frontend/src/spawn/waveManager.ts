@@ -71,15 +71,6 @@ export function advanceToNextGroup(
   return true;
 }
 
-/**
- * Cập nhật Wave trong một khung hình.
- * Luồng xử lý:
- *  1. Chờ preWaveDelaySeconds trước wave đầu (waitingBeforeFirstWave = true).
- *  2. Cập nhật SpawnGroup hiện tại (spawn theo đợt, đợi intervalSeconds giữa các đợt).
- *  3. Khi SpawnGroup xong → đợi 2 giây (waitingBetweenGroups = true) rồi sang group tiếp.
- *  4. Khi hết group → wave completed.
- * @returns { waveCompleted, groupAdvanced, waiting }
- */
 export function updateWave(
   wave: Wave,
   runtime: WaveRuntime,
@@ -94,7 +85,6 @@ export function updateWave(
     return { waveCompleted: true, groupAdvanced: false, waiting: false };
   }
 
-  // 1. Chờ trước wave đầu tiên (preWaveDelaySeconds)
   if (runtime.waitingBeforeFirstWave) {
     runtime.preWaveAccumulator += deltaSeconds;
     if (runtime.preWaveAccumulator >= wave.preWaveDelaySeconds) {
@@ -103,7 +93,6 @@ export function updateWave(
     return { waveCompleted: false, groupAdvanced: false, waiting: true };
   }
 
-  // 2. Chờ giữa các SpawnGroup (mặc định 2 giây, hoặc wave.interGroupIntervalSeconds)
   const interGroupDelay = wave.interGroupIntervalSeconds ?? 2;
   if (runtime.waitingBetweenGroups) {
     runtime.interGroupAccumulator += deltaSeconds;
@@ -114,7 +103,6 @@ export function updateWave(
     return { waveCompleted: false, groupAdvanced: false, waiting: true };
   }
 
-  // 3. Cập nhật SpawnGroup hiện tại
   const groupRuntime = getOrCreateGroupRuntime(wave, runtime, groupRuntimes);
   const currentGroup = getCurrentGroup(wave, runtime);
 
@@ -139,7 +127,6 @@ export function updateWave(
       runtime.waitingBetweenGroups = false;
       return { waveCompleted: true, groupAdvanced: false, waiting: false };
     }
-    // Group xong → chờ interGroupDelay giây rồi sang đợt tiếp
     runtime.waitingBetweenGroups = true;
     runtime.interGroupAccumulator = 0;
     return { waveCompleted: false, groupAdvanced: false, waiting: false };

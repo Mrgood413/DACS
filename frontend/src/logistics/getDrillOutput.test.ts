@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BUILDING_BANNER,
+  BUILDING_CONVEYOR,
   BUILDING_DRILL,
   ITEM_COPPER,
   ITEM_IRON,
@@ -47,8 +47,8 @@ describe('getDrillOutput', () => {
     const map = createEnvironmentMap(20, 20);
     map.terrain[5 * 20 + 5] = TERRAIN_COPPER_ORE;
     const drill = createEntity(BUILDING_DRILL, 5, 5);
-    const toward = createEntity(BUILDING_BANNER, 7, 5, 3); // ở phải, hướng trái vào drill
-    const away = createEntity(BUILDING_BANNER, 5, 4, 0); // ở trên (y=4), hướng lên (ra ngoài)
+    const toward = createEntity(BUILDING_CONVEYOR, 7, 5, 3);
+    const away = createEntity(BUILDING_CONVEYOR, 5, 4, 0);
     const output = getDrillOutput(drill, map, [drill, toward, away]);
     expect(output.outputTiles).toEqual([{ x: 5, y: 4 }]);
   });

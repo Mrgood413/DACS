@@ -1,5 +1,6 @@
-import { Container, Graphics, Text, TextStyle } from 'pixi.js';
-import { ITEM_COLORS } from '../config';
+import { Container, Graphics, Sprite, Text, TextStyle } from 'pixi.js';
+import type { Texture } from 'pixi.js';
+import { formatAmount } from '../hud/formatAmount';
 import { ITEM_NAMES } from '../hud/getHoverInfo';
 import type { CoreResources } from '../types';
 import type { CostEntry } from './buildCost';
@@ -8,12 +9,12 @@ const STYLE = { fontFamily: "'Inter', system-ui, sans-serif", fontSize: 13, font
 const ROW_HEIGHT = 18;
 const WIDTH = 104;
 
-/**
- * Bảng giá nổi ngay trên con trỏ khi đang chọn công trình để đặt: mỗi dòng một loại tài nguyên cần,
- * chữ đỏ nếu kho không đủ. Chỉ dựng lại khi nội dung đổi.
- */
 export class CostTooltip extends Container {
   private key = '';
+
+  constructor(private readonly icons: ReadonlyMap<number, Texture>) {
+    super();
+  }
 
   show(cost: CostEntry[], resources: CoreResources, x: number, y: number): void {
     if (cost.length === 0) {
@@ -33,9 +34,12 @@ export class CostTooltip extends Container {
       this.addChild(background);
       rows.forEach((row, index) => {
         const top = 4 + index * ROW_HEIGHT;
-        background.rect(8, top + 4, 10, 10).fill(ITEM_COLORS[row.item] ?? 0xffffff);
+        const icon = new Sprite(this.icons.get(row.item));
+        icon.position.set(5, top + 1);
+        icon.setSize(16);
+        this.addChild(icon);
         const text = new Text({
-          text: `${ITEM_NAMES[row.item]} ${row.amount}`,
+          text: `${ITEM_NAMES[row.item]} ${formatAmount(row.amount)}`,
           style: new TextStyle({ ...STYLE, fill: row.enough ? 0xf4f4f6 : 0xff6b6b }),
         });
         text.position.set(24, top + 1);

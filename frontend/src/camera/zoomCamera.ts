@@ -5,12 +5,6 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-/**
- * Tính mức thu phóng (zoom) và vị trí camera mới khi lăn chuột:
- * - wheelDelta < 0 (lăn lên) → zoom in (phóng to)
- * - wheelDelta > 0 (lăn xuống) → zoom out (thu nhỏ)
- * Giữ nguyên điểm thế giới nằm dưới con trỏ chuột (anchorScreen) và giới hạn camera trong bản đồ.
- */
 export function zoomCameraAtPoint(
   camera: Camera,
   currentZoom: number,

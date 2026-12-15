@@ -54,7 +54,6 @@ describe('tích hợp điều kiện thắng / thua trận đấu', () => {
     const map = createLaneEnvironment(createEnvironmentMap(MAP_WIDTH, MAP_HEIGHT));
     const entities = createStartingEntities(getLaneLayout(map.width, map.height).core);
 
-    // Đặt 12 trụ súng (2 hàng x 6 trụ) ngay phía trên Core để mọi trụ đều bắn tới vùng tiếp cận Core.
     let nextId = 20;
     for (const y of [69, 71]) {
       for (const x of [43, 46, 48, 50, 52, 55]) {
@@ -111,7 +110,6 @@ describe('tích hợp điều kiện thắng / thua trận đấu', () => {
         }
       }
 
-      // Nạp lại đạn nếu trụ sắp cạn để mô phỏng dây chuyền tiếp đạn liên tục.
       for (const entity of entities) {
         if (entity.type === BUILDING_TURRET && (entity.ammo ?? 0) === 0) {
           entity.ammo = TURRET_MAX_AMMO;

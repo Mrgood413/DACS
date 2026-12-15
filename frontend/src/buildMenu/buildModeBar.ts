@@ -41,7 +41,7 @@ const MODE_SPECS: Array<{
   },
   {
     mode: 'interact',
-    label: 'Tương tác',
+    label: 'Đào',
     hotkey: 'R',
     activeFill: 0x2c6140,
     inactiveFill: 0x262932,
@@ -49,9 +49,6 @@ const MODE_SPECS: Array<{
   },
 ];
 
-/**
- * Tính vị trí thanh lựa chọn chế độ (553×93 theo tỉ lệ Figma) nằm ngay phía trên khung dưới-phải.
- */
 export function getBuildModeBarLayout(buildPanel: Rect, customScale?: number): BuildModeBarLayout {
   const scale = customScale ?? Math.max(0.5, buildPanel.width / 553);
   const barHeight = Math.round(93 * scale);
@@ -89,7 +86,6 @@ export function getBuildModeBarLayout(buildPanel: Rect, customScale?: number): B
   return { panel, buttons };
 }
 
-/** Vẽ thanh chỉ báo chế độ (chỉ đổi bằng phím, không bấm được): (Xây dựng Q / Phá bỏ E / Tương tác R) theo thiết kế Figma. */
 export function drawBuildModeBar(
   container: Container,
   layout: BuildModeBarLayout,

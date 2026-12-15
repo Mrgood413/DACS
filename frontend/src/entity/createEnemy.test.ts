@@ -11,9 +11,9 @@ describe('createEnemy', () => {
 
     const enemy = createEnemy(entities, -5, 50, 100);
 
-    expect(enemy.id).toBe(2); // getNextEntityId: maxId(1) + 1 = 2
+    expect(enemy.id).toBe(2);
     expect(enemy.type).toBe(UNIT_BUG);
-    expect(enemy.x).toBe(-5); // Ngoài ranh giới
+    expect(enemy.x).toBe(-5);
     expect(enemy.y).toBe(50);
     expect(enemy.width).toBe(1);
     expect(enemy.height).toBe(1);
@@ -21,7 +21,7 @@ describe('createEnemy', () => {
     expect(enemy.maxHp).toBe(ENEMY_MAX_HP);
     expect(enemy.constructing).toBe(false);
     expect(enemy.enemyState).toBe('spawning');
-    expect(enemy.enemyTargetId).toBe(1); // Core
+    expect(enemy.enemyTargetId).toBe(1);
     expect(enemy.enemyPath).toEqual([]);
     expect(enemy.enemyPathIndex).toBe(0);
     expect(enemy.enemyLastAttackTime).toBe(0);

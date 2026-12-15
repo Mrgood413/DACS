@@ -15,7 +15,7 @@ describe('buildModeBar', () => {
     expect(barLayout.buttons.map((b) => `${b.label} [${b.hotkey}]`)).toEqual([
       'Xây dựng [Q]',
       'Phá bỏ [E]',
-      'Tương tác [R]',
+      'Đào [R]',
     ]);
   });
 

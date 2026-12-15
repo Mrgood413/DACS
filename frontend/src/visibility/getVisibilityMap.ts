@@ -2,13 +2,6 @@ import { ENV_WALL_NONE, isEnemyType } from '../config';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
 import type { Entity, EnvironmentMap } from '../types';
 
-/**
- * Tính các ô đang nhìn thấy từ mọi công trình và đơn vị đồng minh, theo bán kính và vật cản.
- * @param map Bản đồ địa hình và tường môi trường.
- * @param entities Các thực thể hiện có.
- * @param sightRange Tầm nhìn tính bằng ô.
- * @returns Mảng phẳng Uint8Array; giá trị 1 là nhìn thấy, 0 là bị che.
- */
 export function getVisibilityMap(
   map: EnvironmentMap,
   entities: Entity[],

@@ -14,7 +14,6 @@ import { getEntryProgress } from './getEntryProgress';
 import { insertConveyorItem } from './insertConveyorItem';
 import { tryAcceptOnConveyor } from './tryAcceptOnConveyor';
 
-/** Hướng (0–3) từ khối 1×1 tới ô kề thuộc nguồn (nguồn có thể nhiều ô); −1 nếu không kề. */
 function getAdjacentDirection(block: Entity, source: Entity): number {
   for (let y = source.y; y < source.y + source.height; y++) {
     for (let x = source.x; x < source.x + source.width; x++) {
@@ -27,21 +26,6 @@ function getAdjacentDirection(block: Entity, source: Entity): number {
   return -1;
 }
 
-/**
- * Giao một vật phẩm từ nguồn tới công trình đích.
- * - Trụ súng đạn: chỉ nhận đồng, đủ TURRET_COPPER_PER_AMMO đồng thì +1 đạn (tối đa TURRET_MAX_AMMO); trụ điện không nhận.
- * - Nhà chính: nhận mọi loại, cộng vào kho tài nguyên; luôn trả true.
- * - Router: nhận mọi loại vào kho chứa (tối đa ROUTER_CAPACITY tổng cộng); trả false nếu đầy.
- * - Junction: nhận vật phẩm vào làn ứng với hướng di chuyển từ nguồn sang junction (tối đa JUNCTION_CAPACITY mỗi làn).
- * - Băng chuyền khác: theo luật nhận của Mindustry (xem tryAcceptOnConveyor);
- *   trả false nếu hết chỗ hoặc vật phẩm đi vào sai hướng.
- * @param target Đích lấy từ getConveyorTarget.
- * @param itemType Loại vật phẩm được giao.
- * @param source Thực thể nguồn (băng chuyền đang chở, router, junction hoặc máy đào).
- * @param conveyorItems Trạng thái item trên các băng chuyền (sửa tại chỗ).
- * @param coreResources Kho nhà chính (sửa tại chỗ).
- * @returns true nếu vật phẩm được nhận, false nếu đích đầy/không nhận/loại sai.
- */
 export function tryDeliverItem(
   target: ConveyorTarget,
   itemType: ItemType,
@@ -51,7 +35,6 @@ export function tryDeliverItem(
 ): boolean {
   if (target.kind === 'turret') {
     const turret = target.entity;
-    // Trụ điện không dùng đạn.
     if (itemType !== ITEM_COPPER || turret.type !== BUILDING_TURRET) {
       return false;
     }
@@ -77,7 +60,6 @@ export function tryDeliverItem(
       return false;
     }
     inventory.set(itemType, (inventory.get(itemType) ?? 0) + 1);
-    // Ghi nhận hướng item đến từ nguồn (giống Mindustry handleItem sets extra).
     const from = getAdjacentDirection(router, source);
     router.routerExtra = from;
     if (from !== -1) {

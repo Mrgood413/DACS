@@ -3,7 +3,6 @@ import { BUILDING_ELECTRIC_TURRET } from '../config';
 import type { EntityType } from '../types';
 import type { TurretShot } from './updateTurrets';
 
-/** Hiệu ứng đạn bay / tia điện đang hiển thị trên thế giới. */
 export type TurretShotEffect = {
   fromX: number;
   fromY: number;
@@ -17,7 +16,6 @@ export type TurretShotEffect = {
 const BALLISTIC_DURATION = 0.16;
 const ELECTRIC_DURATION = 0.2;
 
-/** Thêm các phát bắn mới vào danh sách hiệu ứng đang chạy. */
 export function addTurretShotEffects(effects: TurretShotEffect[], shots: TurretShot[]): void {
   for (const shot of shots) {
     effects.push({
@@ -32,7 +30,6 @@ export function addTurretShotEffects(effects: TurretShotEffect[], shots: TurretS
   }
 }
 
-/** Cập nhật tuổi hiệu ứng đạn và loại bỏ những hiệu ứng đã kết thúc. */
 export function updateTurretShotEffects(effects: TurretShotEffect[], deltaSeconds: number): void {
   for (let i = effects.length - 1; i >= 0; i--) {
     const effect = effects[i];
@@ -43,9 +40,6 @@ export function updateTurretShotEffects(effects: TurretShotEffect[], deltaSecond
   }
 }
 
-/**
- * Vẽ đạn bay, tia lửa nòng súng, tia sét (Arc Turret) và vòng nổ va chạm lên Graphics trong world.
- */
 export function drawTurretShots(graphics: Graphics, effects: TurretShotEffect[]): void {
   graphics.clear();
   for (const effect of effects) {
@@ -53,7 +47,6 @@ export function drawTurretShots(graphics: Graphics, effects: TurretShotEffect[])
     const alpha = Math.max(0, 1 - progress * 0.65);
 
     if (effect.turretType === BUILDING_ELECTRIC_TURRET) {
-      // Tia điện cyan giật gấp khúc từ trụ tới mục tiêu.
       const dx = effect.toX - effect.fromX;
       const dy = effect.toY - effect.fromY;
       const len = Math.hypot(dx, dy) || 1;
@@ -80,7 +73,6 @@ export function drawTurretShots(graphics: Graphics, effects: TurretShotEffect[])
 
       graphics.circle(effect.toX, effect.toY, 5 + progress * 6).stroke({ width: 2, color: 0x35d2e0, alpha });
     } else {
-      // Đạn thường: vệt đạn vàng-cam bay nhanh tới mục tiêu + chớp nổ ở đầu nòng & điểm trúng.
       const travelT = Math.min(1, progress / 0.55);
       const tailT = Math.max(0, travelT - 0.35);
       const headX = effect.fromX + (effect.toX - effect.fromX) * travelT;

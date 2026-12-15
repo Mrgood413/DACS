@@ -3,12 +3,6 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadMapBundle } from './loadMapBundle.js';
 
-/**
- * Liệt kê các thư mục map hợp lệ (có đủ map.json + wave.json khớp nhau).
- * Tên map là tên thư mục; thư mục rỗng hoặc lỗi bị bỏ qua.
- * @param {string | URL} mapsDir Thư mục chứa các map.
- * @returns {Promise<Array<{ id: string, name: string, width: number, height: number, waves: number }>>}
- */
 export async function listMaps(mapsDir) {
   const root = mapsDir instanceof URL ? fileURLToPath(mapsDir) : mapsDir;
   const entries = await readdir(root, { withFileTypes: true });

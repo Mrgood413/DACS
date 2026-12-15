@@ -87,7 +87,7 @@ describe('updateBullets', () => {
         prevY: 0,
         vx: TURRET_BULLET_SPEED * TILE_SIZE,
         vy: 0,
-        targetId: 999, // không tồn tại
+        targetId: 999,
         damage: 1,
         remainingDistance: 10,
         color: TURRET_BULLET_COLOR,

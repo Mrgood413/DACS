@@ -100,7 +100,6 @@ describe('droneToolMode', () => {
 });
 
 describe('stepBuildSelection', () => {
-  // 10 loại → menu 2 hàng: 6 ô trên, 4 ô dưới.
   const types = Array.from({ length: 10 }, (_, index) => (index + 1) as EntityType);
   const at = (index: number): DroneToolState => ({ mode: 'build', selectedBuildType: types[index], lastBuildType: types[index] });
   const step = (index: number, dx: number, dy: number) => types.indexOf(stepBuildSelection(at(index), types, dx, dy).selectedBuildType!);
