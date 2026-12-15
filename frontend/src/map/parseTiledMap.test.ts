@@ -101,18 +101,18 @@ describe('parseTiledMap', () => {
     expect(parsed.spawnNodeGroups[0].nodes[0].inwardDirection).toEqual({ x: 1, y: 0 });
   });
 
-  it('parses map-1/map.json spawnnode along left edge (y=28..40)', () => {
+  it('parses map-1/map.json spawnnode along left edge (y=10..23)', () => {
     const mapPath = resolve(process.cwd(), '../backend/maps/map-1/map.json');
     const rawMap = JSON.parse(readFileSync(mapPath, 'utf8'));
     const parsed = parseTiledMap(rawMap);
 
     expect(parsed.mapId).toBe('map-1');
     expect(parsed.waveFile).toBe('wave.json');
-    expect(parsed.corePosition).toEqual({ x: 28, y: 82 });
+    expect(parsed.corePosition).toEqual({ x: 20, y: 76 });
     expect(parsed.spawnNodeGroups).toHaveLength(1);
     expect(parsed.spawnNodeGroups[0].id).toBe(4);
     const ys = parsed.spawnNodeGroups[0].nodes.map((n) => n.position.y);
-    expect(ys).toEqual([28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]);
+    expect(ys).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]);
     expect(parsed.spawnNodeGroups[0].nodes.every((n) => n.position.x === -1)).toBe(true);
     expect(parsed.spawnNodeGroups[0].nodes.every((n) => n.inwardDirection.x === 1 && n.inwardDirection.y === 0)).toBe(true);
   });
