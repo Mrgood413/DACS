@@ -35,7 +35,7 @@ export function createLobbyUI(onStart: (playerName: string, mapName: string) => 
   const startTitle = document.createElement('h1');
   startTitle.id = 'game-title';
   startTitle.className = 'start-title';
-  startTitle.textContent = 'EXTRACTOR.IO';
+  startTitle.textContent = 'EXTRACTOR';
 
   const enterButton = document.createElement('button');
   enterButton.className = 'button button-primary';
