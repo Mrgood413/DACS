@@ -3,7 +3,6 @@ import type { Point } from './types';
 export const MAP_WIDTH = 100;
 export const MAP_HEIGHT = 100;
 export const TILE_SIZE = 32;
-export const LINE_OF_SIGHT_RANGE = 10;
 export const CHEAT_PLAYER_NAME = 'cheat';
 export const CHEAT_RESOURCE_AMOUNT = 999999;
 export const VISIBILITY_SHADE_ALPHA = 0.78;
@@ -151,8 +150,6 @@ export const TERRAIN_WATER = 5;
 
 export const ENV_WALL_NONE = 0;
 export const ENV_WALL_STONE = 1;
-export const ENV_WALL_GRASS = 2;
-export const ENV_WALL_BUSH = 3;
 
 export const BUILDING_CORE = 1;
 export const BUILDING_TURRET = 2;

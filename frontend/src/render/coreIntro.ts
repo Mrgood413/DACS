@@ -67,6 +67,49 @@ export function getCoreIntroPose(t: number): CoreIntroPose {
   };
 }
 
+/** Giữ camera nhìn cả map trước khi zoom (giây). */
+export const INTRO_MAP_VIEW_SECONDS = 0.5;
+/** Thời gian zoom từ cả map vào chỗ đáp (giây). */
+export const INTRO_ZOOM_SECONDS = 3.5;
+/** Bóng nhà chính bắt đầu hiện khi camera còn cách nơi đáp 0.35 giây. */
+const LANDING_LEAD_SECONDS = 0.35;
+/** Mốc (giây kể từ khi vào trận) bắt đầu đoạn nhà chính rơi. */
+export const INTRO_LANDING_AT = INTRO_MAP_VIEW_SECONDS + INTRO_ZOOM_SECONDS - LANDING_LEAD_SECONDS;
+/** Thời lượng cả màn mở đầu: xem map, zoom, nhà chính đáp. */
+export const INTRO_SEQUENCE_SECONDS = INTRO_LANDING_AT + INTRO_TOTAL_SECONDS;
+/** Zoom lúc nhìn cả map = vừa khít màn hình nhân hệ số này (chừa lề). */
+const MAP_VIEW_FIT = 0.94;
+
+export type IntroCamera = { x: number; y: number; zoom: number };
+
+const easeInOutCubic = (p: number): number => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
+
+/**
+ * Camera của màn mở đầu tại giây t (kể từ khi vào trận): nhìn cả map, rồi zoom thẳng vào chỗ đáp
+ * (chỗ đáp trượt dần từ vị trí trên ảnh cả map vào giữa màn hình, đúng tỉ lệ zoom), rồi theo zoom của đoạn đáp.
+ */
+export function getIntroCamera(
+  t: number,
+  landing: { x: number; y: number },
+  mapPixelWidth: number,
+  mapPixelHeight: number,
+  screenWidth: number,
+  screenHeight: number,
+): IntroCamera {
+  const landingZoom = INTRO_CAMERA_ZOOM;
+  const far = Math.min(screenWidth / mapPixelWidth, screenHeight / mapPixelHeight) * MAP_VIEW_FIT;
+  const u = easeInOutCubic(clamp01((t - INTRO_MAP_VIEW_SECONDS) / INTRO_ZOOM_SECONDS));
+  if (u >= 1 || far >= landingZoom) {
+    return { x: landing.x, y: landing.y, zoom: getCoreIntroPose(t - INTRO_LANDING_AT).zoom };
+  }
+  const zoom = far * (landingZoom / far) ** u;
+  const f = (1 - far / zoom) / (1 - far / landingZoom);
+  // Vị trí chỗ đáp trên màn hình so với tâm màn hình: lúc đầu như trên ảnh cả map, cuối cùng ở giữa.
+  const screenOffsetX = (landing.x - mapPixelWidth / 2) * far * (1 - f);
+  const screenOffsetY = (landing.y - mapPixelHeight / 2) * far * (1 - f);
+  return { x: landing.x - screenOffsetX / zoom, y: landing.y - screenOffsetY / zoom, zoom };
+}
+
 const RINGS = [
   { delay: 0, life: 0.75, to: 270, width: 12, color: 0xfff6dd },
   { delay: 0.07, life: 0.65, to: 180, width: 7, color: 0xece2c8 },

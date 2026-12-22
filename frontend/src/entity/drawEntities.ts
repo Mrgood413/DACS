@@ -29,7 +29,6 @@ export class EntityLayer extends Container {
   private buildingCount = 0;
   private mapWidth = 0;
   private mapHeight = 0;
-  private visibleEnemyIds: ReadonlySet<number> | null = null;
   private beltSeconds = 0;
   private beltFrame = 0;
   private coreOpen = 0;
@@ -39,10 +38,6 @@ export class EntityLayer extends Container {
     this.mapHeight = height;
   }
 
-  setVisibleEnemyIds(ids: ReadonlySet<number>): void {
-    this.visibleEnemyIds = ids;
-  }
-
   addEntity(entity: Entity, getArt?: ArtLookup): void {
     const view = drawEntity(entity, getArt);
     view.setBeltState('straight', this.beltFrame);
@@ -50,10 +45,10 @@ export class EntityLayer extends Container {
     view.position.set(entity.x * TILE_SIZE, entity.y * TILE_SIZE);
     const bounds = this.mapWidth > 0 && this.mapHeight > 0 ? { width: this.mapWidth, height: this.mapHeight } : undefined;
     if (bounds !== undefined) {
-      view.visible = isEntityVisibleInMap(entity, bounds) && this.isEnemyVisible(entity);
+      view.visible = isEntityVisibleInMap(entity, bounds);
       view.alpha = getMapOverlapRatio(entity, bounds);
     } else {
-      view.visible = this.isEnemyVisible(entity);
+      view.visible = true;
       if (isEnemyType(entity.type) && (entity.x + entity.width <= 0 || entity.y + entity.height <= 0)) {
         view.visible = false;
       }
@@ -161,10 +156,10 @@ export class EntityLayer extends Container {
         view.updateTurretAim(entity.turretAimAngle);
         view.updateEnemyFacing(entity.enemyFacingAngle);
         if (bounds !== undefined) {
-          view.visible = isEntityVisibleInMap(entity, bounds) && this.isEnemyVisible(entity);
+          view.visible = isEntityVisibleInMap(entity, bounds);
           view.alpha = getMapOverlapRatio(entity, bounds);
         } else {
-          view.visible = this.isEnemyVisible(entity);
+          view.visible = true;
           view.alpha = 1;
         }
       }
@@ -216,13 +211,6 @@ export class EntityLayer extends Container {
     }
   }
 
-  private isEnemyVisible(entity: Entity): boolean {
-    return (
-      !isEnemyType(entity.type) ||
-      this.visibleEnemyIds === null ||
-      this.visibleEnemyIds.has(entity.id)
-    );
-  }
 }
 
 function getTileKey(x: number, y: number): number {

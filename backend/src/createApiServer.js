@@ -1,6 +1,4 @@
 import { createServer } from 'node:http';
-import { GUEST_NAME } from './accounts.js';
-import { validateMatch } from './validateMatch.js';
 
 const BODY_LIMIT_BYTES = 16 * 1024;
 
@@ -129,18 +127,6 @@ export function createApiServer(matchStore, options = {}) {
             })),
           },
         );
-        return;
-      }
-      if (request.method === 'POST' && url.pathname === '/api/matches') {
-        const match = validateMatch(await readJsonBody(request));
-        if (options.accounts !== undefined && request.headers.authorization !== undefined) {
-          const user = await options.accounts.requireUser(readBearerToken(request));
-          match.playerName = user.name;
-        } else {
-          match.playerName = GUEST_NAME;
-        }
-        const insertedId = await matchStore.insert(match);
-        sendJson(response, 201, { id: String(insertedId) });
         return;
       }
       sendJson(response, 404, { error: 'Không tìm thấy API.' });

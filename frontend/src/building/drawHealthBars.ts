@@ -19,20 +19,12 @@ export function drawHealthBars(
   graphics: Graphics,
   entities: Entity[],
   mouseWorld: Point | null,
-  visibleEnemyIds?: ReadonlySet<number>,
 ): void {
   graphics.clear();
   const hpWorkIds = new Set(
     entities.flatMap((entity) => (entity.work && entity.work.action !== 'build' ? [entity.work.targetId] : [])),
   );
   for (const entity of entities) {
-    if (
-      isEnemyType(entity.type) &&
-      visibleEnemyIds !== undefined &&
-      !visibleEnemyIds.has(entity.id)
-    ) {
-      continue;
-    }
     if (!shouldShowHealthBar(entity, mouseWorld)) {
       continue;
     }

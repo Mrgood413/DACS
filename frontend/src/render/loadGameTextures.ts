@@ -1,12 +1,10 @@
 import { Assets, Texture } from 'pixi.js';
-import { ENV_WALL_BUSH, ENV_WALL_GRASS, ENV_WALL_STONE } from '../config';
+import { ENV_WALL_STONE } from '../config';
 import { getAllArtKeys, getArtUrl } from './buildingArt';
 
 
 export const ENV_WALL_TEXTURE_URLS: Record<number, string> = {
   [ENV_WALL_STONE]: './assets/terrain/stone_wall/stone_wall.png',
-  [ENV_WALL_GRASS]: './assets/terrain/grass_wall/grass_wall.png',
-  [ENV_WALL_BUSH]: './assets/terrain/bush_wall/bush_wall.png',
 };
 
 export async function loadTextureMap(

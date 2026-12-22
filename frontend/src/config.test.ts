@@ -7,8 +7,6 @@ import {
   BUILDING_ELECTRIC_TURRET,
   BUILDING_IRON_WALL,
   BUILDING_TURRET,
-  ENV_WALL_BUSH,
-  ENV_WALL_GRASS,
   ENV_WALL_NONE,
   ENV_WALL_STONE,
   TERRAIN_COPPER_ORE,
@@ -29,8 +27,8 @@ describe('ID môi trường', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('4 ID tường môi trường là số nguyên và không trùng nhau', () => {
-    const ids = [ENV_WALL_NONE, ENV_WALL_STONE, ENV_WALL_GRASS, ENV_WALL_BUSH];
+  it('2 ID tường môi trường là số nguyên và không trùng nhau', () => {
+    const ids = [ENV_WALL_NONE, ENV_WALL_STONE];
     for (const id of ids) {
       expect(Number.isInteger(id)).toBe(true);
     }

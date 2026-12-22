@@ -1,6 +1,48 @@
 import { describe, expect, it } from 'vitest';
 import { CAMERA_ZOOM_DEFAULT, INTRO_CAMERA_ZOOM } from '../config';
-import { getCoreIntroPose, INTRO_DRONE_AT, INTRO_IMPACT_AT, INTRO_TOTAL_SECONDS } from './coreIntro';
+import {
+  getCoreIntroPose,
+  getIntroCamera,
+  INTRO_DRONE_AT,
+  INTRO_IMPACT_AT,
+  INTRO_LANDING_AT,
+  INTRO_MAP_VIEW_SECONDS,
+  INTRO_SEQUENCE_SECONDS,
+  INTRO_TOTAL_SECONDS,
+  INTRO_ZOOM_SECONDS,
+} from './coreIntro';
+
+describe('getIntroCamera', () => {
+  const landing = { x: 700, y: 2480 };
+  const camAt = (t: number) => getIntroCamera(t, landing, 3200, 3200, 1280, 720);
+  const far = (720 / 3200) * 0.94;
+
+  it('0.5 giây đầu nhìn cả map, chưa zoom', () => {
+    for (const t of [0, 0.25, INTRO_MAP_VIEW_SECONDS]) {
+      const cam = camAt(t);
+      expect(cam.zoom).toBeCloseTo(far);
+      expect(cam.x).toBeCloseTo(1600);
+      expect(cam.y).toBeCloseTo(1600);
+    }
+  });
+
+  it('zoom trong 3.5 giây, chỗ đáp đứng yên trên màn hình theo đường thẳng vào giữa', () => {
+    expect(INTRO_ZOOM_SECONDS).toBe(3.5);
+    const mid = camAt(INTRO_MAP_VIEW_SECONDS + INTRO_ZOOM_SECONDS / 2);
+    expect(mid.zoom).toBeGreaterThan(far);
+    expect(mid.zoom).toBeLessThan(INTRO_CAMERA_ZOOM);
+    const end = camAt(INTRO_MAP_VIEW_SECONDS + INTRO_ZOOM_SECONDS);
+    expect(end.zoom).toBeCloseTo(INTRO_CAMERA_ZOOM);
+    expect(end.x).toBeCloseTo(landing.x);
+    expect(end.y).toBeCloseTo(landing.y);
+  });
+
+  it('nhà chính bắt đầu đáp ngay trước khi camera tới, cả màn kết thúc ở zoom mặc định', () => {
+    expect(INTRO_LANDING_AT).toBeLessThan(INTRO_MAP_VIEW_SECONDS + INTRO_ZOOM_SECONDS);
+    expect(INTRO_SEQUENCE_SECONDS).toBeCloseTo(INTRO_LANDING_AT + INTRO_TOTAL_SECONDS);
+    expect(camAt(INTRO_SEQUENCE_SECONDS).zoom).toBeCloseTo(CAMERA_ZOOM_DEFAULT);
+  });
+});
 
 describe('getCoreIntroPose', () => {
   it('đầu màn: chưa có nhà và drone, camera giữ gần', () => {

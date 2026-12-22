@@ -7,37 +7,34 @@ import test from 'node:test';
 import { createApiServer } from '../src/createApiServer.js';
 import { loadMapBundle } from '../src/loadMapBundle.js';
 
-test('API lưu trận và trả leaderboard theo repository', async (context) => {
-  const savedMatches = [];
+test('API trả leaderboard theo repository', async (context) => {
   const server = createApiServer({
     async listTop() {
-      return savedMatches;
+      return [
+        {
+          _id: 'match-1',
+          playerName: 'Pilot',
+          mapName: 'map-1',
+          score: 8,
+          outcome: 'defeat',
+          durationSeconds: 42,
+          resources: { copper: 5, iron: 3 },
+          waveReached: 1,
+          enemiesDefeated: 0,
+          finishedAt: new Date(),
+        },
+      ];
     },
-    async insert(match) {
-      savedMatches.push({ ...match, _id: 'match-1' });
-      return 'match-1';
+    async insert() {
+      throw new Error('API không được tự lưu trận do client gửi.');
     },
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   context.after(() => new Promise((resolve) => server.close(resolve)));
-
   const address = server.address();
   assert.ok(address && typeof address === 'object');
   const baseUrl = `http://127.0.0.1:${address.port}`;
-  const saved = await fetch(`${baseUrl}/api/matches`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      playerName: 'Pilot',
-      outcome: 'defeat',
-      durationSeconds: 42,
-      resources: { copper: 5, iron: 3 },
-      waveReached: 1,
-      enemiesDefeated: 0,
-    }),
-  });
-  assert.equal(saved.status, 201);
 
   const leaderboard = await fetch(`${baseUrl}/api/leaderboard`);
   assert.equal(leaderboard.status, 200);
@@ -46,7 +43,7 @@ test('API lưu trận và trả leaderboard theo repository', async (context) =>
   assert.equal(body.entries[0].outcome, 'defeat');
 });
 
-test('API từ chối payload sai và origin không được phép', async (context) => {
+test('API không còn nhận kết quả trận do client gửi và từ chối origin lạ', async (context) => {
   const server = createApiServer({ listTop: async () => [], insert: async () => 'unused' });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -55,12 +52,19 @@ test('API từ chối payload sai và origin không được phép', async (cont
   assert.ok(address && typeof address === 'object');
   const baseUrl = `http://127.0.0.1:${address.port}`;
 
-  const invalid = await fetch(`${baseUrl}/api/matches`, {
+  const submitted = await fetch(`${baseUrl}/api/matches`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ playerName: '', outcome: 'victory' }),
+    body: JSON.stringify({
+      playerName: 'Pilot',
+      outcome: 'victory',
+      durationSeconds: 1,
+      resources: { copper: 999999, iron: 999999 },
+      waveReached: 99,
+      enemiesDefeated: 99,
+    }),
   });
-  assert.equal(invalid.status, 400);
+  assert.equal(submitted.status, 404);
 
   const forbidden = await fetch(`${baseUrl}/api/leaderboard`, {
     headers: { Origin: 'https://not-allowed.example' },

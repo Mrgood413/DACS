@@ -1,4 +1,3 @@
-import { authHeaders } from './auth';
 import { getErrorMessage, readJsonObject } from './http';
 
 export type MatchOutcome = 'victory' | 'defeat';
@@ -21,19 +20,6 @@ export type LeaderboardEntry = MatchResult & {
   score: number;
   finishedAt: string;
 };
-
-export async function saveMatchResult(result: MatchResult): Promise<string> {
-  const response = await fetch('/api/matches', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeaders() },
-    body: JSON.stringify(result),
-  });
-  const body = await readJsonObject(response);
-  if (!response.ok || typeof body.id !== 'string') {
-    throw new Error(getErrorMessage(body, 'Không thể lưu kết quả trận đấu.'));
-  }
-  return body.id;
-}
 
 export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
   const response = await fetch('/api/leaderboard?limit=10');

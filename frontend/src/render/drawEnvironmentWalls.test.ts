@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Sprite, Texture } from 'pixi.js';
-import { ENV_WALL_BUSH, ENV_WALL_GRASS, ENV_WALL_NONE, ENV_WALL_STONE, TILE_SIZE } from '../config';
+import { ENV_WALL_NONE, ENV_WALL_STONE, TILE_SIZE } from '../config';
 import { createEnvironmentMap } from '../map/createEnvironmentMap';
 import { drawEnvironmentWalls } from './drawEnvironmentWalls';
 
@@ -28,18 +28,16 @@ describe('drawEnvironmentWalls', () => {
   it('không tự vẽ hình thay thế khi tường thiếu texture', () => {
     const map = createEnvironmentMap(2, 1);
     map.wall[0] = ENV_WALL_STONE;
-    map.wall[1] = ENV_WALL_GRASS;
-    map.wall[2] = ENV_WALL_BUSH;
+    map.wall[1] = ENV_WALL_STONE;
 
     const container = drawEnvironmentWalls(map);
     expect(container.children).toHaveLength(0);
   });
 
-  it('đủ 3 loại tường vẽ bằng asset, không vượt kích thước map', () => {
+  it('tường đá vẽ bằng asset, không vượt kích thước map', () => {
     const map = createEnvironmentMap(2, 1);
     map.wall[0] = ENV_WALL_STONE;
-    map.wall[1] = ENV_WALL_GRASS;
-    map.wall[2] = ENV_WALL_BUSH;
+    map.wall[1] = ENV_WALL_STONE;
     const container = drawEnvironmentWalls(map, () => Texture.WHITE);
 
     expect(container.children).toHaveLength(2);
@@ -50,10 +48,10 @@ describe('drawEnvironmentWalls', () => {
   it('đọc tường nhưng không thay đổi dữ liệu địa hình', () => {
     const map = createEnvironmentMap(2, 2);
     const terrainBefore = Uint8Array.from(map.terrain);
-    map.wall[0] = ENV_WALL_BUSH;
+    map.wall[0] = ENV_WALL_STONE;
     drawEnvironmentWalls(map, () => Texture.WHITE);
     expect(Uint8Array.from(map.terrain)).toEqual(terrainBefore);
-    expect(map.wall[0]).toBe(ENV_WALL_BUSH);
+    expect(map.wall[0]).toBe(ENV_WALL_STONE);
     expect(map.wall[1]).toBe(ENV_WALL_NONE);
   });
 });

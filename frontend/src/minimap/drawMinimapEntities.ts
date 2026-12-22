@@ -14,13 +14,12 @@ const MIN_ENEMY_DOT = 3;
 export function drawMinimapEntities(
   graphics: Graphics,
   entities: readonly Entity[],
-  visibleEnemyIds: ReadonlySet<number>,
   tilePx: number,
 ): void {
   graphics.clear();
   const own = entities.filter((entity) => !isEnemyType(entity.type) && entity.type !== UNIT_DRONE);
   const enemies = entities.filter(
-    (entity) => isEnemyType(entity.type) && visibleEnemyIds.has(entity.id) && entity.x >= 0 && entity.y >= 0,
+    (entity) => isEnemyType(entity.type) && entity.x >= 0 && entity.y >= 0,
   );
   const dot = (entity: Entity, min: number, grow: number, color: number): void => {
     graphics

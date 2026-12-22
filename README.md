@@ -19,4 +19,11 @@ Game phòng thủ 2D gồm frontend PixiJS và backend Node.js lưu bảng đi�
    npm --prefix frontend run dev
    ```
 
-4. Mở `http://localhost:3000`. Vite chuyển tiếp `/api` tới backend tại `http://127.0.0.1:4000`.
+4. Mở `http://localhost:3000`. Vite chuyển tiếp `/api` và `/ws` (WebSocket) tới backend tại `http://127.0.0.1:4000`.
+
+## Kiến trúc mô phỏng
+
+- Backend chạy mô phỏng game (khoan, băng chuyền, điện, tháp, kẻ địch, wave, xây dựng) và là nguồn sự thật duy nhất. Frontend chỉ gửi lệnh qua WebSocket `/ws/game` và vẽ trạng thái nhận được.
+- Mã mô phỏng nằm ở `frontend/src/sim/` cùng các module logic; backend nạp trực tiếp các file TypeScript này (Node chạy TypeScript, resolver ở `backend/src/registerTs.js`), không có bản sao.
+- Kết quả trận do server tự ghi vào MongoDB khi thua, thoát giữa trận hoặc mất kết nối (đều tính là thua). Không còn API nhận kết quả từ client. Tài khoản `cheat` không được lưu kết quả.
+- Game luôn cần backend đang chạy.

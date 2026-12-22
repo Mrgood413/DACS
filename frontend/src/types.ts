@@ -48,7 +48,7 @@ export type EnvironmentMap = {
   wall: Uint8Array;
 };
 
-export type WallShape = 'stone' | 'grass' | 'bush';
+export type WallShape = 'stone';
 
 export type WallAppearance = {
   shape: WallShape;

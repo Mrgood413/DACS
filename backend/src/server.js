@@ -1,6 +1,7 @@
 import { MongoClient } from 'mongodb';
 import { createAccountService } from './accounts.js';
 import { createApiServer } from './createApiServer.js';
+import { createGameServer } from './gameServer.js';
 import { listMaps } from './listMaps.js';
 import { loadMapBundle } from './loadMapBundle.js';
 
@@ -64,11 +65,21 @@ const server = createApiServer(matchStore, {
   maps,
   accounts,
 });
+const gameServer = await createGameServer({
+  server,
+  matchStore,
+  accounts,
+  mapData,
+  waveData,
+  maps,
+  allowedOrigin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:3000',
+});
 server.listen(port, '127.0.0.1', () => {
   console.log(`DACS backend listening at http://localhost:${port}`);
 });
 
 async function shutdown() {
+  await gameServer.close();
   await new Promise((resolve, reject) => {
     server.close((error) => (error ? reject(error) : resolve()));
   });

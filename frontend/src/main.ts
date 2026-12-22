@@ -6,43 +6,22 @@ import {
   BUILD_PREVIEW_ALPHA,
   BUILDING_CORE,
   CAMERA_ZOOM_DEFAULT,
-  DRONE_SPEED,
-  isEnemyType,
   MATCH_DURATION_SECONDS,
   TILE_SIZE,
   UNIT_DRONE,
-  ITEM_COPPER,
   ITEM_ICON_URLS,
-  ITEM_IRON,
-  LINE_OF_SIGHT_RANGE,
-  CHEAT_RESOURCE_AMOUNT,
 } from './config';
-import { isCheatPlayer } from './cheat/isCheatPlayer';
 import type {
   BuildGhost,
   BuildMenuLayout,
-  BuildQueues,
-  Bullet,
   Camera,
-  ConveyorItems,
-  DrillAccumulators,
-  CoreResources,
-  MoveOrders,
   Point,
 } from './types';
 import { getTileAt } from './map/getTileAt';
 import { getBuildPreview } from './building/getBuildPreview';
-import {
-  applyActionPlans,
-  applyCancelPendingBuildPlansInRect,
-  getActionPreviewGhosts,
-  getActionTargets,
-} from './building/getActionPreview';
-import { applyPlacePlans } from './building/applyPlacePlans';
-import { applyBuildQueues } from './building/applyBuildQueues';
+import { getActionPreviewGhosts } from './building/getActionPreview';
 import { drawBuildGhosts } from './building/drawBuildGhosts';
 import { drawHealthBars } from './building/drawHealthBars';
-import { applyCancelPlanAt } from './building/applyCancelPlanAt';
 import { getAllPlans } from './building/getAllPlans';
 import { getPlanGhosts } from './building/getPlanGhosts';
 import { getGhostsKey } from './building/getGhostsKey';
@@ -89,8 +68,6 @@ import { getSelectionRect } from './selection/getSelectionRect';
 import { drawSelectionBox } from './selection/drawSelectionBox';
 import { getUnitsInScreenRect } from './selection/getUnitsInScreenRect';
 import { drawSelectedUnits } from './selection/drawSelectedUnits';
-import { applyMoveCommand } from './unit/applyMoveCommand';
-import { applyMoveOrders } from './unit/applyMoveOrders';
 import { createStartingEntities } from './entity/createStartingEntities';
 import { getEntityCenter } from './entity/getEntityCenter';
 import { drawEntities } from './entity/drawEntities';
@@ -99,48 +76,37 @@ import { ENV_WALL_TEXTURE_URLS, loadArtTextures, loadTextureMap } from './render
 import { createResourceCounter } from './hud/createResourceCounter';
 import { ART_KEYS } from './render/buildingArt';
 import { CombatEffects } from './render/combatEffects';
-import { drawCoreIntroEffects, getCoreIntroPose, INTRO_TOTAL_SECONDS } from './render/coreIntro';
+import {
+  drawCoreIntroEffects,
+  getCoreIntroPose,
+  getIntroCamera,
+  INTRO_LANDING_AT,
+  INTRO_SEQUENCE_SECONDS,
+} from './render/coreIntro';
 import { NanoEffects } from './render/nanoEffects';
 import { drawBullets } from './logistics/drawBullets';
-import { cancelMining, dropCargo, getOreItem, toggleMinePlan } from './building/mining';
+import { getOreItem } from './building/mining';
 import { getBuildCost, getUnaffordableTypes, limitByResources } from './building/buildCost';
 import { CostTooltip } from './building/costTooltip';
 import { getHoverInfo } from './hud/getHoverInfo';
 import { HoverPanel } from './hud/hoverPanel';
-import { glideUnits } from './unit/applyUnitMovement';
 import { drawConveyorItems } from './logistics/drawConveyorItems';
-import { updateSinkingItems, type SinkingItem } from './logistics/sinkingItems';
 import { drawPowerLines, PowerCoilLayer } from './logistics/drawPowerLines';
-import { updateBullets, type BulletHit } from './logistics/updateBullets';
-import { updateConveyors } from './logistics/updateConveyors';
-import { updateDrills } from './logistics/updateDrills';
-import { updateJunctions } from './logistics/updateJunctions';
-import { isPowerBuilding, updatePowerGrid } from './logistics/updatePowerGrid';
-import { updateRouters } from './logistics/updateRouters';
-import { updateTurrets } from './logistics/updateTurrets';
-import { createWaveRuntime, isWaveCompleted, updateWave } from './spawn/waveManager';
+import { computePowerGrid, isPowerBuilding } from './logistics/updatePowerGrid';
+import type { PowerGridState } from './types';
+import { createWaveRuntime } from './spawn/waveManager';
 import { createWaveHUD, layoutWaveHUD, updateWaveHUD } from './hud/createWaveHUD';
 import { getHudLayout } from './hud/getHudLayout';
 import { createSettingsButton } from './hud/createSettingsButton';
 import { createSettingsModal } from './hud/createSettingsModal';
-import { createGameOverModal, shouldTriggerGameOver, type GameOverStats } from './hud/createGameOverModal';
+import { createGameOverModal, type GameOverStats } from './hud/createGameOverModal';
 import { createVictoryModal } from './hud/createVictoryModal';
-import { getNextWaveIndex } from './spawn/getNextWaveIndex';
-import { getCycleWave } from './spawn/getCycleWave';
-import { applyCycleScaling, getWaveCycle } from './enemy/applyCycleScaling';
-import { updateEnemyAI } from './enemy/enemyAI';
-import { saveMatchResult, type MatchResult } from './api/matches';
+import { getWaveCycle } from './enemy/applyCycleScaling';
+import { getToken } from './api/auth';
+import { createGameConnection, type ServerMessage } from './net/gameConnection';
+import { applySnapshot, createClientMirror, resetClientMirror, smoothMovers } from './sim/clientMirror';
+import { hasPlanAt } from './sim/commands';
 import { createLobbyUI } from './ui/createLobbyUI';
-import { getVisibilityMap } from './visibility/getVisibilityMap';
-import { getVisibilitySourceKey } from './visibility/getVisibilitySourceKey';
-import { getVisibleEnemyIds } from './visibility/getVisibleEnemyIds';
-import { drawVisibilityShading } from './visibility/drawVisibilityShading';
-import type {
-  SpawnGroupRuntime,
-  SpawnNodeGroupRuntime,
-  Wave,
-  WaveRuntime,
-} from './spawn/types';
 
 const INTRO_MASK_MARGIN = 1024;
 
@@ -152,13 +118,9 @@ export async function main(): Promise<void> {
   });
   let hasStarted = false;
   let startIntro = (): void => {};
-  let currentPlayerName = '';
   let currentMapName = '';
-  const isCheatMode = (): boolean => isCheatPlayer(currentPlayerName);
   let matchElapsedSeconds = 0;
-  let matchSavePromise: Promise<void> = Promise.resolve();
-  const lobbyUI = createLobbyUI((playerName, mapName) => {
-    currentPlayerName = playerName;
+  const lobbyUI = createLobbyUI((_playerName, mapName) => {
     currentMapName = mapName;
     matchElapsedSeconds = 0;
     hasStarted = true;
@@ -175,7 +137,6 @@ export async function main(): Promise<void> {
   const gameMap = await loadGameMap();
   const waveBundle = await loadGameWaves(gameMap);
   const map = gameMap.environment;
-  const spawnNodeGroups = gameMap.spawnNodeGroups;
   const matchDurationSeconds = waveBundle.matchDurationSeconds || MATCH_DURATION_SECONDS;
   lobbyUI.setMapDetails(map, waveBundle.waves);
   lobbyUI.setReady(true);
@@ -195,19 +156,14 @@ export async function main(): Promise<void> {
   const world = new Container();
   world.addChild(await drawTerrainSprites(map));
   world.addChild(drawEnvironmentWalls(map, (wallId) => wallTextures.get(wallId)));
-  const worldVisibilityGraphics = new Graphics();
-  world.addChild(worldVisibilityGraphics);
   const powerLineGraphics = new Graphics();
   const introBackGraphics = new Graphics();
   world.addChild(powerLineGraphics, introBackGraphics);
-  const entities = createStartingEntities(gameMap.corePosition);
-  let visibilityTiles = getVisibilityMap(map, entities, LINE_OF_SIGHT_RANGE);
-  let visibilitySourceKey = getVisibilitySourceKey(entities);
-  let visibleEnemyIds = getVisibleEnemyIds(entities, visibilityTiles, map.width);
-  drawVisibilityShading(worldVisibilityGraphics, map, visibilityTiles);
+  const mirror = createClientMirror();
+  resetClientMirror(mirror, createStartingEntities(gameMap.corePosition));
+  const entities = mirror.entities;
   const entityLayer = drawEntities(entities, getArt);
   entityLayer.setMapBounds(map.width, map.height);
-  entityLayer.setVisibleEnemyIds(visibleEnemyIds);
   const entityMapMask = new Graphics();
   const setEntityMapMask = (margin: number): void => {
     entityMapMask
@@ -250,7 +206,6 @@ export async function main(): Promise<void> {
   const minimapFrame = new Graphics();
   const minimapContent = new Container();
   const minimapMapContainer = new Container();
-  const minimapVisibilityGraphics = new Graphics();
   const minimapCamera = new Graphics();
   const minimapEntities = new Graphics();
   minimapContent.addChild(minimapMapContainer, minimapEntities, minimapCamera);
@@ -271,34 +226,29 @@ export async function main(): Promise<void> {
   const resourceCounter = createResourceCounter(itemIcons);
   app.stage.addChild(resourceCounter.container);
 
-  const conveyorItems: ConveyorItems = new Map();
-  const sinkingItems: SinkingItem[] = [];
-  const drillAccumulators: DrillAccumulators = new Map();
-  const coreResources: CoreResources = new Map();
-  const bullets: Bullet[] = [];
-  const nextBulletId = { current: 1 };
+  const conveyorItems = mirror.conveyorItems;
+  const sinkingItems = mirror.sinkingItems;
+  const coreResources = mirror.coreResources;
+  const bullets = mirror.bullets;
+  const buildQueues = mirror.buildQueues;
   const searchParams = new URLSearchParams(window.location.search);
-  const hasPreWaveParam = window.location.search.includes('preWave=');
-  const preWaveParam = Number(searchParams.get('preWave'));
 
-  function createConfiguredWaveTemplates(): Wave[] {
-    const templates = waveBundle.waves.map((wave) => ({
-      ...wave,
-      spawnGroups: wave.spawnGroups.map((group) => ({ ...group })),
-    }));
-    if (hasPreWaveParam && Number.isFinite(preWaveParam) && preWaveParam >= 0 && templates.length > 0) {
-      templates[0].preWaveDelaySeconds = preWaveParam;
-    }
-    return templates;
+  function createInitialWave(): void {
+    const first = waveBundle.waves[0] ?? null;
+    mirror.wave = {
+      number: 1,
+      templateCount: waveBundle.waves.length,
+      template: first,
+      runtime: first === null ? null : createWaveRuntime(first),
+    };
   }
+  createInitialWave();
 
-  let waveTemplates = createConfiguredWaveTemplates();
-  let currentWaveIndex = 0;
-  let waveNumber = 1;
-  let waveRuntime: WaveRuntime | null = null;
-  let waveTemplate: Wave | null = null;
-  const groupRuntimes = new Map<number, SpawnGroupRuntime>();
-  const nodeGroupRuntimes = new Map<number, SpawnNodeGroupRuntime>();
+  function refreshWaveHUD(): void {
+    const wave = mirror.wave;
+    const number = wave?.number ?? 1;
+    updateWaveHUD(waveHUD, wave?.template ?? null, wave?.runtime ?? null, number, getWaveCycle(number, wave?.templateCount ?? 0));
+  }
   const buildableTypes = getBuildableTypes();
 
   let hudLayout = getHudLayout(app.screen.width, app.screen.height);
@@ -307,32 +257,8 @@ export async function main(): Promise<void> {
   let minimapOffsetX = 0;
   let minimapOffsetY = 0;
 
-  function updateVisibility(force = false): void {
-    const nextSourceKey = getVisibilitySourceKey(entities);
-    if (force || nextSourceKey !== visibilitySourceKey) {
-      visibilityTiles = isCheatMode()
-        ? new Uint8Array(map.width * map.height).fill(1)
-        : getVisibilityMap(map, entities, LINE_OF_SIGHT_RANGE);
-      visibilitySourceKey = nextSourceKey;
-      drawVisibilityShading(worldVisibilityGraphics, map, visibilityTiles);
-      drawVisibilityShading(
-        minimapVisibilityGraphics,
-        map,
-        visibilityTiles,
-        TILE_SIZE * minimapScale,
-      );
-    }
-    visibleEnemyIds = getVisibleEnemyIds(entities, visibilityTiles, map.width);
-    entityLayer.setVisibleEnemyIds(visibleEnemyIds);
-  }
-
   const waveHUD = createWaveHUD(hudLayout.mapRect.width, hudLayout.mapRect.height, hudLayout.waveRect, hudLayout.scale);
   app.stage.addChild(waveHUD);
-
-  if (waveTemplates.length > 0) {
-    waveTemplate = waveTemplates[0];
-    waveRuntime = createWaveRuntime(waveTemplate);
-  }
 
   let droneToolState = createDroneToolState();
   let buildMenuLayout: BuildMenuLayout = getBuildMenuLayout(0, app.screen.width, app.screen.height);
@@ -359,17 +285,9 @@ export async function main(): Promise<void> {
     minimapOffsetY = Math.round((hudLayout.mapRect.height - minimapInnerH) / 2);
 
     for (const child of minimapMapContainer.removeChildren()) {
-      if (child !== minimapVisibilityGraphics) {
-        child.destroy({ children: true });
-      }
+      child.destroy({ children: true });
     }
-    drawVisibilityShading(
-      minimapVisibilityGraphics,
-      map,
-      visibilityTiles,
-      TILE_SIZE * minimapScale,
-    );
-    minimapMapContainer.addChild(drawMinimap(map, minimapMaxSize), minimapVisibilityGraphics);
+    minimapMapContainer.addChild(drawMinimap(map, minimapMaxSize));
     minimapContent.position.set(minimapOffsetX, minimapOffsetY);
     updateMinimapEntities();
 
@@ -384,7 +302,7 @@ export async function main(): Promise<void> {
   }
 
   function updateMinimapEntities(): void {
-    drawMinimapEntities(minimapEntities, entities, visibleEnemyIds, TILE_SIZE * minimapScale);
+    drawMinimapEntities(minimapEntities, entities, TILE_SIZE * minimapScale);
   }
 
   function isOverBuildMenu(x: number, y: number): boolean {
@@ -420,8 +338,6 @@ export async function main(): Promise<void> {
   const clicks = createMouseClicks(window);
   const toolHotkeys = createToolHotkeys(window);
   let selectedIds: number[] = [];
-  const moveOrders: MoveOrders = new Map();
-  const buildQueues: BuildQueues = new Map();
   let planGhostsKey = '';
   let previewGhostsKey = '';
   let buildRotation = 0;
@@ -435,7 +351,14 @@ export async function main(): Promise<void> {
   type GameOutcome = 'playing' | 'defeat' | 'victory';
   let gameOutcome: GameOutcome = 'playing';
   let isSettingsOpen = false;
-  let enemiesDefeated = 0;
+  let waitingForServer = false;
+  let quitting = false;
+  let overResolver: (() => void) | null = null;
+  let serverCheat = false;
+  let powerLinks: PowerGridState['links'] = [];
+  let powerKey = '';
+  let lastViewSentAt = 0;
+  let lastViewKey = '';
   document.body.dataset.state = 'playing';
 
   let introSeconds: number | null = null;
@@ -445,16 +368,25 @@ export async function main(): Promise<void> {
     if (core === undefined) {
       return;
     }
-    const pose = getCoreIntroPose(seconds);
+    const landingSeconds = seconds - INTRO_LANDING_AT;
+    const pose = getCoreIntroPose(landingSeconds);
     const center = getEntityCenter(core);
-    camera = center;
-    cameraZoom = pose.zoom;
+    const view = getIntroCamera(
+      seconds,
+      center,
+      map.width * TILE_SIZE,
+      map.height * TILE_SIZE,
+      app.screen.width,
+      app.screen.height,
+    );
+    camera = { x: view.x, y: view.y };
+    cameraZoom = view.zoom;
     applyCamera(world, camera, app.screen.width, app.screen.height, cameraZoom);
     world.x += pose.shakeX * cameraZoom;
     world.y += pose.shakeY * cameraZoom;
     entityLayer.updateViews(entities, map);
     entityLayer.applyCoreIntro(entities, pose);
-    drawCoreIntroEffects(introBackGraphics, center.x, center.y, seconds);
+    drawCoreIntroEffects(introBackGraphics, center.x, center.y, landingSeconds);
     drawMinimapCameraRect(
       minimapCamera,
       getMinimapCameraRect(camera, app.screen.width, app.screen.height, map, minimapMaxSize, cameraZoom),
@@ -467,23 +399,45 @@ export async function main(): Promise<void> {
     introBackGraphics.clear();
     entityLayer.endCoreIntro(entities);
     setEntityMapMask(0);
+    connection.begin();
   }
 
-  function refillCheatResources(): void {
-    if (isCheatMode()) {
-      coreResources.set(ITEM_COPPER, CHEAT_RESOURCE_AMOUNT);
-      coreResources.set(ITEM_IRON, CHEAT_RESOURCE_AMOUNT);
+  function beginIntroAnimation(): void {
+    waitingForServer = false;
+    introSeconds = 0;
+    setEntityMapMask(INTRO_MASK_MARGIN);
+    renderIntro(0);
+  }
+
+  function showNotice(message: string): void {
+    const notice = document.createElement('p');
+    notice.className = 'lobby-status';
+    notice.setAttribute('role', 'alert');
+    notice.textContent = message;
+    notice.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:1000;margin:0';
+    document.body.appendChild(notice);
+    window.setTimeout(() => notice.remove(), 6000);
+  }
+
+  async function connectToServer(): Promise<void> {
+    try {
+      if (!connection.isOpen) {
+        await connection.open();
+      }
+      connection.start(getToken(), currentMapName);
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : 'Không kết nối được tới máy chủ game.');
+      await returnToLobby();
     }
   }
 
   startIntro = () => {
     settingsButton.element.style.display = 'inline-flex';
-    introSeconds = 0;
-    updateVisibility(true);
+    introSeconds = null;
+    waitingForServer = true;
     healthBars.clear();
     selectedMarkers.clear();
-    setEntityMapMask(INTRO_MASK_MARGIN);
-    renderIntro(0);
+    void connectToServer();
   };
 
   function getTotalCoreResources(): number {
@@ -520,6 +474,7 @@ export async function main(): Promise<void> {
       return;
     }
     isSettingsOpen = true;
+    connection.pause();
     document.body.dataset.state = 'paused';
     settingsButton.setActive(true);
     settingsModal.show();
@@ -532,6 +487,9 @@ export async function main(): Promise<void> {
       return;
     }
     isSettingsOpen = false;
+    if (introSeconds === null && !waitingForServer) {
+      connection.resume();
+    }
     settingsModal.hide();
     settingsButton.setActive(false);
     setHudDimmed(false);
@@ -542,7 +500,18 @@ export async function main(): Promise<void> {
     app.canvas.focus?.();
   }
 
-  function finishGame(outcome: 'defeat' | 'victory'): void {
+  function getLocalStats(): GameOverStats {
+    const wave = mirror.wave;
+    return {
+      waveReached: wave !== null && wave.templateCount > 0 ? wave.number : 0,
+      totalWaves: wave?.templateCount ?? 0,
+      enemiesDefeated: mirror.defeated,
+      totalResources: getTotalCoreResources(),
+      durationSeconds: Math.floor(mirror.elapsed || matchElapsedSeconds),
+    };
+  }
+
+  function finishGame(outcome: 'defeat' | 'victory', stats: GameOverStats, saveText: string): void {
     if (gameOutcome !== 'playing') {
       return;
     }
@@ -555,44 +524,8 @@ export async function main(): Promise<void> {
     gameOutcome = outcome;
     document.body.dataset.state = 'gameover';
     clearTransientInputAndOverlays();
-    const stats: GameOverStats = {
-      waveReached: waveTemplates.length > 0 ? waveNumber : 0,
-      totalWaves: waveTemplates.length,
-      enemiesDefeated,
-      totalResources: getTotalCoreResources(),
-      durationSeconds: Math.floor(matchElapsedSeconds),
-    };
-    const matchResult: MatchResult = {
-      playerName: currentPlayerName,
-      outcome,
-      durationSeconds: stats.durationSeconds,
-      resources: {
-        copper: coreResources.get(ITEM_COPPER) ?? 0,
-        iron: coreResources.get(ITEM_IRON) ?? 0,
-      },
-      waveReached: stats.waveReached,
-      enemiesDefeated,
-      ...(currentMapName ? { mapName: currentMapName } : {}),
-    };
-    const isOutcomeTest = new URLSearchParams(window.location.search).has('testOutcome');
-    if (isCheatMode()) {
-      gameOverModal.setSaveStatus('Chế độ cheat: kết quả không được lưu.');
-      victoryModal.setSaveStatus('Chế độ cheat: kết quả không được lưu.');
-    } else if (!isOutcomeTest) {
-      gameOverModal.setSaveStatus('Đang lưu kết quả trận đấu...');
-      victoryModal.setSaveStatus('Đang lưu kết quả trận đấu...');
-      matchSavePromise = saveMatchResult(matchResult)
-        .then(() => {
-          gameOverModal.setSaveStatus('Đã lưu kết quả vào bảng điểm.');
-          victoryModal.setSaveStatus('Đã lưu kết quả vào bảng điểm.');
-        })
-        .catch((error: unknown) => {
-          const message =
-            error instanceof Error ? error.message : 'Lỗi không xác định khi lưu kết quả.';
-          gameOverModal.setSaveStatus(`Không thể lưu kết quả: ${message}`);
-          victoryModal.setSaveStatus(`Không thể lưu kết quả: ${message}`);
-        });
-    }
+    gameOverModal.setSaveStatus(saveText);
+    victoryModal.setSaveStatus(saveText);
     if (outcome === 'defeat') {
       gameOverModal.show(stats);
     } else {
@@ -600,32 +533,105 @@ export async function main(): Promise<void> {
     }
   }
 
+  function handleOver(message: Extract<ServerMessage, { t: 'over' }>): void {
+    if (quitting) {
+      overResolver?.();
+      return;
+    }
+    const saveText =
+      message.save === 'saved'
+        ? 'Đã lưu kết quả vào bảng điểm.'
+        : message.save === 'cheat'
+          ? 'Chế độ cheat: kết quả không được lưu.'
+          : message.save === 'error'
+            ? `Không thể lưu kết quả: ${message.message}`
+            : '';
+    finishGame('defeat', message.stats, saveText);
+  }
+
+  function handleSnapshot(snapshot: Extract<ServerMessage, { t: 'snap' }>): void {
+    if (gameOutcome !== 'playing' || !hasStarted) {
+      return;
+    }
+    const changes = applySnapshot(mirror, snapshot);
+    if (changes.cleared) {
+      entityLayer.clear();
+    }
+    for (const removedId of changes.removedIds) {
+      entityLayer.removeEntity(removedId);
+    }
+    for (const entity of changes.added) {
+      entityLayer.addEntity(entity, getArt);
+    }
+    for (const muzzle of snapshot.events.muzzles) {
+      combatEffects.addMuzzle(muzzle);
+    }
+    for (const chain of snapshot.events.chains) {
+      combatEffects.addChain(chain);
+      for (const enemyId of chain.enemyIds) {
+        entityLayer.flashEnemy(enemyId, 0.14);
+      }
+    }
+    for (const hit of snapshot.events.hits) {
+      combatEffects.addImpact(hit);
+      entityLayer.flashEnemy(hit.enemyId, 0.12);
+    }
+    if (snapshot.full && waitingForServer) {
+      beginIntroAnimation();
+    }
+  }
+
+  function handleServerMessage(message: ServerMessage): void {
+    switch (message.t) {
+      case 'ready':
+        serverCheat = message.cheat;
+        break;
+      case 'snap':
+        handleSnapshot(message);
+        break;
+      case 'over':
+        handleOver(message);
+        break;
+      case 'error':
+        showNotice(message.message);
+        void returnToLobby();
+        break;
+    }
+  }
+
+  function handleConnectionClosed(): void {
+    if (quitting || !hasStarted || gameOutcome !== 'playing') {
+      return;
+    }
+    if (waitingForServer) {
+      showNotice('Mất kết nối tới máy chủ game.');
+      void returnToLobby();
+      return;
+    }
+    finishGame('defeat', getLocalStats(), 'Mất kết nối tới máy chủ — trận được tính là thua.');
+  }
+
+  const connection = createGameConnection(handleServerMessage, handleConnectionClosed);
+
   function resetGame(): void {
     entityLayer.clear();
-    entities.length = 0;
-    entities.push(...createStartingEntities(gameMap.corePosition));
+    resetClientMirror(mirror, createStartingEntities(gameMap.corePosition));
+    createInitialWave();
     for (const entity of entities) {
-      entityLayer.addEntity(
-        entity,
- getArt,
-      );
+      entityLayer.addEntity(entity, getArt);
     }
-    updateVisibility(true);
-
-    conveyorItems.clear();
-    sinkingItems.length = 0;
-    drillAccumulators.clear();
-    coreResources.clear();
-    bullets.length = 0;
-    nextBulletId.current = 1;
     combatEffects.clear();
     combatEffects.draw(combatGraphics);
     powerCoils.update([], []);
-    enemiesDefeated = 0;
+    powerLinks = [];
+    powerKey = '';
     matchElapsedSeconds = 0;
+    serverCheat = false;
+    waitingForServer = false;
+    introSeconds = null;
+    introBackGraphics.clear();
+    setEntityMapMask(0);
 
-    moveOrders.clear();
-    buildQueues.clear();
     selectedIds = [];
     droneToolState = createDroneToolState();
     buildRotation = 0;
@@ -642,14 +648,6 @@ export async function main(): Promise<void> {
     drawBuildGhosts(planGhosts, [], BUILD_PLAN_ALPHA);
     drawBuildGhosts(previewGhosts, [], BUILD_PREVIEW_ALPHA);
 
-    groupRuntimes.clear();
-    nodeGroupRuntimes.clear();
-    waveTemplates = createConfiguredWaveTemplates();
-    currentWaveIndex = 0;
-    waveNumber = 1;
-    waveTemplate = waveTemplates.length > 0 ? waveTemplates[0] : null;
-    waveRuntime = waveTemplate ? createWaveRuntime(waveTemplate) : null;
-
     const resetCore = entities[0];
     camera =
       resetCore !== undefined
@@ -663,10 +661,10 @@ export async function main(): Promise<void> {
     updateMinimapEntities();
     drawPowerLines(powerLineGraphics, [], entities);
     drawBullets(bulletGraphics, bullets);
-    drawHealthBars(healthBars, entities, null, visibleEnemyIds);
+    drawHealthBars(healthBars, entities, null);
     drawSelectedUnits(selectedMarkers, entities, selectedIds);
     resourceCounter.update(coreResources, app.screen.width, app.screen.height);
-    updateWaveHUD(waveHUD, waveTemplate, waveRuntime, waveNumber, getWaveCycle(waveNumber, waveTemplates.length));
+    refreshWaveHUD();
     drawMinimapCameraRect(
       minimapCamera,
       getMinimapCameraRect(camera, app.screen.width, app.screen.height, map, minimapMaxSize, cameraZoom),
@@ -677,7 +675,7 @@ export async function main(): Promise<void> {
     isSettingsOpen = false;
     settingsModal.hide();
     settingsButton.setActive(false);
-    settingsButton.element.style.display = 'inline-flex';
+    settingsButton.element.style.display = 'none';
     settingsButton.updateLayout(app.screen.width, app.screen.height);
     setHudDimmed(false);
 
@@ -687,13 +685,22 @@ export async function main(): Promise<void> {
     document.body.dataset.state = 'playing';
     clearTransientInputAndOverlays();
     app.canvas.focus?.();
-    startIntro();
   }
 
   async function returnToLobby(): Promise<void> {
-    await matchSavePromise;
+    quitting = true;
+    if (gameOutcome === 'playing' && hasStarted && connection.isOpen && !waitingForServer) {
+      await new Promise<void>((resolve) => {
+        overResolver = resolve;
+        connection.quit();
+        window.setTimeout(resolve, 3000);
+      });
+    }
+    connection.close();
+    overResolver = null;
     resetGame();
     hasStarted = false;
+    quitting = false;
     settingsButton.element.style.display = 'none';
     lobbyUI.showLobby();
   }
@@ -719,7 +726,7 @@ export async function main(): Promise<void> {
   settingsButton.updateLayout(app.screen.width, app.screen.height);
   settingsButton.element.style.display = 'none';
   resourceCounter.update(coreResources, app.screen.width, app.screen.height);
-  updateWaveHUD(waveHUD, waveTemplate, waveRuntime, waveNumber, getWaveCycle(waveNumber, waveTemplates.length));
+  refreshWaveHUD();
   drawBuildMenu(buildMenu, buildMenuLayout, [], null);
   drawBuildModeBar(buildModeBar, buildModeBarLayout, droneToolState.mode);
   drawMinimapCameraRect(
@@ -734,7 +741,6 @@ export async function main(): Promise<void> {
   const testOutcome = searchParams.get('testOutcome');
   if (testOutcome === 'defeat' || testOutcome === 'victory') {
     hasStarted = true;
-    currentPlayerName = 'Test Player';
     lobbyUI.hide();
     matchElapsedSeconds = testOutcome === 'victory' ? matchDurationSeconds : 60;
     if (testOutcome === 'defeat' && entities[0] !== undefined) {
@@ -742,14 +748,14 @@ export async function main(): Promise<void> {
     }
     applyCamera(world, camera, app.screen.width, app.screen.height, cameraZoom);
     entityLayer.updateViews(entities, map);
-    drawHealthBars(healthBars, entities, null, visibleEnemyIds);
+    drawHealthBars(healthBars, entities, null);
     resourceCounter.update(coreResources, app.screen.width, app.screen.height);
-    updateWaveHUD(waveHUD, waveTemplate, waveRuntime, waveNumber, getWaveCycle(waveNumber, waveTemplates.length));
+    refreshWaveHUD();
     drawMinimapCameraRect(
       minimapCamera,
       getMinimapCameraRect(camera, app.screen.width, app.screen.height, map, minimapMaxSize, cameraZoom),
     );
-    finishGame(testOutcome);
+    finishGame(testOutcome, getLocalStats(), '');
   }
 
   window.addEventListener(
@@ -839,6 +845,12 @@ export async function main(): Promise<void> {
       return;
     }
 
+    if (waitingForServer) {
+      clearMouseClicks(clicks);
+      clearToolHotkeys(toolHotkeys);
+      return;
+    }
+
     const deltaSeconds = Math.min(ticker.deltaMS / 1000, 0.05);
 
     if (introSeconds !== null) {
@@ -850,15 +862,14 @@ export async function main(): Promise<void> {
         return;
       }
       introSeconds += deltaSeconds;
-      if (introSeconds < INTRO_TOTAL_SECONDS) {
+      if (introSeconds < INTRO_SEQUENCE_SECONDS) {
         buildModeBar.visible = false;
         renderIntro(introSeconds);
         return;
       }
       finishIntro();
     }
-    matchElapsedSeconds += deltaSeconds;
-    refillCheatResources();
+    matchElapsedSeconds = mirror.elapsed;
     buildMenu.visible = true;
     buildModeBar.visible = selectedIds.length > 0;
 
@@ -932,66 +943,32 @@ export async function main(): Promise<void> {
         const releaseWorld = getMouseWorldPosition(clicks.leftX, clicks.leftY, world);
         const releaseTile = getTileAt(releaseWorld.x, releaseWorld.y);
         if (droneToolState.mode === 'build' && droneToolState.selectedBuildType !== null) {
-          const buildType = droneToolState.selectedBuildType;
-          const cancel = clicks.leftShift
-            ? { cancelled: false, removedEntityId: null }
-            : applyCancelPlanAt(buildQueues, entities, releaseTile, coreResources);
-          if (cancel.removedEntityId !== null) {
-            entityLayer.removeEntity(cancel.removedEntityId);
-          }
-          if (!cancel.cancelled) {
-            const ghosts = limitByResources(
-              getBuildPreview(
-                map,
-                entities,
-                getAllPlans(buildQueues),
-                buildType,
-                clicks.leftShift ? dragStartTile : null,
-                releaseTile,
-                buildRotation,
-              ),
-              coreResources,
-              getAllPlans(buildQueues),
-            );
-            const droneId = selectedIds[0];
-            if (droneId !== undefined) {
-              const queue = buildQueues.get(droneId) ?? [];
-              applyPlacePlans(queue, ghosts);
-              buildQueues.set(droneId, queue);
-            }
-            if (!clicks.leftShift) {
-              droneToolState = exitDroneToolMode(droneToolState);
-            }
-          }
-        } else if (droneToolState.mode === 'deconstruct') {
-          const startTile = clicks.leftShift ? dragStartTile : null;
-          applyCancelPendingBuildPlansInRect(buildQueues, startTile, releaseTile);
-          const targets = getActionTargets(entities, getAllPlans(buildQueues), 'deconstruct', startTile, releaseTile);
           const droneId = selectedIds[0];
-          if (droneId !== undefined && targets.length > 0) {
-            const queue = buildQueues.get(droneId) ?? [];
-            applyActionPlans(queue, targets, 'deconstruct', buildQueues);
-            buildQueues.set(droneId, queue);
+          const cancelling = !clicks.leftShift && hasPlanAt(buildQueues, releaseTile);
+          if (droneId !== undefined) {
+            connection.command({
+              kind: 'build',
+              droneId,
+              buildType: droneToolState.selectedBuildType,
+              rotation: buildRotation,
+              shift: clicks.leftShift,
+              dragStart: dragStartTile,
+              release: releaseTile,
+            });
           }
-          if (!clicks.leftShift) {
+          if (!cancelling && !clicks.leftShift) {
             droneToolState = exitDroneToolMode(droneToolState);
           }
-        } else if (droneToolState.mode === 'interact') {
-          const startTile = clicks.leftShift ? dragStartTile : null;
-          const targets = getActionTargets(entities, getAllPlans(buildQueues), 'repair', startTile, releaseTile);
+        } else if (droneToolState.mode === 'deconstruct' || droneToolState.mode === 'interact') {
           const droneId = selectedIds[0];
-          if (droneId !== undefined && targets.length > 0) {
-            const queue = buildQueues.get(droneId) ?? [];
-            applyActionPlans(queue, targets, 'repair', buildQueues);
-            buildQueues.set(droneId, queue);
-          } else if (droneId !== undefined && getOreItem(map, entities, releaseTile) !== null) {
-            const queue = buildQueues.get(droneId) ?? [];
-            toggleMinePlan(queue, releaseTile);
-            const drone = entities.find((entity) => entity.id === droneId);
-            if (drone !== undefined && !queue.some((plan) => plan.action === 'mine')) {
-              dropCargo(drone);
-            }
-            buildQueues.set(droneId, queue);
+          if (droneId !== undefined) {
+            connection.command({
+              kind: droneToolState.mode,
+              droneId,
+              shift: clicks.leftShift,
+              dragStart: dragStartTile,
+              release: releaseTile,
+            });
           }
           if (!clicks.leftShift) {
             droneToolState = exitDroneToolMode(droneToolState);
@@ -1000,14 +977,10 @@ export async function main(): Promise<void> {
           const box = getSelectionRect(mouse.dragStartX, mouse.dragStartY, clicks.leftX, clicks.leftY);
           const unitsHit = getUnitsInScreenRect(entities, box, world);
           const isClick = isClickRelease(mouse.dragStartX, mouse.dragStartY, clicks.leftX, clicks.leftY);
-          const cancel =
-            unitsHit.length === 0 && isClick
-              ? applyCancelPlanAt(buildQueues, entities, releaseTile, coreResources)
-              : { cancelled: false, removedEntityId: null };
-          if (cancel.removedEntityId !== null) {
-            entityLayer.removeEntity(cancel.removedEntityId);
-          }
-          if (!cancel.cancelled) {
+          const cancelling = unitsHit.length === 0 && isClick && hasPlanAt(buildQueues, releaseTile);
+          if (cancelling) {
+            connection.command({ kind: 'cancelAt', tile: releaseTile });
+          } else {
             selectedIds = unitsHit;
           }
         }
@@ -1021,124 +994,41 @@ export async function main(): Promise<void> {
       return;
     } else if (clicks.rightPressed && !isOverUi(clicks.rightX, clicks.rightY)) {
       const target = getMouseWorldPosition(clicks.rightX, clicks.rightY, world);
-      applyMoveCommand(moveOrders, entities, selectedIds, target.x, target.y, map);
-      cancelMining(buildQueues, entities, selectedIds);
+      if (selectedIds.length > 0) {
+        connection.command({ kind: 'move', ids: [...selectedIds], x: target.x, y: target.y });
+      }
     }
     clearMouseClicks(clicks);
 
-    applyMoveOrders(entities, moveOrders, DRONE_SPEED, deltaSeconds);
-    const removedBuildEntityIds: number[] = [];
-    for (const site of applyBuildQueues(
-      buildQueues,
-      entities,
-      moveOrders,
-      map,
-      DRONE_SPEED,
-      deltaSeconds,
-      removedBuildEntityIds,
-      coreResources,
-      isCheatMode(),
-    )) {
-      entityLayer.addEntity(
-        site,
- getArt,
-      );
-    }
-    glideUnits(entities, map, deltaSeconds);
-    for (const removedId of removedBuildEntityIds) {
-      entityLayer.removeEntity(removedId);
-      conveyorItems.delete(removedId);
-      drillAccumulators.delete(removedId);
-    }
-    entityLayer.updateViews(entities, map);
-
-    updateDrills(entities, map, drillAccumulators, conveyorItems, deltaSeconds);
-    updateSinkingItems(sinkingItems, deltaSeconds);
-    updateConveyors(entities, conveyorItems, coreResources, deltaSeconds, sinkingItems);
-    updateJunctions(entities, conveyorItems, coreResources, deltaSeconds, sinkingItems);
-    updateRouters(entities, conveyorItems, deltaSeconds, coreResources);
-    const powerGrid = updatePowerGrid(entities, isCheatMode(), map);
-    const turretUpdate = updateTurrets(entities, deltaSeconds, bullets, nextBulletId, map);
-    const bulletHits: BulletHit[] = [];
-    const deadEnemyIds = [...turretUpdate.deadIds, ...updateBullets(bullets, entities, deltaSeconds, bulletHits, map)];
-    for (const muzzle of turretUpdate.muzzles) {
-      combatEffects.addMuzzle(muzzle);
-    }
-    for (const chain of turretUpdate.chains) {
-      combatEffects.addChain(chain);
-      for (const enemyId of chain.enemyIds) {
-        entityLayer.flashEnemy(enemyId, 0.14);
-      }
-    }
-    for (const hit of bulletHits) {
-      combatEffects.addImpact(hit);
-      entityLayer.flashEnemy(hit.enemyId, 0.12);
-    }
-    enemiesDefeated += deadEnemyIds.length;
-    for (const deadEnemyId of deadEnemyIds) {
-      entityLayer.removeEntity(deadEnemyId);
-    }
-    if (waveRuntime && waveTemplate) {
-      if (!isWaveCompleted(waveRuntime)) {
-        const countBeforeWave = entities.length;
-        updateWave(
-          waveTemplate,
-          waveRuntime,
-          entities,
-          map,
-          spawnNodeGroups,
-          groupRuntimes,
-          nodeGroupRuntimes,
-          deltaSeconds,
-        );
-        const cycle = getWaveCycle(waveNumber, waveTemplates.length);
-        for (let i = countBeforeWave; i < entities.length; i++) {
-          applyCycleScaling(entities[i], cycle);
-          entityLayer.addEntity(
-            entities[i],
- getArt,
-          );
-        }
-      } else {
-        waveRuntime.interWaveAccumulator += deltaSeconds;
-        if (waveRuntime.interWaveAccumulator >= waveTemplate.interWaveIntervalSeconds) {
-          currentWaveIndex = getNextWaveIndex(currentWaveIndex, waveTemplates.length);
-          waveNumber++;
-          waveTemplate = getCycleWave(waveTemplates, currentWaveIndex, getWaveCycle(waveNumber, waveTemplates.length));
-          waveRuntime = createWaveRuntime(waveTemplate);
-          waveRuntime.waitingBeforeFirstWave = false;
-          groupRuntimes.clear();
-          nodeGroupRuntimes.clear();
-        }
-      }
-    }
-
-    for (const enemy of [...entities]) {
-      if (isEnemyType(enemy.type) && entities.includes(enemy)) {
-        const destroyedId = updateEnemyAI(enemy, entities, map, deltaSeconds);
-        if (destroyedId !== null) {
-          entityLayer.removeEntity(destroyedId);
-          conveyorItems.delete(destroyedId);
-          drillAccumulators.delete(destroyedId);
-        }
-      }
-    }
-    updateVisibility();
+    smoothMovers(mirror, deltaSeconds);
     entityLayer.updateViews(entities, map);
     entityLayer.updateAnimations(entities, deltaSeconds);
     drawConveyorItems(conveyorItemGraphics, entities, conveyorItems, itemIcons, sinkingItems);
-    drawPowerLines(powerLineGraphics, powerGrid.links, entities);
-    powerCoils.update(powerGrid.links, entities);
+    const nextPowerKey = entities
+      .filter((entity) => !entity.constructing && isPowerBuilding(entity.type))
+      .map((entity) => `${entity.id}:${entity.powered ? 1 : 0}:${entity.hp > 0 ? 1 : 0}`)
+      .join(',');
+    if (nextPowerKey !== powerKey) {
+      powerKey = nextPowerKey;
+      const grid = computePowerGrid(entities, map).state;
+      if (serverCheat) {
+        for (const link of grid.links) {
+          link.active = true;
+        }
+      }
+      powerLinks = grid.links;
+    }
+    drawPowerLines(powerLineGraphics, powerLinks, entities);
+    powerCoils.update(powerLinks, entities);
     drawBullets(bulletGraphics, bullets);
     combatEffects.draw(combatGraphics);
     combatEffects.update(deltaSeconds);
     nanoEffects.draw(nanoGraphics, entities, map, deltaSeconds);
-    refillCheatResources();
     resourceCounter.update(coreResources, app.screen.width, app.screen.height);
 
-    updateWaveHUD(waveHUD, waveTemplate, waveRuntime, waveNumber, getWaveCycle(waveNumber, waveTemplates.length));
+    refreshWaveHUD();
 
-    drawHealthBars(healthBars, entities, mouseWorld, visibleEnemyIds);
+    drawHealthBars(healthBars, entities, mouseWorld);
     updateMinimapEntities();
     drawSelectedUnits(selectedMarkers, entities, selectedIds);
 
@@ -1266,8 +1156,21 @@ export async function main(): Promise<void> {
       drawSelectionBox(selection, null);
     }
 
-    if (shouldTriggerGameOver(entities)) {
-      finishGame('defeat');
+    const nowMs = performance.now();
+    if (nowMs - lastViewSentAt > 250) {
+      lastViewSentAt = nowMs;
+      const tilePx = TILE_SIZE * cameraZoom;
+      const view = {
+        x: Math.floor(camera.x / TILE_SIZE - app.screen.width / 2 / tilePx),
+        y: Math.floor(camera.y / TILE_SIZE - app.screen.height / 2 / tilePx),
+        w: Math.ceil(app.screen.width / tilePx) + 1,
+        h: Math.ceil(app.screen.height / tilePx) + 1,
+      };
+      const viewKey = `${view.x},${view.y},${view.w},${view.h}`;
+      if (viewKey !== lastViewKey) {
+        lastViewKey = viewKey;
+        connection.sendView(view);
+      }
     }
   });
 }
