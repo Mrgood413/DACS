@@ -1,7 +1,6 @@
 import { DRONE_SPEED, isEnemyType, ITEM_COPPER, ITEM_IRON, CHEAT_RESOURCE_AMOUNT, BUILDING_CORE } from '../config';
 import { applyBuildQueues } from '../building/applyBuildQueues';
 import { createStartingEntities } from '../entity/createStartingEntities';
-import { applyCycleScaling, getWaveCycle } from '../enemy/applyCycleScaling';
 import { updateEnemyAI } from '../enemy/enemyAI';
 import { updateBullets, type BulletHit } from '../logistics/updateBullets';
 import { updateConveyors } from '../logistics/updateConveyors';
@@ -12,16 +11,9 @@ import { updateRouters } from '../logistics/updateRouters';
 import type { ChainStrike, MuzzleShot } from '../logistics/updateTurrets';
 import { updateTurrets } from '../logistics/updateTurrets';
 import type { SinkingItem } from '../logistics/sinkingItems';
-import { getCycleWave } from '../spawn/getCycleWave';
-import { getNextWaveIndex } from '../spawn/getNextWaveIndex';
-import { createWaveRuntime, isWaveCompleted, updateWave } from '../spawn/waveManager';
-import type {
-  SpawnGroupRuntime,
-  SpawnNodeGroup,
-  SpawnNodeGroupRuntime,
-  Wave,
-  WaveRuntime,
-} from '../spawn/types';
+import { createSpawnStrip, drainSpawnQueue, MAX_QUEUE_LENGTH, type SpawnStrip } from '../spawn/autospawn';
+import type { Difficulty, QueuedEnemy, ScriptMap, SpawnNodeGroup } from '../spawn/types';
+import { allocateWave } from '../spawn/waveMath';
 import { glideUnits } from '../unit/applyUnitMovement';
 import { applyMoveOrders } from '../unit/applyMoveOrders';
 import type {
@@ -47,9 +39,10 @@ export type SimEvents = {
 
 export type PowerLink = ReturnType<typeof updatePowerGrid>['links'][number];
 
+export type SpawnQueue = { nodeId: number; strip: SpawnStrip; enemies: QueuedEnemy[] };
+
 export type GameState = {
   map: EnvironmentMap;
-  spawnNodeGroups: SpawnNodeGroup[];
   corePosition: Point;
   cheat: boolean;
   entities: Entity[];
@@ -61,14 +54,11 @@ export type GameState = {
   nextBulletId: { current: number };
   moveOrders: MoveOrders;
   buildQueues: BuildQueues;
-  baseWaves: Wave[];
-  waveTemplates: Wave[];
-  currentWaveIndex: number;
+  script: ScriptMap;
+  difficulty: Difficulty;
   waveNumber: number;
-  waveRuntime: WaveRuntime | null;
-  waveTemplate: Wave | null;
-  groupRuntimes: Map<number, SpawnGroupRuntime>;
-  nodeGroupRuntimes: Map<number, SpawnNodeGroupRuntime>;
+  waveCountdown: number;
+  spawnQueues: SpawnQueue[];
   enemiesDefeated: number;
   elapsedSeconds: number;
   tick: number;
@@ -80,27 +70,18 @@ export type GameStateInit = {
   map: EnvironmentMap;
   corePosition: Point;
   spawnNodeGroups: SpawnNodeGroup[];
-  waves: Wave[];
+  script: ScriptMap;
+  difficulty: Difficulty;
   cheat: boolean;
 };
-
-function cloneWaves(waves: Wave[]): Wave[] {
-  return waves.map((wave) => ({
-    ...wave,
-    spawnGroups: wave.spawnGroups.map((group) => ({ ...group })),
-  }));
-}
 
 function createEmptyEvents(): SimEvents {
   return { muzzles: [], chains: [], hits: [], sunk: [] };
 }
 
 export function createGameState(init: GameStateInit): GameState {
-  const waveTemplates = cloneWaves(init.waves);
-  const waveTemplate = waveTemplates[0] ?? null;
   const state: GameState = {
     map: init.map,
-    spawnNodeGroups: init.spawnNodeGroups,
     corePosition: init.corePosition,
     cheat: init.cheat,
     entities: createStartingEntities(init.corePosition),
@@ -112,14 +93,15 @@ export function createGameState(init: GameStateInit): GameState {
     nextBulletId: { current: 1 },
     moveOrders: new Map(),
     buildQueues: new Map(),
-    baseWaves: init.waves,
-    waveTemplates,
-    currentWaveIndex: 0,
-    waveNumber: 1,
-    waveRuntime: waveTemplate === null ? null : createWaveRuntime(waveTemplate),
-    waveTemplate,
-    groupRuntimes: new Map(),
-    nodeGroupRuntimes: new Map(),
+    script: init.script,
+    difficulty: init.difficulty,
+    waveNumber: 0,
+    waveCountdown: init.script.firstWaveSeconds,
+    spawnQueues: init.spawnNodeGroups.map((group) => ({
+      nodeId: group.id,
+      strip: createSpawnStrip(group),
+      enemies: [],
+    })),
     enemiesDefeated: 0,
     elapsedSeconds: 0,
     tick: 0,
@@ -222,40 +204,25 @@ export function stepGame(state: GameState, deltaSeconds: number): void {
 }
 
 function stepWaves(state: GameState, deltaSeconds: number): void {
-  const { waveRuntime, waveTemplate, entities } = state;
-  if (waveRuntime === null || waveTemplate === null) {
-    return;
-  }
-  if (!isWaveCompleted(waveRuntime)) {
-    const countBeforeWave = entities.length;
-    updateWave(
-      waveTemplate,
-      waveRuntime,
-      entities,
-      state.map,
-      state.spawnNodeGroups,
-      state.groupRuntimes,
-      state.nodeGroupRuntimes,
-      deltaSeconds,
-    );
-    const cycle = getWaveCycle(state.waveNumber, state.waveTemplates.length);
-    for (let i = countBeforeWave; i < entities.length; i++) {
-      applyCycleScaling(entities[i], cycle);
-    }
-    return;
-  }
-  waveRuntime.interWaveAccumulator += deltaSeconds;
-  if (waveRuntime.interWaveAccumulator >= waveTemplate.interWaveIntervalSeconds) {
-    state.currentWaveIndex = getNextWaveIndex(state.currentWaveIndex, state.waveTemplates.length);
+  state.waveCountdown -= deltaSeconds;
+  while (state.waveCountdown <= 0) {
     state.waveNumber += 1;
-    state.waveTemplate = getCycleWave(
-      state.waveTemplates,
-      state.currentWaveIndex,
-      getWaveCycle(state.waveNumber, state.waveTemplates.length),
-    );
-    state.waveRuntime = createWaveRuntime(state.waveTemplate);
-    state.waveRuntime.waitingBeforeFirstWave = false;
-    state.groupRuntimes.clear();
-    state.nodeGroupRuntimes.clear();
+    state.waveCountdown += state.script.waveSpaceSeconds;
+    queueWave(state);
+  }
+  for (const { enemies, strip, nodeId } of state.spawnQueues) {
+    drainSpawnQueue(enemies, strip, nodeId, state.entities, state.difficulty);
+  }
+}
+
+function queueWave(state: GameState): void {
+  const wave = state.waveNumber;
+  for (const { nodeNumber, units } of allocateWave(state.script, state.difficulty, wave)) {
+    const { enemies } = state.spawnQueues[nodeNumber - 1];
+    for (const { unit, count } of units) {
+      for (let i = 0; i < count && enemies.length < MAX_QUEUE_LENGTH; i++) {
+        enemies.push({ unit, wave });
+      }
+    }
   }
 }

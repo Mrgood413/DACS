@@ -1,90 +1,62 @@
 import type { EnemyKind } from '../config';
-import type { Entity, Point } from '../types';
+import type { Point } from '../types';
 
-export type WaveId = number;
-export type SpawnGroupId = number;
-export type SpawnNodeGroupId = number;
-export type SpawnNodeId = number;
-
-export type SpawnNodeSelectionRule =
-  | { kind: 'roundRobin' }
-  | { kind: 'random' }
-  | { kind: 'fixedOrder'; nodeOrder: SpawnNodeId[] };
-
-export interface DarkZone {
-  center: Point;
-  radius: number;
-  visual: { color: number; alpha: number };
-}
-
-export interface SpawnNode {
-  id: SpawnNodeId;
+export type SpawnNode = {
+  id: number;
   position: Point;
   inwardDirection: Point;
-  darkZone: DarkZone;
-}
+};
 
-export interface SpawnNodeGroup {
-  id: SpawnNodeGroupId;
+export type SpawnNodeGroup = {
+  id: number;
   nodes: SpawnNode[];
-  selectionRule: SpawnNodeSelectionRule;
-}
+};
 
-export interface EnemyBatchEntry {
-  enemyType: EnemyKind;
-  count: number;
-}
+export type SpawnGroupRule = {
+  unit: EnemyKind;
+  begin: number;
+  space: number;
+  amount: number;
+  scaling: number | null;
+  max: number | null;
+};
 
-export interface SpawnGroup {
-  id: SpawnGroupId;
-  enemyType: EnemyKind;
-  totalCount: number;
-  batchSize: number;
-  intervalSeconds: number;
-  spawnNodeGroupId: SpawnNodeGroupId;
-  entries?: EnemyBatchEntry[];
-}
+export type SpawnNodeRule = {
+  nodeNumber: number;
+  begin: number;
+  space: number;
+  take: number | null;
+};
 
-export interface Wave {
-  id: WaveId;
-  spawnGroups: SpawnGroup[];
-  interWaveIntervalSeconds: number;
-  preWaveDelaySeconds: number;
-  interGroupIntervalSeconds?: number;
-}
+export type ScoreRule = {
+  base: number;
+  par: number;
+  lose: number;
+  floor: number;
+};
 
-export interface SpawnNodeGroupRuntime {
-  id: SpawnNodeGroupId;
-  nextNodeIndex: number;
-}
+export type ScriptMap = {
+  groups: SpawnGroupRule[];
+  nodes: SpawnNodeRule[];
+  waveEnd: number;
+  firstWaveSeconds: number;
+  waveSpaceSeconds: number;
+  score: ScoreRule;
+};
 
-export interface SpawnGroupRuntime {
-  id: SpawnGroupId;
-  spawnedCount: number;
-  accumulator: number;
-  completed: boolean;
-}
+export type GrowthRule = {
+  begin: number;
+  space: number;
+  add: number;
+  cap: number | null;
+};
 
-export interface WaveRuntime {
-  id: WaveId;
-  currentGroupIndex: number;
-  completed: boolean;
-  interWaveAccumulator: number;
-  preWaveAccumulator: number;
-  waitingBeforeFirstWave: boolean;
-  waitingBetweenGroups: boolean;
-  interGroupAccumulator: number;
-}
+export type UnitDifficulty = {
+  hp?: GrowthRule;
+  damage?: GrowthRule;
+  max?: GrowthRule;
+};
 
-export type EnemySpawnState =
-  | 'spawning'
-  | 'entering'
-  | 'seeking'
-  | 'moving'
-  | 'attacking';
+export type Difficulty = Partial<Record<EnemyKind, UnitDifficulty>>;
 
-export interface EnemySpawnInfo {
-  spawnNodeId: SpawnNodeId;
-  spawnState: EnemySpawnState;
-  enteringStartTime?: number;
-}
+export type QueuedEnemy = { unit: EnemyKind; wave: number };

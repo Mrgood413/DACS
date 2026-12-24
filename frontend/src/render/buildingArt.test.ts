@@ -17,7 +17,7 @@ describe('buildingArt', () => {
     expect(getConveyorArtKey('curve_left', 3)).toBe('buildings/conveyor/frames/03/curve');
     expect(getJunctionArtKey(15)).toBe('buildings/junction/frames/15/body');
     expect(getConveyorArtKey('curve_right', 2)).toBe('buildings/conveyor/frames/02/curve');
-    expect(getArtUrl('buildings/router/body')).toBe('./assets/buildings/router/body.png');
+    expect(getArtUrl('buildings/router/body')).toBe('./assets/buildings/router/body.svg');
   });
 
   it('băng chuyền: 7 kiểu nối nhưng chỉ 5 ảnh, kiểu phải = ảnh trái lật dọc', () => {
@@ -35,11 +35,11 @@ describe('buildingArt', () => {
   it('mọi ảnh được khai báo đều là file PNG có thật; tên asset là tiếng Anh không dấu/khoảng trắng', () => {
     for (const key of getAllArtKeys()) {
       expect(key).toMatch(/^[a-z0-9_/]+$/);
-      expect(assetFiles.has(`/public/assets/${key}.png`), `Thiếu file: public/assets/${key}.png`).toBe(true);
+      expect(assetFiles.has(`/public/assets/${key}.svg`), `Thiếu file: public/assets/${key}.svg`).toBe(true);
     }
   });
 
-  it('không còn file SVG nào trong public/assets (game chỉ hiển thị PNG)', () => {
-    expect([...assetFiles].filter((file) => file.endsWith('.svg'))).toEqual([]);
+  it('hình game đang vẽ chỉ có bản SVG, không còn PNG trùng tên', () => {
+    expect(getAllArtKeys().filter((key) => assetFiles.has(`/public/assets/${key}.png`))).toEqual([]);
   });
 });

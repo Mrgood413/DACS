@@ -100,6 +100,7 @@ export type Entity = {
   enemyPathIndex?: number;
   enemyLastAttackTime?: number;
   enemyDamageScale?: number;
+  enemyRadius?: number;
   enemySpawnNodeId?: number;
   enemySpawnDirection?: Point;
   enemyFacingAngle?: number;

@@ -107,7 +107,6 @@ describe('parseTiledMap', () => {
     const parsed = parseTiledMap(rawMap);
 
     expect(parsed.mapId).toBe('map-1');
-    expect(parsed.waveFile).toBe('wave.json');
     expect(parsed.corePosition).toEqual({ x: 20, y: 76 });
     expect(parsed.spawnNodeGroups).toHaveLength(1);
     expect(parsed.spawnNodeGroups[0].id).toBe(4);
@@ -115,5 +114,28 @@ describe('parseTiledMap', () => {
     expect(ys).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]);
     expect(parsed.spawnNodeGroups[0].nodes.every((n) => n.position.x === -1)).toBe(true);
     expect(parsed.spawnNodeGroups[0].nodes.every((n) => n.inwardDirection.x === 1 && n.inwardDirection.y === 0)).toBe(true);
+  });
+
+  it('map-2: có nhà chính, hai khung spawn hai bên, than và tinh thể chưa hiện', () => {
+    const rawMap = JSON.parse(readFileSync(resolve(process.cwd(), '../backend/maps/map-2/map.json'), 'utf8'));
+    const parsed = parseTiledMap(rawMap);
+
+    expect(parsed.mapId).toBe('map-2');
+    expect(parsed.corePosition).toEqual({ x: 54, y: 74 });
+    expect(parsed.spawnNodeGroups.map((group) => group.nodes[0].position.x)).toEqual([-1, 100]);
+    expect(new Set(parsed.environment.terrain)).toEqual(new Set([TERRAIN_GRASS, TERRAIN_COPPER_ORE, TERRAIN_IRON_ORE]));
+  });
+
+  it('báo lỗi khi khung spawn bị nước hoặc tường chặn hết đường tới nhà chính', () => {
+    const tiledMap = createTiledMap([]);
+    Object.assign(tiledMap, { width: 3, height: 6 });
+    const layers = tiledMap.layers as Array<Record<string, unknown>>;
+    layers[0].data = Array(18).fill(10);
+    layers[1].data = [0, 0, 0, 12, 12, 12, ...Array(12).fill(0)];
+    layers.push(
+      { name: 'spawnbase', type: 'objectgroup', objects: [{ id: 1, x: 0, y: 96, width: 96, height: 96 }] },
+      { name: 'spawnnode', type: 'objectgroup', objects: [{ id: 2, x: 0, y: -16, width: 96, height: 32 }] },
+    );
+    expect(() => parseTiledMap(tiledMap)).toThrow('không có đường đi tới nhà chính');
   });
 });

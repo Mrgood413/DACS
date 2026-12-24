@@ -116,5 +116,5 @@ export function getAllArtKeys(): string[] {
 }
 
 export function getArtUrl(key: string): string {
-  return `./assets/${key}.png`;
+  return `./assets/${key}.svg`;
 }

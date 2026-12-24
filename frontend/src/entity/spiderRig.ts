@@ -5,9 +5,9 @@ import { TILE_SIZE } from '../config';
 const ART_SIZE = 40;
 const LEG_ART_WIDTH = 18;
 export const LEG_PAIRS = [
-  { y: -6, angle: -0.65 },
-  { y: -2, angle: 0.05 },
-  { y: 2, angle: 0.7 },
+  { y: -3.5, angle: -0.785 },
+  { y: 0.5, angle: 0 },
+  { y: 5, angle: 0.785 },
 ];
 const HIP_X = 4;
 export const SPIDER_ART = { hipX: HIP_X, legAnchorX: 1.5, legAnchorY: 0.55 };

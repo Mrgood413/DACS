@@ -64,9 +64,9 @@ test('API tài khoản: trận do server lưu bằng tên tài khoản, khách l
   const saved = [];
   const accounts = createAccountService(createMemoryUserStore());
   const matchStore = { listTop: async () => saved, insert: async (match) => saved.push(match) };
-  const { mapData, waveData } = await loadMapBundle(fileURLToPath(new URL('../maps/map-1', import.meta.url)));
-  const server = createApiServer(matchStore, { accounts, mapData, waveData });
-  const gameServer = await createGameServer({ server, matchStore, accounts, mapData, waveData });
+  const bundle = await loadMapBundle(fileURLToPath(new URL('../maps/map-1', import.meta.url)));
+  const server = createApiServer(matchStore, { ...bundle, accounts });
+  const gameServer = await createGameServer({ server, matchStore, accounts, bundle });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   context.after(async () => {
@@ -142,5 +142,8 @@ test('tài khoản tạo sẵn đăng nhập được với mật khẩu ngắn 
 
 test('listMaps chỉ liệt kê thư mục map hợp lệ', async () => {
   const maps = await listMaps(new URL('../maps', import.meta.url));
-  assert.deepEqual(maps, [{ id: 'map-1', name: 'map-1', width: 100, height: 100, waves: 5 }]);
+  assert.deepEqual(maps, [
+    { id: 'map-1', name: 'map-1', width: 100, height: 100, waves: 15 },
+    { id: 'map-2', name: 'map-2', width: 100, height: 100, waves: 15 },
+  ]);
 });

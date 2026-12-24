@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none"><mask id="mask0_191_2527" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+<path d="M64 0H0V64H64V0Z" fill="white" />
+</mask><g mask="url(#mask0_191_2527)">
+<path d="M6 2H58L62 6V58L58 62H6L2 58V6L6 2Z" fill="#171A21" />
+<path d="M8 5H56L59 8V56L56 59H8L5 56V8L8 5Z" fill="#5C667A" />
+<path d="M10 8H54L56 10V54L54 56H10L8 54V10L10 8Z" fill="#3C4454" />
+<path d="M18 22.5H8V41.5H18V22.5Z" fill="#171A21" />
+<path d="M16 24.5H10V39.5H16V24.5Z" fill="#D95B16" />
+<path d="M56 22.5H46V41.5H56V22.5Z" fill="#171A21" />
+<path d="M54 24.5H48V39.5H54V24.5Z" fill="#D95B16" />
+<path d="M41.5 8H22.5V18H41.5V8Z" fill="#171A21" />
+<path d="M39.5 10H24.5V16H39.5V10Z" fill="#D95B16" />
+<path d="M41.5 46H22.5V56H41.5V46Z" fill="#171A21" />
+<path d="M39.5 48H24.5V54H39.5V48Z" fill="#D95B16" />
+</g></svg>

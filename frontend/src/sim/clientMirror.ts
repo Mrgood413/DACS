@@ -130,8 +130,7 @@ export function applySnapshot(mirror: ClientMirror, snapshot: Snapshot): Snapsho
     }
   }
   if (snapshot.wave !== undefined) {
-    const { template, ...rest } = snapshot.wave;
-    mirror.wave = { ...rest, template: template !== undefined ? template : (mirror.wave?.template ?? null) };
+    mirror.wave = snapshot.wave;
   }
   mirror.elapsed = snapshot.elapsed;
   mirror.defeated = snapshot.defeated;

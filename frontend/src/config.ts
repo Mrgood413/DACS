@@ -156,7 +156,7 @@ export const BUILDING_TURRET = 2;
 export const BUILDING_ELECTRIC_TURRET = 3;
 export const BUILDING_DRILL = 4;
 export const DRILL_ROTOR_SPEED = 2.5;
-export const CORE_DOOR_SLIDE = 20;
+export const CORE_DOOR_SLIDE = 24;
 export const CORE_LANDING_SECONDS = 1.6;
 export const TURRET_RECOIL_DISTANCE = 3.5;
 export const TURRET_RECOIL_SECONDS = 0.35;
@@ -191,7 +191,6 @@ export const POWER_LINE_COLOR_IDLE = 0x7b8394;
 
 export const MATCH_DURATION_SECONDS = 30 * 60;
 
-export type EnemyKind = 'Bug' | 'Tank' | 'spider' | 'small_spider';
 
 export const CORE_ENTITY_ID = 1;
 
@@ -205,10 +204,17 @@ export const POWER_WIRE_COLOR = 0xb45a28;
 export const TURRET_COPPER_PER_AMMO = 2;
 export const DRILL_ITEM_CAPACITY = 60;
 export const SMALL_SPIDER_DAMAGE = 20;
-export const ENEMY_HP_PER_CYCLE = 0.3;
-export const ENEMY_DAMAGE_PER_CYCLE = 0.1;
 export const SPIDER_SIZE_TILES = 1.25;
 export const SMALL_SPIDER_SIZE_TILES = 0.5;
+
+export type EnemyKind = 'spider' | 'small_spider';
+
+export const ENEMY_UNITS: Record<EnemyKind, { type: number; radius: number }> = {
+  spider: { type: UNIT_BUG, radius: SPIDER_SIZE_TILES / 2 },
+  small_spider: { type: UNIT_SMALL_SPIDER, radius: SMALL_SPIDER_SIZE_TILES / 2 },
+};
+export const MAX_ENEMY_RADIUS = Math.max(...Object.values(ENEMY_UNITS).map((unit) => unit.radius));
+
 export const BUILDING_MAX_HP: Record<number, number> = {
   [BUILDING_CORE]: 1000,
   [BUILDING_ELECTRIC_TURRET]: 100,

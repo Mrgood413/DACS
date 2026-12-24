@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none"><mask id="mask0_178_1752" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+<path d="M32 0H0V32H32V0Z" fill="white" />
+</mask><g mask="url(#mask0_178_1752)">
+<path d="M32.5001 -0.5H25.5001V6.5H32.5001V-0.5Z" fill="#13161C" />
+<path d="M32.5001 25.5H25.5001V32.5H32.5001V25.5Z" fill="#13161C" />
+<path d="M6.50012 -0.5H-0.499878V6.5H6.50012V-0.5Z" fill="#13161C" />
+<path d="M6.50012 25.5H-0.499878V32.5H6.50012V25.5Z" fill="#13161C" />
+<path d="M25.0001 7H7.00012V25H25.0001V7Z" fill="#13161C" stroke-width="2" stroke="#13161C" />
+<path d="M31.0001 7H25.0001V25H31.0001V7Z" fill="#13161C" stroke-width="2" stroke="#13161C" />
+<path d="M7.00012 7H1.00012V25H7.00012V7Z" fill="#13161C" stroke-width="2" stroke="#13161C" />
+<path d="M25.0001 1H7.00012V7H25.0001V1Z" fill="#13161C" stroke-width="2" stroke="#13161C" />
+<path d="M25.0001 25H7.00012V31H25.0001V25Z" fill="#13161C" stroke-width="2" stroke="#13161C" />
+<path d="M25.0001 7H7.00012V25H25.0001V7Z" fill="#262A33" />
+<path d="M31.0001 7H25.0001V25H31.0001V7Z" fill="#262A33" />
+<path d="M7.00012 7H1.00012V25H7.00012V7Z" fill="#262A33" />
+<path d="M25.0001 1H7.00012V7H25.0001V1Z" fill="#262A33" />
+<path d="M25.0001 25H7.00012V31H25.0001V25Z" fill="#262A33" />
+<mask id="mask1_178_1752" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="1" y="1" width="31" height="30">
+<path d="M25.0001 7H7.00012V25H25.0001V7Z" fill="white" />
+<path d="M31.0001 7H25.0001V25H31.0001V7Z" fill="white" />
+<path d="M7.00012 7H1.00012V25H7.00012V7Z" fill="white" />
+<path d="M25.0001 1H7.00012V7H25.0001V1Z" fill="white" />
+<path d="M25.0001 25H7.00012V31H25.0001V25Z" fill="white" />
+</mask>
+<g mask="url(#mask1_178_1752)">
+<mask id="mask2_178_1752" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+<path d="M32 0V32L16 16L32 0ZM0 0V32L16 16L0 0Z" fill="white" />
+</mask>
+<g mask="url(#mask2_178_1752)">
+<path d="M8.00012 7.5V24.5" stroke-width="1.5" stroke="#1A1D24" />
+<path d="M16.0001 7.5V24.5" stroke-width="1.5" stroke="#1A1D24" />
+<path d="M24.0001 7.5V24.5" stroke-width="1.5" stroke="#1A1D24" />
+</g>
+<mask id="mask3_178_1752" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="16">
+<path d="M0 0H32L16 16L0 0Z" fill="white" />
+</mask>
+<g mask="url(#mask3_178_1752)">
+<path d="M7.50012 8H24.5001" stroke-width="1.5" stroke="#1A1D24" />
+<path d="M7.50012 16H24.5001" stroke-width="1.5" stroke="#1A1D24" />
+</g>
+<mask id="mask4_178_1752" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="16" width="32" height="16">
+<path d="M0 32H32L16 16L0 32Z" fill="white" />
+</mask>
+<g mask="url(#mask4_178_1752)">
+<path d="M7.50012 24H24.5001" stroke-width="1.5" stroke="#1A1D24" />
+<path d="M7.50012 16H24.5001" stroke-width="1.5" stroke="#1A1D24" />
+</g>
+</g>
+<path d="M31.5001 0.5H26.5001V5.5H31.5001V0.5Z" fill="#5B6578" />
+<path d="M31.5001 26.5H26.5001V31.5H31.5001V26.5Z" fill="#5B6578" />
+<path d="M5.50012 0.5H0.500122V5.5H5.50012V0.5Z" fill="#5B6578" />
+<path d="M5.50012 26.5H0.500122V31.5H5.50012V26.5Z" fill="#5B6578" />
+<path d="M24.7075 3.80933H7.29256C5.36896 3.80933 3.80957 5.36872 3.80957 7.29232V24.7073C3.80957 26.6309 5.36896 28.1903 7.29256 28.1903H24.7075C26.6311 28.1903 28.1905 26.6309 28.1905 24.7073V7.29232C28.1905 5.36872 26.6311 3.80933 24.7075 3.80933Z" fill="#3A414F" stroke-width="1.21905" stroke="#13161C" />
+<path d="M22.0954 7.29224H9.90484C8.46214 7.29224 7.2926 8.46178 7.2926 9.90449V22.0949C7.2926 23.5376 8.46214 24.7072 9.90484 24.7072H22.0954C23.5381 24.7072 24.7075 23.5376 24.7075 22.0949V9.90449C24.7075 8.46178 23.5381 7.29224 22.0954 7.29224Z" fill="#525B6E" stroke-width="0.812698" stroke="#8D98AD" />
+</g></svg>

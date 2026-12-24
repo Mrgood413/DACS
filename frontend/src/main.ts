@@ -44,7 +44,7 @@ import {
   toggleInteractMode,
 } from './buildMenu/droneToolMode';
 import { isPointInRect } from './geometry/isPointInRect';
-import { loadGameMap, loadGameWaves } from './api/gameMap';
+import { loadGameMap, loadScriptMap } from './api/gameMap';
 import { createApp } from './render/createApp';
 import { drawEnvironmentWalls } from './render/drawEnvironmentWalls';
 import { drawMapBorder } from './render/drawMapBorder';
@@ -94,14 +94,12 @@ import { drawConveyorItems } from './logistics/drawConveyorItems';
 import { drawPowerLines, PowerCoilLayer } from './logistics/drawPowerLines';
 import { computePowerGrid, isPowerBuilding } from './logistics/updatePowerGrid';
 import type { PowerGridState } from './types';
-import { createWaveRuntime } from './spawn/waveManager';
 import { createWaveHUD, layoutWaveHUD, updateWaveHUD } from './hud/createWaveHUD';
 import { getHudLayout } from './hud/getHudLayout';
 import { createSettingsButton } from './hud/createSettingsButton';
 import { createSettingsModal } from './hud/createSettingsModal';
 import { createGameOverModal, type GameOverStats } from './hud/createGameOverModal';
 import { createVictoryModal } from './hud/createVictoryModal';
-import { getWaveCycle } from './enemy/applyCycleScaling';
 import { getToken } from './api/auth';
 import { createGameConnection, type ServerMessage } from './net/gameConnection';
 import { applySnapshot, createClientMirror, resetClientMirror, smoothMovers } from './sim/clientMirror';
@@ -135,10 +133,9 @@ export async function main(): Promise<void> {
   lobbyUI.showStart();
 
   const gameMap = await loadGameMap();
-  const waveBundle = await loadGameWaves(gameMap);
+  const script = await loadScriptMap(gameMap);
   const map = gameMap.environment;
-  const matchDurationSeconds = waveBundle.matchDurationSeconds || MATCH_DURATION_SECONDS;
-  lobbyUI.setMapDetails(map, waveBundle.waves);
+  lobbyUI.setMapDetails(map, script);
   lobbyUI.setReady(true);
   if (new URLSearchParams(window.location.search).has('testOutcome')) {
     requestWorld();
@@ -234,20 +231,12 @@ export async function main(): Promise<void> {
   const searchParams = new URLSearchParams(window.location.search);
 
   function createInitialWave(): void {
-    const first = waveBundle.waves[0] ?? null;
-    mirror.wave = {
-      number: 1,
-      templateCount: waveBundle.waves.length,
-      template: first,
-      runtime: first === null ? null : createWaveRuntime(first),
-    };
+    mirror.wave = { number: 0, countdown: Math.ceil(script.firstWaveSeconds) };
   }
   createInitialWave();
 
   function refreshWaveHUD(): void {
-    const wave = mirror.wave;
-    const number = wave?.number ?? 1;
-    updateWaveHUD(waveHUD, wave?.template ?? null, wave?.runtime ?? null, number, getWaveCycle(number, wave?.templateCount ?? 0));
+    updateWaveHUD(waveHUD, mirror.wave);
   }
   const buildableTypes = getBuildableTypes();
 
@@ -501,10 +490,9 @@ export async function main(): Promise<void> {
   }
 
   function getLocalStats(): GameOverStats {
-    const wave = mirror.wave;
     return {
-      waveReached: wave !== null && wave.templateCount > 0 ? wave.number : 0,
-      totalWaves: wave?.templateCount ?? 0,
+      waveReached: mirror.wave?.number ?? 0,
+      totalWaves: script.waveEnd,
       enemiesDefeated: mirror.defeated,
       totalResources: getTotalCoreResources(),
       durationSeconds: Math.floor(mirror.elapsed || matchElapsedSeconds),
@@ -742,7 +730,7 @@ export async function main(): Promise<void> {
   if (testOutcome === 'defeat' || testOutcome === 'victory') {
     hasStarted = true;
     lobbyUI.hide();
-    matchElapsedSeconds = testOutcome === 'victory' ? matchDurationSeconds : 60;
+    matchElapsedSeconds = testOutcome === 'victory' ? MATCH_DURATION_SECONDS : 60;
     if (testOutcome === 'defeat' && entities[0] !== undefined) {
       entities[0].hp = 0;
     }

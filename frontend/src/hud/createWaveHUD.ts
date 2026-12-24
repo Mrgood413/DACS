@@ -1,6 +1,6 @@
 import { Container, Graphics, Text, TextStyle } from 'pixi.js';
 import { BORDER_COLOR, MINIMAP_MARGIN } from '../config';
-import type { Wave, WaveRuntime } from '../spawn/types';
+import type { WireWave } from '../sim/snapshot';
 import type { Rect } from '../types';
 
 const WAVE_HUD_BG_COLOR = 0x1b1c21;
@@ -91,52 +91,23 @@ export function layoutWaveHUD(hud: Container, rect: Rect, scale = 1): void {
   ref._timerText.position.set(padX, topY + lineH);
 }
 
-export function updateWaveHUD(
-  hud: Container,
-  waveTemplate: Wave | null,
-  waveRuntime: WaveRuntime | null,
-  waveNumber: number,
-  cycle = 0,
-): void {
+export function getWaveHUDTexts(wave: WireWave | null): { wave: string; timer: string } {
+  if (wave === null) {
+    return { wave: 'Wave: --', timer: 'Time: --:--' };
+  }
+  const minutes = Math.floor(wave.countdown / 60);
+  const time = `${minutes}:${(wave.countdown % 60).toString().padStart(2, '0')}`;
+  return wave.number === 0
+    ? { wave: 'Wave: 1', timer: `Bắt đầu sau: ${time}` }
+    : { wave: `Wave: ${wave.number}`, timer: `Wave tiếp: ${time}` };
+}
+
+export function updateWaveHUD(hud: Container, wave: WireWave | null): void {
   const ref = hud as Container & {
     _waveText: Text;
     _timerText: Text;
   };
-
-  if (!waveTemplate || !waveRuntime) {
-    ref._waveText.text = 'Wave: --';
-    ref._timerText.text = 'Time: --:--';
-    return;
-  }
-
-  ref._waveText.text = cycle > 0 ? `Wave: ${waveNumber} · Cycle ${cycle + 1}` : `Wave: ${waveNumber}`;
-
-  let timerText = 'Time: --:--';
-
-  if (waveRuntime.waitingBeforeFirstWave) {
-    const remaining = Math.ceil(waveTemplate.preWaveDelaySeconds - waveRuntime.preWaveAccumulator);
-    const displaySeconds = Math.max(0, remaining);
-    const minutes = Math.floor(displaySeconds / 60);
-    const secs = displaySeconds % 60;
-    timerText = `Bắt đầu sau: ${minutes}:${secs.toString().padStart(2, '0')}`;
-  } else if (waveRuntime.waitingBetweenGroups) {
-    const interGroupDelay = waveTemplate.interGroupIntervalSeconds ?? 2;
-    const remaining = Math.ceil(interGroupDelay - waveRuntime.interGroupAccumulator);
-    const displaySeconds = Math.max(0, remaining);
-    timerText = `Đợt tiếp: ${displaySeconds}s`;
-  } else if (!waveRuntime.completed) {
-    const totalSeconds = waveTemplate.interWaveIntervalSeconds - waveRuntime.interWaveAccumulator;
-    const displaySeconds = Math.max(0, Math.ceil(totalSeconds));
-    const minutes = Math.floor(displaySeconds / 60);
-    const secs = displaySeconds % 60;
-    timerText = `Thời gian wave: ${minutes}:${secs.toString().padStart(2, '0')}`;
-  } else {
-    const remaining = Math.ceil(waveTemplate.interWaveIntervalSeconds - waveRuntime.interWaveAccumulator);
-    const displaySeconds = Math.max(0, remaining);
-    const minutes = Math.floor(displaySeconds / 60);
-    const secs = displaySeconds % 60;
-    timerText = `Wave tiếp: ${minutes}:${secs.toString().padStart(2, '0')}`;
-  }
-
-  ref._timerText.text = timerText;
+  const texts = getWaveHUDTexts(wave);
+  ref._waveText.text = texts.wave;
+  ref._timerText.text = texts.timer;
 }

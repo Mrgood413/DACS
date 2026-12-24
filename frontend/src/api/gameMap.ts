@@ -1,5 +1,6 @@
 import { parseTiledMap, type ParsedTiledMap } from '../map/parseTiledMap';
-import { bindWavesToMap, type MapWaveBundle } from '../spawn/waveConfig';
+import { parseScriptMap } from '../spawn/parseScriptMap';
+import type { ScriptMap } from '../spawn/types';
 
 async function fetchJson(url: string, fallbackError: string): Promise<unknown> {
   const response = await fetch(url);
@@ -30,7 +31,7 @@ export async function loadGameMap(): Promise<ParsedTiledMap> {
   return parseTiledMap(body);
 }
 
-export async function loadGameWaves(parsedMap: ParsedTiledMap): Promise<MapWaveBundle> {
-  const body = await fetchJson('/api/waves', 'Không thể tải cấu hình wave từ backend');
-  return bindWavesToMap(body, parsedMap.spawnNodeGroups, parsedMap.mapId);
+export async function loadScriptMap(parsedMap: ParsedTiledMap): Promise<ScriptMap> {
+  const body = await fetchJson('/api/scriptmap', 'Không thể tải cấu hình wave từ backend');
+  return parseScriptMap(body, parsedMap.spawnNodeGroups.length);
 }

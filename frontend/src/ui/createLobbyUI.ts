@@ -3,7 +3,7 @@ import { login, logout, register, restoreSession, type Account } from '../api/au
 import { getMaps, type MapSummary } from '../api/maps';
 import { getLeaderboard, type LeaderboardEntry } from '../api/matches';
 import { createSettingsModal } from '../hud/createSettingsModal';
-import type { Wave } from '../spawn/types';
+import type { ScriptMap } from '../spawn/types';
 import type { EnvironmentMap } from '../types';
 import { createMapDetails } from './createMapDetails';
 
@@ -13,7 +13,7 @@ export type LobbyUI = {
   showLobby: () => void;
   hide: () => void;
   setReady: (ready: boolean) => void;
-  setMapDetails: (map: EnvironmentMap, waves: Wave[]) => void;
+  setMapDetails: (map: EnvironmentMap, script: ScriptMap) => void;
 };
 
 const GUEST_NAME = 'noname';
@@ -376,8 +376,8 @@ export function createLobbyUI(onStart: (playerName: string, mapName: string) => 
     hide() {
       element.classList.remove('is-visible');
     },
-    setMapDetails(map, waves) {
-      mapDetails.replaceChildren(...createMapDetails(map, waves));
+    setMapDetails(map, script) {
+      mapDetails.replaceChildren(...createMapDetails(map, script));
     },
     setReady(ready) {
       gameReady = ready;

@@ -1,22 +1,24 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BUILDING_CONVEYOR, ITEM_COPPER, UNIT_DRONE } from '../config';
+import { BUILDING_CONVEYOR, isEnemyType, ITEM_COPPER, UNIT_DRONE } from '../config';
 import { parseTiledMap } from '../map/parseTiledMap';
-import { bindWavesToMap } from '../spawn/waveConfig';
+import { parseDifficulty, parseScriptMap } from '../spawn/parseScriptMap';
 import { applyCommand } from './commands';
 import { createGameState, stepGame } from './gameState';
 import { createSnapshotEncoder, fromWireEntity } from './snapshot';
 
-function loadState(cheat = false) {
-  const mapJson = JSON.parse(readFileSync(new URL('../../../backend/maps/map-1/map.json', import.meta.url), 'utf8'));
-  const waveJson = JSON.parse(readFileSync(new URL('../../../backend/maps/map-1/wave.json', import.meta.url), 'utf8'));
-  const parsed = parseTiledMap(mapJson);
-  const bundle = bindWavesToMap(waveJson, parsed.spawnNodeGroups, parsed.mapId);
+function readMapsJson(path: string): unknown {
+  return JSON.parse(readFileSync(new URL(`../../../backend/maps/${path}`, import.meta.url), 'utf8'));
+}
+
+function loadState(cheat = false, mapId = 'map-1') {
+  const parsed = parseTiledMap(readMapsJson(`${mapId}/map.json`));
   return createGameState({
     map: parsed.environment,
     corePosition: parsed.corePosition,
     spawnNodeGroups: parsed.spawnNodeGroups,
-    waves: bundle.waves,
+    script: parseScriptMap(readMapsJson(`${mapId}/scriptmap.json`), parsed.spawnNodeGroups.length),
+    difficulty: parseDifficulty(readMapsJson('difficulty.json')),
     cheat,
   });
 }
@@ -78,4 +80,44 @@ describe('mô phỏng phía server', () => {
     stepGame(state, 1 / 30);
     expect(state.coreResources.get(ITEM_COPPER)).toBeGreaterThan(100000);
   });
+
+  it('đồng hồ wave chạy tự do: wave 1 sau first giây, các wave sau cách nhau space giây dù quái còn sống', () => {
+    const state = loadState();
+    state.entities[0].hp = 1_000_000;
+    const startedAt: number[] = [];
+    while (startedAt.length < 3) {
+      const before = state.waveNumber;
+      stepGame(state, 1 / 30);
+      if (state.waveNumber !== before) {
+        startedAt.push(Math.round(state.elapsedSeconds));
+      }
+    }
+    expect(startedAt).toEqual([120, 180, 240]);
+    expect(state.entities.some((entity) => isEnemyType(entity.type))).toBe(true);
+  });
+
+  it('qua waveend wave vẫn tiếp tục tăng', () => {
+    const state = loadState();
+    state.waveNumber = state.script.waveEnd;
+    state.waveCountdown = 0.01;
+    stepGame(state, 1 / 30);
+    expect(state.waveNumber).toBe(state.script.waveEnd + 1);
+    expect(state.entities.some((entity) => isEnemyType(entity.type))).toBe(true);
+  });
+
+  it.each(['map-1', 'map-2'])('%s: hàng đợi thoát hết và mọi quái tới được nhà chính', (mapId) => {
+    const state = loadState(false, mapId);
+    state.entities[0].hp = 1_000_000;
+    state.waveNumber = 9;
+    state.waveCountdown = 0.01;
+    stepGame(state, 0.1);
+    state.waveCountdown = Number.POSITIVE_INFINITY;
+    for (let step = 0; step < 2500; step++) {
+      stepGame(state, 0.1);
+    }
+    const enemies = state.entities.filter((entity) => isEnemyType(entity.type));
+    expect(enemies).toHaveLength(mapId === 'map-1' ? 13 : 6);
+    expect(state.spawnQueues.every((queue) => queue.enemies.length === 0)).toBe(true);
+    expect(enemies.every((enemy) => enemy.enemyState === 'attacking')).toBe(true);
+  }, 60_000);
 });

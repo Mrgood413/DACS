@@ -1,18 +1,10 @@
 import { TILE_SIZE } from '../config';
 import type { BuildPlan, Bullet, ConveyorItem, Entity, Rect } from '../types';
-import type { Wave, WaveRuntime } from '../spawn/types';
 import type { GameState, SimEvents } from './gameState';
 
 export type WireEntity = Record<string, unknown> & { id: number };
 
-export type WireWave = {
-  number: number;
-  templateCount: number;
-  template: Wave | null;
-  runtime: WaveRuntime | null;
-};
-
-export type WireWaveUpdate = Omit<WireWave, 'template'> & { template?: Wave | null };
+export type WireWave = { number: number; countdown: number };
 
 export type Snapshot = {
   t: 'snap';
@@ -27,7 +19,7 @@ export type Snapshot = {
   items: Array<[number, Array<[number, number, number?]>]>;
   bullets: Array<[number, number, number, number, number, number, number]>;
   queues?: Array<[number, BuildPlan[]]>;
-  wave?: WireWaveUpdate;
+  wave?: WireWave;
   events: SimEvents;
 };
 
@@ -40,6 +32,7 @@ const SERVER_ONLY_FIELDS = new Set([
   'enemyPathIndex',
   'enemyTargetId',
   'enemyDamageScale',
+  'enemyRadius',
   'enemySpawnNodeId',
   'enemySpawnDirection',
   'steered',
@@ -107,7 +100,6 @@ export function createSnapshotEncoder(): SnapshotEncoder {
   const sentItems = new Map<number, string>();
   let sentQueues = '';
   let sentWave = '';
-  let sentTemplateNumber = -1;
 
   return {
     encode(state, options = {}) {
@@ -117,7 +109,6 @@ export function createSnapshotEncoder(): SnapshotEncoder {
         sentItems.clear();
         sentQueues = '';
         sentWave = '';
-        sentTemplateNumber = -1;
       }
       const view = options.view ?? null;
 
@@ -201,18 +192,10 @@ export function createSnapshotEncoder(): SnapshotEncoder {
         sentQueues = queuesKey;
         snapshot.queues = queues;
       }
-      const wave: WireWaveUpdate = {
-        number: state.waveNumber,
-        templateCount: state.waveTemplates.length,
-        runtime: state.waveRuntime,
-      };
-      if (sentTemplateNumber !== state.waveNumber) {
-        wave.template = state.waveTemplate;
-      }
+      const wave: WireWave = { number: state.waveNumber, countdown: Math.ceil(state.waveCountdown) };
       const waveKey = JSON.stringify(wave);
       if (waveKey !== sentWave) {
         sentWave = waveKey;
-        sentTemplateNumber = state.waveNumber;
         snapshot.wave = wave;
       }
       return snapshot;

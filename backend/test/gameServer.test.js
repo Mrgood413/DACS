@@ -18,9 +18,9 @@ async function startServer(context, accounts) {
       return 'id';
     },
   };
-  const { mapData, waveData } = await loadMapBundle(fileURLToPath(new URL('../maps/map-1', import.meta.url)));
-  const server = createApiServer(matchStore, { mapData, waveData, accounts });
-  const gameServer = await createGameServer({ server, matchStore, accounts, mapData, waveData });
+  const bundle = await loadMapBundle(fileURLToPath(new URL('../maps/map-1', import.meta.url)));
+  const server = createApiServer(matchStore, { ...bundle, accounts });
+  const gameServer = await createGameServer({ server, matchStore, accounts, bundle });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   context.after(async () => {

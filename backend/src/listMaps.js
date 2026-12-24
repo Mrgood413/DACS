@@ -9,13 +9,13 @@ export async function listMaps(mapsDir) {
   const maps = [];
   for (const entry of entries.filter((item) => item.isDirectory())) {
     try {
-      const { mapData, waveData } = await loadMapBundle(join(root, entry.name));
+      const { map, script } = await loadMapBundle(join(root, entry.name));
       maps.push({
         id: entry.name,
         name: entry.name,
-        width: mapData.width,
-        height: mapData.height,
-        waves: waveData.waves.length,
+        width: map.environment.width,
+        height: map.environment.height,
+        waves: script.waveEnd,
       });
     } catch (error) {
       console.warn(`Bỏ qua map "${entry.name}": ${error.message}`);

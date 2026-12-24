@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -72,11 +72,11 @@ test('API không còn nhận kết quả trận do client gửi và từ chối 
   assert.equal(forbidden.status, 403);
 });
 
-test('API trả map Tiled và cấu hình wave map-1 phụ thuộc lẫn nhau', async (context) => {
-  const { mapData, waveData } = await loadMapBundle(new URL('../maps/map-1', import.meta.url));
+test('API trả map Tiled và scriptmap của map-1', async (context) => {
+  const bundle = await loadMapBundle(new URL('../maps/map-1', import.meta.url));
   const server = createApiServer(
     { listTop: async () => [], insert: async () => 'unused' },
-    { mapData, waveData },
+    bundle,
   );
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -87,46 +87,30 @@ test('API trả map Tiled và cấu hình wave map-1 phụ thuộc lẫn nhau', 
   const response = await fetch(`http://127.0.0.1:${address.port}/api/map`);
   assert.equal(response.status, 200);
   const responseMap = await response.json();
-  assert.deepEqual(responseMap, mapData);
+  assert.deepEqual(responseMap, bundle.mapData);
   assert.equal(responseMap.width, 100);
   assert.equal(responseMap.height, 100);
 
-  const waveResponse = await fetch(`http://127.0.0.1:${address.port}/api/waves`);
+  const waveResponse = await fetch(`http://127.0.0.1:${address.port}/api/scriptmap`);
   assert.equal(waveResponse.status, 200);
   const responseWave = await waveResponse.json();
-  assert.deepEqual(responseWave, waveData);
-  assert.equal(responseWave.mapId, 'map-1');
-  assert.equal(responseWave.waves.length, 5);
+  assert.deepEqual(responseWave, bundle.scriptData);
+  assert.equal(responseWave.wavespawn.waveend.number, 15);
 });
 
-test('loadMapBundle từ chối khi map và wave không khớp tham chiếu spawnnode', async (context) => {
+test('loadMapBundle từ chối khi scriptmap dùng node không có trong map', async (context) => {
   const tempDir = await mkdtemp(join(tmpdir(), 'dacs-bundle-'));
   context.after(() => rm(tempDir, { recursive: true, force: true }));
+  const { mapData, scriptData } = await loadMapBundle(new URL('../maps/map-1', import.meta.url));
 
+  const mapDir = join(tempDir, 'map-x');
+  await mkdir(mapDir);
+  await writeFile(join(tempDir, 'difficulty.json'), '{}');
+  await writeFile(join(mapDir, 'map.json'), JSON.stringify(mapData));
   await writeFile(
-    join(tempDir, 'map.json'),
-    JSON.stringify({
-      width: 10,
-      height: 10,
-      tilewidth: 32,
-      tileheight: 32,
-      properties: [
-        { name: 'mapId', type: 'string', value: 'map-1' },
-        { name: 'waveFile', type: 'string', value: 'wave.json' },
-      ],
-      layers: [
-        { name: 'spawnnode', type: 'objectgroup', objects: [{ id: 4, x: -16, y: 64, width: 32, height: 64 }] },
-      ],
-    }),
-  );
-  await writeFile(
-    join(tempDir, 'wave.json'),
-    JSON.stringify({
-      mapId: 'map-1',
-      mapFile: 'map.json',
-      waves: [{ id: 1, batches: [{ id: 1, spawnNodeGroupId: 999, enemies: [{ enemyType: 'spider', count: 1 }] }] }],
-    }),
+    join(mapDir, 'scriptmap.json'),
+    JSON.stringify({ ...scriptData, wavespawn: { ...scriptData.wavespawn, spawnnode: [{ node: 2 }] } }),
   );
 
-  await assert.rejects(() => loadMapBundle(tempDir), /spawnNodeGroupId=999/);
+  await assert.rejects(() => loadMapBundle(mapDir), /node 2 không có/);
 });

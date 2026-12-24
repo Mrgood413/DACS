@@ -21,6 +21,7 @@ const TERRAIN_GIDS: Record<number, number> = {
 };
 const STONE_WALL_GID = 15;
 const BASE_GID = 17;
+const PENDING_ORE_GIDS = new Set([16, 17]);
 const BASE_HEIGHT_IN_TILES = 3;
 
 export type ParsedTiledMap = {
@@ -28,7 +29,6 @@ export type ParsedTiledMap = {
   corePosition: Point;
   spawnNodeGroups: SpawnNodeGroup[];
   mapId?: string;
-  waveFile?: string;
 };
 
 type MapEdge = 'left' | 'right' | 'top' | 'bottom';
@@ -179,11 +179,6 @@ function parseSpawnNodeGroups(
           id: nextNodeId++,
           position: { x: spawnX, y },
           inwardDirection,
-          darkZone: {
-            center: { x: spawnX - inwardDirection.x * 5, y },
-            radius: 6,
-            visual: { color: 0x000000, alpha: 0.8 },
-          },
         });
       }
     } else {
@@ -200,11 +195,6 @@ function parseSpawnNodeGroups(
           id: nextNodeId++,
           position: { x, y: spawnY },
           inwardDirection,
-          darkZone: {
-            center: { x, y: spawnY - inwardDirection.y * 5 },
-            radius: 6,
-            visual: { color: 0x000000, alpha: 0.8 },
-          },
         });
       }
     }
@@ -216,11 +206,44 @@ function parseSpawnNodeGroups(
     groups.push({
       id: groupId,
       nodes,
-      selectionRule: { kind: 'random' },
     });
   }
 
   return groups;
+}
+
+function checkSpawnExits(groups: SpawnNodeGroup[], map: EnvironmentMap, core: Point): void {
+  const reached = new Uint8Array(map.width * map.height);
+  const queue: Point[] = [core];
+  reached[core.y * map.width + core.x] = 1;
+  for (const { x, y } of queue) {
+    for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+      const index = ny * map.width + nx;
+      if (
+        nx >= 0 && ny >= 0 && nx < map.width && ny < map.height &&
+        reached[index] === 0 &&
+        map.wall[index] === ENV_WALL_NONE &&
+        map.terrain[index] !== TERRAIN_WATER
+      ) {
+        reached[index] = 1;
+        queue.push({ x: nx, y: ny });
+      }
+    }
+  }
+  for (const group of groups) {
+    const open = group.nodes.some(({ position, inwardDirection }) => {
+      const x = position.x + inwardDirection.x;
+      const y = position.y + inwardDirection.y;
+      return reached[y * map.width + x] === 1;
+    });
+    if (!open) {
+      throw new Error(`Spawnnode id=${group.id} không có đường đi tới nhà chính.`);
+    }
+  }
+}
+
+function hasLayer(map: Record<string, unknown>, name: string): boolean {
+  return Array.isArray(map.layers) && map.layers.some((layer) => asRecord(layer, 'Layer').name === name);
 }
 
 function readSpawnBase(map: Record<string, unknown>): Point | undefined {
@@ -311,9 +334,17 @@ export function parseTiledMap(data: unknown): ParsedTiledMap {
         throw new Error('Map chỉ được chứa một ô đánh dấu nhà chính.');
       }
       baseIndex = index;
-    } else {
+    } else if (!PENDING_ORE_GIDS.has(gid)) {
       throw new Error(`GID ${gid} không được hỗ trợ trong layer "On ground" tại ô ${index}.`);
     }
+  }
+
+  if (hasLayer(source, 'on wall')) {
+    readTileLayer(source, 'on wall', tileCount).forEach((gid, index) => {
+      if (environment.wall[index] === ENV_WALL_NONE && TERRAIN_GIDS[gid] !== undefined) {
+        environment.terrain[index] = TERRAIN_GIDS[gid];
+      }
+    });
   }
 
   const spawnBase = readSpawnBase(source);
@@ -334,14 +365,13 @@ export function parseTiledMap(data: unknown): ParsedTiledMap {
   }
 
   const spawnNodeGroups = parseSpawnNodeGroups(source, environment);
+  checkSpawnExits(spawnNodeGroups, environment, corePosition);
   const rawMapId = readTiledProperty(source, 'mapId');
-  const rawWaveFile = readTiledProperty(source, 'waveFile');
 
   return {
     environment,
     corePosition,
     spawnNodeGroups,
     mapId: typeof rawMapId === 'string' ? rawMapId : undefined,
-    waveFile: typeof rawWaveFile === 'string' ? rawWaveFile : undefined,
   };
 }

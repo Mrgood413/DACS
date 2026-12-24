@@ -1,0 +1,15 @@
+{
+  "wavespawn": {
+    "spawngroup": [
+      { "typeunit": "spider", "begin": 1, "space": 1, "amount": 2, "scaling": 2, "max": 14 },
+      { "typeunit": "small_spider", "begin": 3, "space": 2, "amount": 3, "scaling": 1, "max": 24 }
+    ],
+    "spawnnode": [
+      { "node": 1, "take": 60 },
+      { "node": 2, "take": 40, "begin": 5 }
+    ],
+    "waveend": { "number": 15 }
+  },
+  "wavetime": { "first": 120, "space": 60 },
+  "score": { "base": 1000, "par": 1200, "lose": 2, "floor": 50 }
+}

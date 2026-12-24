@@ -302,7 +302,6 @@
  "type":"map",
  "version":"1.10",
  "width":100,"properties":[
-  {"name":"mapId","type":"string","value":"map-1"},
-  {"name":"waveFile","type":"string","value":"wave.json"}
+  {"name":"mapId","type":"string","value":"map-1"}
  ]
 }

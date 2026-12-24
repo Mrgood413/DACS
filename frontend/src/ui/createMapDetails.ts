@@ -2,7 +2,7 @@ import { SMALL_SPIDER_SIZE_TILES, SPIDER_SIZE_TILES } from '../config';
 import { LEG_PAIRS, SPIDER_ART } from '../entity/spiderRig';
 import { getEnvironmentWallAppearance } from '../map/getEnvironmentWallAppearance';
 import { getTerrainColor } from '../map/getTerrainColor';
-import type { Wave } from '../spawn/types';
+import type { ScriptMap } from '../spawn/types';
 import type { EnvironmentMap } from '../types';
 import { getMapSummary, type EnemySummary } from './getMapSummary';
 
@@ -42,14 +42,15 @@ function createSpiderIcon(id: EnemySummary['id']): HTMLCanvasElement {
   canvas.height = ICON_PIXELS;
   const size = id === 'small_spider' ? SMALL_SPIDER_SIZE_TILES / SPIDER_SIZE_TILES : 1;
   void Promise.all([
-    loadImage('./assets/enemies/spider/parts/body.png'),
-    loadImage('./assets/enemies/spider/parts/leg.png'),
+    loadImage('./assets/enemies/spider/parts/body.svg'),
+    loadImage('./assets/enemies/spider/parts/leg.svg'),
   ])
     .then(([body, leg]) => {
       const context = canvas.getContext('2d');
       if (!context) {
         return;
       }
+      context.imageSmoothingEnabled = false;
       context.translate(ICON_PIXELS / 2, ICON_PIXELS / 2);
       context.scale(size, size);
       for (const pair of LEG_PAIRS) {
@@ -83,8 +84,8 @@ function createSection(title: string, icons: { element: HTMLElement; name: strin
   return section;
 }
 
-export function createMapDetails(map: EnvironmentMap, waves: Wave[]): HTMLElement[] {
-  const summary = getMapSummary(map, waves);
+export function createMapDetails(map: EnvironmentMap, script: ScriptMap): HTMLElement[] {
+  const summary = getMapSummary(map, script);
   const ores = summary.ores.map((ore) => {
     const icon = document.createElement('img');
     icon.src = `./assets/objects/${ore.id}/item.png`;

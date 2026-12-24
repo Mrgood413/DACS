@@ -369,7 +369,7 @@ export function drawEntity(entity: Entity, getArt?: ArtLookup): EntityView {
       right.scale.x = -ART_SCALE;
       const doors = new Container();
       doors.addChild(left, right);
-      const bay = new Graphics().rect(centerX - 20, centerY - 20, 40, 40).fill(0xffffff);
+      const bay = new Graphics().rect(centerX - 23, centerY - 23, 46, 46).fill(0xffffff);
       doors.mask = bay;
       container.addChild(createPart(base, centerX, centerY), doors, bay);
       container.setCoreDoors(left, right);

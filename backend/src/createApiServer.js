@@ -97,12 +97,12 @@ export function createApiServer(matchStore, options = {}) {
         sendJson(response, 200, options.mapData);
         return;
       }
-      if (request.method === 'GET' && url.pathname === '/api/waves') {
-        if (options.waveData === undefined) {
+      if (request.method === 'GET' && url.pathname === '/api/scriptmap') {
+        if (options.scriptData === undefined) {
           sendJson(response, 503, { error: 'Dữ liệu wave chưa được cấu hình.' });
           return;
         }
-        sendJson(response, 200, options.waveData);
+        sendJson(response, 200, options.scriptData);
         return;
       }
       if (request.method === 'GET' && url.pathname === '/api/leaderboard') {

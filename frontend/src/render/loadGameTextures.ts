@@ -4,7 +4,7 @@ import { getAllArtKeys, getArtUrl } from './buildingArt';
 
 
 export const ENV_WALL_TEXTURE_URLS: Record<number, string> = {
-  [ENV_WALL_STONE]: './assets/terrain/stone_wall/stone_wall.png',
+  [ENV_WALL_STONE]: './assets/terrain/stone_wall/stone_wall.svg',
 };
 
 export async function loadTextureMap(
@@ -28,7 +28,7 @@ export async function loadArtTextures(): Promise<Map<string, Texture>> {
   await Promise.all(
     getAllArtKeys().map(async (key) => {
       const texture = await Assets.load<Texture>(getArtUrl(key));
-      texture.source.scaleMode = key.startsWith('enemies/') ? 'linear' : 'nearest';
+      texture.source.scaleMode = 'nearest';
       texture.source.autoGenerateMipmaps = false;
       textures.set(key, texture);
     }),

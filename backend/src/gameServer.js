@@ -15,12 +15,10 @@ function frontendModule(path) {
   return new URL(`../../frontend/src/${path}.ts`, import.meta.url).href;
 }
 
-export async function createGameServer({ server, matchStore, accounts, mapData, waveData, maps = [], allowedOrigin }) {
+export async function createGameServer({ server, matchStore, accounts, bundle, maps = [], allowedOrigin }) {
   registerTypeScriptResolver();
-  const [{ parseTiledMap }, { bindWavesToMap }, { createGameState, stepGame, getTotalCoreResources }, commands, snapshot, cheat, config] =
+  const [{ createGameState, stepGame, getTotalCoreResources }, commands, snapshot, cheat, config] =
     await Promise.all([
-      import(frontendModule('map/parseTiledMap')),
-      import(frontendModule('spawn/waveConfig')),
       import(frontendModule('sim/gameState')),
       import(frontendModule('sim/commands')),
       import(frontendModule('sim/snapshot')),
@@ -28,8 +26,7 @@ export async function createGameServer({ server, matchStore, accounts, mapData, 
       import(frontendModule('config')),
     ]);
 
-  const parsedMap = parseTiledMap(mapData);
-  const waves = bindWavesToMap(waveData, parsedMap.spawnNodeGroups, parsedMap.mapId).waves;
+  const { map: parsedMap, script, difficulty } = bundle;
   const allowedOrigins = new Set(
     (allowedOrigin ?? 'http://localhost:3000,http://127.0.0.1:3000').split(',').map((value) => value.trim()),
   );
@@ -53,7 +50,8 @@ export async function createGameServer({ server, matchStore, accounts, mapData, 
       map: parsedMap.environment,
       corePosition: parsedMap.corePosition,
       spawnNodeGroups: parsedMap.spawnNodeGroups,
-      waves,
+      script,
+      difficulty,
       cheat: isCheat,
     });
     const encoder = snapshot.createSnapshotEncoder();
@@ -160,8 +158,8 @@ export async function createGameServer({ server, matchStore, accounts, mapData, 
     const { state } = session;
     state.outcome = 'defeat';
     const stats = {
-      waveReached: state.waveTemplates.length > 0 ? state.waveNumber : 0,
-      totalWaves: state.waveTemplates.length,
+      waveReached: state.waveNumber,
+      totalWaves: script.waveEnd,
       enemiesDefeated: state.enemiesDefeated,
       totalResources: getTotalCoreResources(state),
       durationSeconds: Math.floor(state.elapsedSeconds),

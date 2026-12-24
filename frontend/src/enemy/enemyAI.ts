@@ -113,10 +113,11 @@ export function updateEnemyAI(
       enemy.x += dir.x * step;
       enemy.y += dir.y * step;
 
-      if (
-        enemy.x >= 0 && enemy.x < map.width &&
-        enemy.y >= 0 && enemy.y < map.height
-      ) {
+      const lastX = map.width - 1;
+      const lastY = map.height - 1;
+      if (enemy.x >= 0 && enemy.x <= lastX && enemy.y >= 0 && enemy.y <= lastY) {
+        enemy.x = dir.x < 0 ? lastX : enemy.x;
+        enemy.y = dir.y < 0 ? lastY : enemy.y;
         seekPathToCoreOrBreak(enemy, core, entities, map);
       }
       break;

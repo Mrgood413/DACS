@@ -5,7 +5,7 @@
     "turretBase": {
       "id": "turret_base",
       "name": "Bệ súng dùng chung",
-      "src": "/assets/buildings/turret_base/body.png",
+      "src": "/assets/buildings/turret_base/body.svg",
       "tiles": [
         1,
         1
@@ -28,14 +28,14 @@
           {
             "id": "base",
             "label": "Thân nhà chính (gồm khung viền)",
-            "src": "/assets/buildings/core/parts/base.png",
+            "src": "/assets/buildings/core/parts/base.svg",
             "layer": 0,
             "scale": 1
           },
           {
             "id": "door",
             "label": "Cánh cửa (cánh phải là bản lật)",
-            "src": "/assets/buildings/core/parts/door.png",
+            "src": "/assets/buildings/core/parts/door.svg",
             "layer": 1,
             "scale": 1
           }
@@ -55,14 +55,14 @@
           {
             "id": "body",
             "label": "Băng chuyền",
-            "src": "/assets/buildings/conveyor/frames/00/straight.png",
+            "src": "/assets/buildings/conveyor/frames/00/straight.svg",
             "layer": 0,
             "scale": 1,
             "frames": [
-              "/assets/buildings/conveyor/frames/00/straight.png",
-              "/assets/buildings/conveyor/frames/01/straight.png",
-              "/assets/buildings/conveyor/frames/02/straight.png",
-              "/assets/buildings/conveyor/frames/03/straight.png"
+              "/assets/buildings/conveyor/frames/00/straight.svg",
+              "/assets/buildings/conveyor/frames/01/straight.svg",
+              "/assets/buildings/conveyor/frames/02/straight.svg",
+              "/assets/buildings/conveyor/frames/03/straight.svg"
             ]
           }
         ],
@@ -87,7 +87,7 @@
           {
             "id": "body",
             "label": "Khối phân phối",
-            "src": "/assets/buildings/router/body.png",
+            "src": "/assets/buildings/router/body.svg",
             "layer": 0,
             "scale": 1
           }
@@ -107,14 +107,14 @@
           {
             "id": "body",
             "label": "Khối giao cắt 2 chiều",
-            "src": "/assets/buildings/junction/frames/00/body.png",
+            "src": "/assets/buildings/junction/frames/00/body.svg",
             "layer": 0,
             "scale": 1,
             "frames": [
-              "/assets/buildings/junction/frames/00/body.png",
-              "/assets/buildings/junction/frames/01/body.png",
-              "/assets/buildings/junction/frames/02/body.png",
-              "/assets/buildings/junction/frames/03/body.png"
+              "/assets/buildings/junction/frames/00/body.svg",
+              "/assets/buildings/junction/frames/01/body.svg",
+              "/assets/buildings/junction/frames/02/body.svg",
+              "/assets/buildings/junction/frames/03/body.svg"
             ]
           }
         ],
@@ -139,14 +139,14 @@
           {
             "id": "base",
             "label": "Nền máy đào",
-            "src": "/assets/buildings/drill/parts/base.png",
+            "src": "/assets/buildings/drill/parts/base.svg",
             "layer": 0,
             "scale": 1
           },
           {
             "id": "rotor",
             "label": "Cánh khoan",
-            "src": "/assets/buildings/drill/parts/rotor.png",
+            "src": "/assets/buildings/drill/parts/rotor.svg",
             "layer": 1,
             "scale": 1
           }
@@ -172,14 +172,14 @@
           {
             "id": "base",
             "label": "Nền cối xay gió",
-            "src": "/assets/buildings/windmill/parts/base.png",
+            "src": "/assets/buildings/windmill/parts/base.svg",
             "layer": 0,
             "scale": 1
           },
           {
             "id": "rotor",
             "label": "Cánh quạt",
-            "src": "/assets/buildings/windmill/parts/rotor.png",
+            "src": "/assets/buildings/windmill/parts/rotor.svg",
             "layer": 1,
             "scale": 1.25
           }
@@ -205,7 +205,7 @@
           {
             "id": "base",
             "label": "Trụ cột nối điện",
-            "src": "/assets/buildings/power_node/body.png",
+            "src": "/assets/buildings/power_node/body.svg",
             "layer": 0,
             "scale": 1
           }
@@ -225,7 +225,7 @@
           {
             "id": "body",
             "label": "Tấm đồng",
-            "src": "/assets/buildings/copper_wall/body.png",
+            "src": "/assets/buildings/copper_wall/body.svg",
             "layer": 0,
             "scale": 1
           }
@@ -245,7 +245,7 @@
           {
             "id": "body",
             "label": "Tấm sắt",
-            "src": "/assets/buildings/iron_wall/body.png",
+            "src": "/assets/buildings/iron_wall/body.svg",
             "layer": 0,
             "scale": 1
           }
@@ -266,7 +266,7 @@
           {
             "id": "base",
             "label": "Bệ súng dùng chung",
-            "src": "/assets/buildings/turret_base/body.png",
+            "src": "/assets/buildings/turret_base/body.svg",
             "layer": 0,
             "scale": 1,
             "shared": true
@@ -274,14 +274,14 @@
           {
             "id": "barrel",
             "label": "Nòng súng",
-            "src": "/assets/buildings/gun_turret/parts/barrel.png",
+            "src": "/assets/buildings/gun_turret/parts/barrel.svg",
             "layer": 1,
             "scale": 1
           },
           {
             "id": "head",
             "label": "Thân đầu súng",
-            "src": "/assets/buildings/gun_turret/parts/head.png",
+            "src": "/assets/buildings/gun_turret/parts/head.svg",
             "layer": 2,
             "scale": 1
           }
@@ -309,7 +309,7 @@
           {
             "id": "base",
             "label": "Bệ súng dùng chung",
-            "src": "/assets/buildings/turret_base/body.png",
+            "src": "/assets/buildings/turret_base/body.svg",
             "layer": 0,
             "scale": 1,
             "shared": true
@@ -317,7 +317,7 @@
           {
             "id": "head",
             "label": "Đầu súng điện",
-            "src": "/assets/buildings/electric_turret/body.png",
+            "src": "/assets/buildings/electric_turret/body.svg",
             "layer": 1,
             "scale": 1
           }
@@ -346,7 +346,7 @@
           {
             "id": "body",
             "label": "Thân drone",
-            "src": "/assets/units/drone/drone.png",
+            "src": "/assets/units/drone/drone.svg",
             "layer": 0,
             "scale": 1
           }
@@ -368,14 +368,14 @@
           {
             "id": "body",
             "label": "Thân nhện",
-            "src": "/assets/enemies/spider/parts/body.png",
+            "src": "/assets/enemies/spider/parts/body.svg",
             "layer": 1,
             "scale": 1
           },
           {
             "id": "leg",
             "label": "Chân (x8)",
-            "src": "/assets/enemies/spider/parts/leg.png",
+            "src": "/assets/enemies/spider/parts/leg.svg",
             "layer": 0,
             "scale": 1
           }
@@ -395,14 +395,14 @@
           {
             "id": "body",
             "label": "Thân nhện",
-            "src": "/assets/enemies/spider/parts/body.png",
+            "src": "/assets/enemies/spider/parts/body.svg",
             "layer": 1,
             "scale": 0.4
           },
           {
             "id": "leg",
             "label": "Chân (x8)",
-            "src": "/assets/enemies/spider/parts/leg.png",
+            "src": "/assets/enemies/spider/parts/leg.svg",
             "layer": 0,
             "scale": 0.4
           }

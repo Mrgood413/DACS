@@ -16,11 +16,11 @@ import type { EnvironmentMap } from '../types';
 import { isOreTerrain } from '../map/isOreTerrain';
 
 export const TERRAIN_TEXTURE_URLS: Record<number, string> = {
-  [TERRAIN_GRASS]: './assets/terrain/grass/grass.png',
-  [TERRAIN_IRON_ORE]: './assets/terrain/iron_ore/iron_ore.png',
-  [TERRAIN_COPPER_ORE]: './assets/terrain/copper_ore/copper_ore.png',
-  [TERRAIN_SAND]: './assets/terrain/sand/sand.png',
-  [TERRAIN_WATER]: './assets/terrain/water/water.png',
+  [TERRAIN_GRASS]: './assets/terrain/grass/grass.svg',
+  [TERRAIN_IRON_ORE]: './assets/terrain/iron_ore/iron_ore.svg',
+  [TERRAIN_COPPER_ORE]: './assets/terrain/copper_ore/copper_ore.svg',
+  [TERRAIN_SAND]: './assets/terrain/sand/sand.svg',
+  [TERRAIN_WATER]: './assets/terrain/water/water.svg',
 };
 
 export async function drawTerrainSprites(map: EnvironmentMap): Promise<Container> {

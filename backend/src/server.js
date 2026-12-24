@@ -15,8 +15,8 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('PORT phải là số nguyên từ 1 đến 65535.');
 }
 
-const { mapData, waveData } = await loadMapBundle(new URL('../maps/map-1', import.meta.url));
-const maps = await listMaps(new URL('../maps', import.meta.url));
+const bundle = await loadMapBundle(new URL('../maps/map-1', import.meta.url));
+const maps = (await listMaps(new URL('../maps', import.meta.url))).filter((map) => map.id === bundle.map.mapId);
 const client = new MongoClient(mongoUri);
 await client.connect();
 
@@ -60,8 +60,8 @@ await accounts.ensureAccount('cheat', '1111');
 
 const server = createApiServer(matchStore, {
   allowedOrigin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:3000',
-  mapData,
-  waveData,
+  mapData: bundle.mapData,
+  scriptData: bundle.scriptData,
   maps,
   accounts,
 });
@@ -69,8 +69,7 @@ const gameServer = await createGameServer({
   server,
   matchStore,
   accounts,
-  mapData,
-  waveData,
+  bundle,
   maps,
   allowedOrigin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:3000',
 });
