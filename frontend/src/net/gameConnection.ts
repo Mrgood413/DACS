@@ -1,25 +1,22 @@
+import type { MapScore, MatchSummary } from '../match/matchProgress';
 import type { GameCommand } from '../sim/commands';
+import type { GameMode } from '../sim/gameState';
 import type { Snapshot } from '../sim/snapshot';
 
-export type MatchStats = {
-  waveReached: number;
-  totalWaves: number;
-  enemiesDefeated: number;
-  totalResources: number;
-  durationSeconds: number;
-};
+export type MatchStats = MatchSummary;
 
 export type SaveStatus = 'saved' | 'cheat' | 'error' | 'skipped';
 
 export type ServerMessage =
   | Snapshot
-  | { t: 'ready'; player: string; cheat: boolean }
-  | { t: 'over'; reason: string; outcome: 'defeat'; stats: MatchStats; save: SaveStatus; message: string }
+  | { t: 'ready'; player: string; cheat: boolean; mapCount: number }
+  | { t: 'over'; reason: string; outcome: 'victory' | 'defeat'; stats: MatchStats; save: SaveStatus; message: string }
+  | { t: 'map'; mapId: string; mapIndex: number; mapCount: number; completed: MapScore }
   | { t: 'error'; message: string };
 
 export type GameConnection = {
   open(): Promise<void>;
-  start(token: string | null, mapId: string): void;
+  start(token: string | null, mode: GameMode, mapId: string): void;
   begin(): void;
   pause(): void;
   resume(): void;
@@ -63,8 +60,8 @@ export function createGameConnection(
         });
       });
     },
-    start(token, mapId) {
-      send({ t: 'start', token, mapId });
+    start(token, mode, mapId) {
+      send({ t: 'start', token, mode, mapId });
     },
     begin() {
       send({ t: 'begin' });

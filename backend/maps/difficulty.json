@@ -1,6 +1,6 @@
 {
   "spider": {
-    "hp": { "begin": 2, "space": 2, "add": 10, "cap": 300 },
+    "hp": { "begin": 2, "space": 2, "add": 10 },
     "damage": { "begin": 3, "space": 3, "add": 10, "cap": 100 },
     "max": { "begin": 5, "space": 5, "add": 1, "cap": 20 }
   },

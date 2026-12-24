@@ -46,5 +46,5 @@ export function getSurvivalMapScore(rule: ScoreRule, resourceScore: number, seco
 }
 
 export function getEndlessScore(scoring: Scoring, wavesPassed: number, resourceScore: number): number {
-  return wavesPassed * scoring.wave + resourceScore;
+  return Math.round(wavesPassed * scoring.wave + resourceScore);
 }

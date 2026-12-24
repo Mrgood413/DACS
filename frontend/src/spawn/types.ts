@@ -39,6 +39,7 @@ export type ScriptMap = {
   groups: SpawnGroupRule[];
   nodes: SpawnNodeRule[];
   waveEnd: number;
+  startLevel: number;
   firstWaveSeconds: number;
   waveSpaceSeconds: number;
   score: ScoreRule;
@@ -59,4 +60,4 @@ export type UnitDifficulty = {
 
 export type Difficulty = Partial<Record<EnemyKind, UnitDifficulty>>;
 
-export type QueuedEnemy = { unit: EnemyKind; wave: number };
+export type QueuedEnemy = { unit: EnemyKind; level: number };

@@ -1,3 +1,4 @@
+import type { Modes } from '../match/matchRules';
 import { getErrorMessage, readJsonObject } from './http';
 
 export type MapSummary = {
@@ -8,11 +9,13 @@ export type MapSummary = {
   waves: number;
 };
 
-export async function getMaps(): Promise<MapSummary[]> {
+export type MapList = { maps: MapSummary[]; modes: Modes };
+
+export async function getMaps(): Promise<MapList> {
   const response = await fetch('/api/maps');
   const body = await readJsonObject(response);
   if (!response.ok || !Array.isArray(body.maps)) {
     throw new Error(getErrorMessage(body, 'Không thể tải danh sách map.'));
   }
-  return body.maps as MapSummary[];
+  return body as MapList;
 }

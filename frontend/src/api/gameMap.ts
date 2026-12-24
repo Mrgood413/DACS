@@ -26,12 +26,26 @@ async function fetchJson(url: string, fallbackError: string): Promise<unknown> {
   return body;
 }
 
-export async function loadGameMap(): Promise<ParsedTiledMap> {
-  const body = await fetchJson('/api/map', 'Không thể tải map từ backend');
-  return parseTiledMap(body);
+export type LoadedMap = { id: string; gameMap: ParsedTiledMap; script: ScriptMap };
+
+const loadedMaps = new Map<string, Promise<LoadedMap>>();
+
+async function fetchMap(id: string): Promise<LoadedMap> {
+  const query = `?id=${encodeURIComponent(id)}`;
+  const [mapBody, scriptBody] = await Promise.all([
+    fetchJson(`/api/map${query}`, 'Không thể tải map từ backend'),
+    fetchJson(`/api/scriptmap${query}`, 'Không thể tải cấu hình wave từ backend'),
+  ]);
+  const gameMap = parseTiledMap(mapBody);
+  return { id, gameMap, script: parseScriptMap(scriptBody, gameMap.spawnNodeGroups.length) };
 }
 
-export async function loadScriptMap(parsedMap: ParsedTiledMap): Promise<ScriptMap> {
-  const body = await fetchJson('/api/scriptmap', 'Không thể tải cấu hình wave từ backend');
-  return parseScriptMap(body, parsedMap.spawnNodeGroups.length);
+export function loadMap(id: string): Promise<LoadedMap> {
+  let loading = loadedMaps.get(id);
+  if (loading === undefined) {
+    loading = fetchMap(id);
+    loadedMaps.set(id, loading);
+    loading.catch(() => loadedMaps.delete(id));
+  }
+  return loading;
 }

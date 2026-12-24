@@ -5,32 +5,32 @@ import { validateMatch } from '../src/validateMatch.js';
 
 const validMatch = {
   playerName: '  Kỹ sư  ',
+  mode: 'survival',
   outcome: 'victory',
-  durationSeconds: 900,
-  resources: { copper: 12, iron: 7 },
-  waveReached: 3,
+  mapsCompleted: 1,
+  mapReached: 'map-1',
+  waveReached: 15,
   enemiesDefeated: 4,
+  durationSeconds: 900,
+  score: 3_001_234_568,
+  mapScores: [{ mapName: 'map-1', resourceScore: 5, timeFactor: 0.8, score: 3_001_234_568, durationSeconds: 900 }],
 };
 
-test('chuẩn hóa tên và tính điểm bằng tổng tài nguyên', () => {
-  const result = validateMatch(validMatch);
+test('chuẩn hóa tên, chỉ giữ các trường của kết quả trận', () => {
+  const result = validateMatch({ ...validMatch, mapCount: 2 });
   assert.equal(result.playerName, 'Kỹ sư');
-  assert.equal(result.score, 19);
+  assert.equal(result.mapCount, undefined);
   assert.ok(result.finishedAt instanceof Date);
 });
 
-test('từ chối tên trống, kết quả sai và tài nguyên âm', () => {
-  assert.throws(() => validateMatch({ ...validMatch, playerName: '  ' }), { statusCode: 400 });
-  assert.throws(() => validateMatch({ ...validMatch, outcome: 'draw' }), { statusCode: 400 });
-  assert.throws(
-    () => validateMatch({ ...validMatch, resources: { copper: -1, iron: 0 } }),
-    { statusCode: 400 },
-  );
+test('từ chối tên trống, chế độ hoặc kết quả sai và số âm', () => {
+  for (const wrong of [{ playerName: '  ' }, { mode: 'coop' }, { outcome: 'draw' }, { score: -1 }]) {
+    assert.throws(() => validateMatch({ ...validMatch, ...wrong }), { statusCode: 400 });
+  }
 });
 
 test('số lớn được lưu vào database đúng từng đơn vị, không bị làm gọn', () => {
-  const record = validateMatch({ ...validMatch, resources: { copper: 1_234_567, iron: 3_000_000_001 } });
-  const stored = BSON.deserialize(BSON.serialize(record));
-  assert.deepEqual(stored.resources, { copper: 1_234_567, iron: 3_000_000_001 });
+  const stored = BSON.deserialize(BSON.serialize(validateMatch(validMatch)));
   assert.equal(stored.score, 3_001_234_568);
+  assert.deepEqual(stored.mapScores, validMatch.mapScores);
 });

@@ -1,57 +1,46 @@
-const MAX_PLAYER_NAME_LENGTH = 24;
-const MAX_DURATION_SECONDS = 24 * 60 * 60;
+import { isGameMode } from './leaderboard.js';
 
-function isNonNegativeInteger(value) {
-  return Number.isSafeInteger(value) && value >= 0;
+const MAX_NAME_LENGTH = 64;
+const COUNT_FIELDS = ['mapsCompleted', 'waveReached', 'enemiesDefeated', 'durationSeconds', 'score'];
+
+function fail(message) {
+  return Object.assign(new Error(message), { statusCode: 400 });
+}
+
+function readName(value, label) {
+  if (typeof value !== 'string' || value.trim() === '' || value.length > MAX_NAME_LENGTH) {
+    throw fail(`${label} không hợp lệ.`);
+  }
+  return value.trim();
+}
+
+function readCount(value, label) {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw fail(`${label} phải là số nguyên không âm.`);
+  }
+  return value;
 }
 
 export function validateMatch(input) {
-  if (input === null || typeof input !== 'object' || Array.isArray(input)) {
-    throw Object.assign(new Error('Dữ liệu trận đấu không hợp lệ.'), { statusCode: 400 });
+  if (!isGameMode(input.mode)) {
+    throw fail('Chế độ chơi không hợp lệ.');
   }
-
-  const { playerName, outcome, durationSeconds, resources, waveReached, enemiesDefeated, mapName } = input;
-  if (typeof playerName !== 'string' || playerName.trim().length === 0) {
-    throw Object.assign(new Error('Tên người chơi là bắt buộc.'), { statusCode: 400 });
+  if (input.outcome !== 'victory' && input.outcome !== 'defeat') {
+    throw fail('Kết quả trận đấu không hợp lệ.');
   }
-  const normalizedName = playerName.trim();
-  if (normalizedName.length > MAX_PLAYER_NAME_LENGTH) {
-    throw Object.assign(new Error('Tên người chơi không được dài quá 24 ký tự.'), { statusCode: 400 });
-  }
-  if (outcome !== 'victory' && outcome !== 'defeat') {
-    throw Object.assign(new Error('Kết quả trận đấu không hợp lệ.'), { statusCode: 400 });
-  }
-  if (!isNonNegativeInteger(durationSeconds) || durationSeconds > MAX_DURATION_SECONDS) {
-    throw Object.assign(new Error('Thời lượng trận đấu không hợp lệ.'), { statusCode: 400 });
-  }
-  if (
-    resources === null ||
-    typeof resources !== 'object' ||
-    !isNonNegativeInteger(resources.copper) ||
-    !isNonNegativeInteger(resources.iron)
-  ) {
-    throw Object.assign(new Error('Số lượng tài nguyên không hợp lệ.'), { statusCode: 400 });
-  }
-  if (!isNonNegativeInteger(waveReached) || !isNonNegativeInteger(enemiesDefeated)) {
-    throw Object.assign(new Error('Thống kê trận đấu không hợp lệ.'), { statusCode: 400 });
-  }
-
-  if (mapName !== undefined && (typeof mapName !== 'string' || mapName.trim().length === 0 || mapName.length > 64)) {
-    throw Object.assign(new Error('Tên map không hợp lệ.'), { statusCode: 400 });
-  }
-
   return {
-    playerName: normalizedName,
-    ...(mapName === undefined ? {} : { mapName: mapName.trim() }),
-    outcome,
-    durationSeconds,
-    resources: {
-      copper: resources.copper,
-      iron: resources.iron,
-    },
-    score: resources.copper + resources.iron,
-    waveReached,
-    enemiesDefeated,
+    playerName: readName(input.playerName, 'Tên người chơi'),
+    mode: input.mode,
+    outcome: input.outcome,
+    mapReached: readName(input.mapReached, 'Tên map'),
+    ...Object.fromEntries(COUNT_FIELDS.map((field) => [field, readCount(input[field], field)])),
+    mapScores: input.mapScores.map((map) => ({
+      mapName: readName(map.mapName, 'Tên map'),
+      resourceScore: map.resourceScore,
+      timeFactor: map.timeFactor,
+      score: readCount(map.score, 'Điểm map'),
+      durationSeconds: readCount(map.durationSeconds, 'Thời gian map'),
+    })),
     finishedAt: new Date(),
   };
 }

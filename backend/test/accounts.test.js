@@ -4,9 +4,7 @@ import test from 'node:test';
 import { createAccountService, MAX_SESSIONS } from '../src/accounts.js';
 import { createApiServer } from '../src/createApiServer.js';
 import { createGameServer } from '../src/gameServer.js';
-import { listMaps } from '../src/listMaps.js';
-import { loadMapBundle } from '../src/loadMapBundle.js';
-import { fileURLToPath } from 'node:url';
+import { listMaps, loadCatalog } from '../src/loadCatalog.js';
 import WebSocket from 'ws';
 
 function createMemoryUserStore() {
@@ -64,9 +62,9 @@ test('API tài khoản: trận do server lưu bằng tên tài khoản, khách l
   const saved = [];
   const accounts = createAccountService(createMemoryUserStore());
   const matchStore = { listTop: async () => saved, insert: async (match) => saved.push(match) };
-  const bundle = await loadMapBundle(fileURLToPath(new URL('../maps/map-1', import.meta.url)));
-  const server = createApiServer(matchStore, { ...bundle, accounts });
-  const gameServer = await createGameServer({ server, matchStore, accounts, bundle });
+  const catalog = await loadCatalog(new URL('../maps', import.meta.url));
+  const server = createApiServer(matchStore, { catalog, accounts });
+  const gameServer = await createGameServer({ server, matchStore, accounts, catalog });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   context.after(async () => {
@@ -116,7 +114,8 @@ test('API tài khoản: trận do server lưu bằng tên tài khoản, khách l
 
   await playAndQuit({ token, mapId: 'map-1' });
   assert.equal(saved[0].playerName, 'Pilot');
-  assert.equal(saved[0].mapName, 'map-1');
+  assert.equal(saved[0].mapReached, 'map-1');
+  assert.equal(saved[0].mode, 'endless');
   assert.equal(saved[0].outcome, 'defeat');
 
   await playAndQuit({});
@@ -141,7 +140,9 @@ test('tài khoản tạo sẵn đăng nhập được với mật khẩu ngắn 
 });
 
 test('listMaps chỉ liệt kê thư mục map hợp lệ', async () => {
-  const maps = await listMaps(new URL('../maps', import.meta.url));
+  const { bundles, modes } = await loadCatalog(new URL('../maps', import.meta.url));
+  assert.deepEqual(modes, { survival: ['map-1', 'map-2'], endless: ['map-1', 'map-2'] });
+  const maps = listMaps(bundles);
   assert.deepEqual(maps, [
     { id: 'map-1', name: 'map-1', width: 100, height: 100, waves: 15 },
     { id: 'map-2', name: 'map-2', width: 100, height: 100, waves: 15 },

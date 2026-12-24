@@ -2,8 +2,8 @@ import { MongoClient } from 'mongodb';
 import { createAccountService } from './accounts.js';
 import { createApiServer } from './createApiServer.js';
 import { createGameServer } from './gameServer.js';
-import { listMaps } from './listMaps.js';
-import { loadMapBundle } from './loadMapBundle.js';
+import { createMatchStore } from './leaderboard.js';
+import { loadCatalog } from './loadCatalog.js';
 
 const mongoUri = process.env.MONGODB_URI;
 if (!mongoUri) {
@@ -15,15 +15,11 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('PORT phải là số nguyên từ 1 đến 65535.');
 }
 
-const bundle = await loadMapBundle(new URL('../maps/map-1', import.meta.url));
-const maps = (await listMaps(new URL('../maps', import.meta.url))).filter((map) => map.id === bundle.map.mapId);
+const catalog = await loadCatalog(new URL('../maps', import.meta.url));
 const client = new MongoClient(mongoUri);
 await client.connect();
 
 const database = client.db(process.env.MONGODB_DB || undefined);
-const collection = database.collection('match_results');
-await collection.createIndex({ score: -1, finishedAt: -1 });
-
 const users = database.collection('users');
 await users.createIndex({ nameKey: 1 }, { unique: true });
 
@@ -45,32 +41,22 @@ const userStore = {
   },
 };
 
-const matchStore = {
-  async listTop(limit) {
-    return collection.find({}).sort({ score: -1, finishedAt: -1 }).limit(limit).toArray();
-  },
-  async insert(match) {
-    const result = await collection.insertOne(match);
-    return result.insertedId;
-  },
-};
+const matchStore = createMatchStore(database.collection('match_results'));
+await matchStore.ensureIndexes();
 
 const accounts = createAccountService(userStore);
 await accounts.ensureAccount('cheat', '1111');
 
 const server = createApiServer(matchStore, {
   allowedOrigin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:3000',
-  mapData: bundle.mapData,
-  scriptData: bundle.scriptData,
-  maps,
+  catalog,
   accounts,
 });
 const gameServer = await createGameServer({
   server,
   matchStore,
   accounts,
-  bundle,
-  maps,
+  catalog,
   allowedOrigin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:3000',
 });
 server.listen(port, '127.0.0.1', () => {

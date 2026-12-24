@@ -1,43 +1,48 @@
 import { formatAmount } from './formatAmount';
-import { MATCH_DURATION_SECONDS } from '../config';
-import { hasMatchDurationElapsed } from '../spawn/hasMatchDurationElapsed';
-import type { Entity } from '../types';
-import { shouldTriggerGameOver } from './createGameOverModal';
+import type { MapScore } from '../match/matchProgress';
 
-export type VictoryStats = {
+export type ResultKind = 'defeat' | 'disconnected' | 'victory' | 'map';
+
+export type ResultStats = {
   waveReached: number;
-  totalWaves: number;
+  score: number | null;
   enemiesDefeated: number;
-  totalResources: number;
   durationSeconds: number;
+  mapScores: MapScore[];
 };
 
-export type VictoryModal = {
+export type ResultModal = {
   element: HTMLElement;
-  show: (stats: VictoryStats) => void;
-  setSaveStatus: (message: string) => void;
+  show: (kind: ResultKind, stats: ResultStats, status: string, nextMap?: string) => void;
   hide: () => void;
-  isVisible: () => boolean;
-  destroy: () => void;
 };
 
-export function shouldTriggerVictory(
-  elapsedSeconds: number,
-  durationSeconds: number,
-  entities: Entity[],
-): boolean {
-  return (
-    hasMatchDurationElapsed(elapsedSeconds, durationSeconds) &&
-    !shouldTriggerGameOver(entities)
-  );
+const ICONS: Record<ResultKind, string> = {
+  defeat: '<path d="M6 6 L18 18 M18 6 L6 18" stroke-linecap="square" />',
+  disconnected: '<path d="M6 6 L18 18 M18 6 L6 18" stroke-linecap="square" />',
+  victory: '<path d="M5 12.5 L10 17.5 L19 7.5" stroke-linecap="square" stroke-linejoin="miter" />',
+  map: '<path d="M5 12.5 L10 17.5 L19 7.5" stroke-linecap="square" stroke-linejoin="miter" />',
+};
+
+export function formatDuration(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 }
 
-export function createVictoryModal(onRestart: () => void): VictoryModal {
+export function getMapScoreCells(map: MapScore): string[] {
+  return [
+    map.mapName,
+    `Tài nguyên ${formatAmount(map.resourceScore)}`,
+    `Thời gian ${formatDuration(map.durationSeconds)} (×${map.timeFactor.toFixed(2)})`,
+    `${formatAmount(map.score)} điểm`,
+  ];
+}
+
+export function createResultModal(onExit: () => void): ResultModal {
   const overlay = document.createElement('div');
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-labelledby', 'victory-title');
-  overlay.dataset.testid = 'victory-modal';
+  overlay.setAttribute('aria-labelledby', 'result-title');
+  overlay.dataset.testid = 'result-modal';
   overlay.style.position = 'fixed';
   overlay.style.inset = '0';
   overlay.style.display = 'none';
@@ -68,17 +73,27 @@ export function createVictoryModal(onRestart: () => void): VictoryModal {
   header.style.padding = 'clamp(28px, 5.2vh, 58px) 24px clamp(24px, 4vh, 46px)';
   header.style.borderBottom = '1px solid #3C404D';
   header.style.gap = 'clamp(10px, 1.4vh, 16px)';
-  header.innerHTML = `
-    <div style="width:clamp(54px,6.4vh,74px);height:clamp(54px,6.4vh,74px);background:#262932;border:2px solid #6EE06E;display:flex;align-items:center;justify-content:center;">
-      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#6EE06E" stroke-width="2.8" aria-hidden="true">
-        <path d="M5 12.5 L10 17.5 L19 7.5" stroke-linecap="square" stroke-linejoin="miter" />
+  const renderHeader = (kind: ResultKind, nextMap: string) => {
+    const color = kind === 'defeat' || kind === 'disconnected' ? '#FF5B5B' : '#6EE06E';
+    const subtitles: Record<ResultKind, string> = {
+      defeat: 'Nhà chính đã bị phá hủy',
+      disconnected: 'Mất kết nối tới máy chủ',
+      victory: 'Đã hoàn thành tất cả map',
+      map: `Map tiếp theo: ${nextMap}`,
+    };
+    header.innerHTML = `
+    <div style="width:clamp(54px,6.4vh,74px);height:clamp(54px,6.4vh,74px);background:#262932;border:2px solid ${color};display:flex;align-items:center;justify-content:center;">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.8" aria-hidden="true">
+        ${ICONS[kind]}
       </svg>
     </div>
-    <h1 id="victory-title" style="margin:0;font-size:clamp(32px,4.4vh,50px);font-weight:700;line-height:1.15;letter-spacing:0.02em;color:#FFD37F;text-wrap:balance;">KẾT QUẢ</h1>
-    <p style="margin:0;font-size:clamp(14px,1.7vh,18px);color:#C3C8D2;">Đã bảo vệ nhà chính đủ ${Math.floor(
-      MATCH_DURATION_SECONDS / 60,
-    )} phút</p>
+    <h1 id="result-title" style="margin:0;font-size:clamp(32px,4.4vh,50px);font-weight:700;line-height:1.15;letter-spacing:0.02em;color:#FFD37F;text-wrap:balance;">${
+      kind === 'map' ? 'HOÀN THÀNH MAP' : 'KẾT QUẢ'
+    }</h1>
+    <p style="margin:0;font-size:clamp(14px,1.7vh,18px);color:#C3C8D2;"></p>
   `;
+    header.lastElementChild!.textContent = subtitles[kind];
+  };
 
   const statsGrid = document.createElement('div');
   statsGrid.style.width = '100%';
@@ -119,10 +134,14 @@ export function createVictoryModal(onRestart: () => void): VictoryModal {
   };
 
   const waveStat = makeStatTile('WAVE', true);
-  const resourceStat = makeStatTile('TÀI NGUYÊN', true);
+  const scoreStat = makeStatTile('ĐIỂM', true);
   const killsStat = makeStatTile('ĐỊCH ĐÃ HẠ', true);
   const durationStat = makeStatTile('THỜI GIAN', false);
-  statsGrid.append(waveStat.box, resourceStat.box, killsStat.box, durationStat.box);
+  statsGrid.append(waveStat.box, scoreStat.box, killsStat.box, durationStat.box);
+
+  const mapRows = document.createElement('div');
+  mapRows.style.backgroundColor = '#22252E';
+  mapRows.style.fontSize = 'clamp(12px, 1.5vh, 15px)';
 
   const saveStatus = document.createElement('p');
   saveStatus.setAttribute('role', 'status');
@@ -166,13 +185,13 @@ export function createVictoryModal(onRestart: () => void): VictoryModal {
 
   const triggerExit = () => {
     exitButton.blur();
-    onRestart();
+    onExit();
   };
 
   exitButton.addEventListener('click', triggerExit);
 
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (overlay.style.display === 'none') {
+    if (overlay.style.display === 'none' || exitButton.style.display === 'none') {
       return;
     }
     if (event.key === 'Enter' || event.key === ' ') {
@@ -182,32 +201,39 @@ export function createVictoryModal(onRestart: () => void): VictoryModal {
   };
   window.addEventListener('keydown', handleKeyDown);
 
-  card.append(header, statsGrid, saveStatus, exitButton);
+  card.append(header, statsGrid, mapRows, saveStatus, exitButton);
   overlay.appendChild(card);
 
   return {
     element: overlay,
-    show(stats: VictoryStats) {
-      waveStat.valueEl.textContent = `${Math.round(stats.waveReached)}`;
-      resourceStat.valueEl.textContent = formatAmount(Math.round(stats.totalResources));
-      killsStat.valueEl.textContent = `${Math.round(stats.enemiesDefeated)}`;
-      durationStat.valueEl.textContent = `${Math.floor(stats.durationSeconds / 60)}:${String(
-        Math.floor(stats.durationSeconds % 60),
-      ).padStart(2, '0')}`;
+    show(kind, stats, status, nextMap = '') {
+      renderHeader(kind, nextMap);
+      waveStat.valueEl.textContent = `${stats.waveReached}`;
+      scoreStat.valueEl.textContent = stats.score === null ? '--' : formatAmount(stats.score);
+      killsStat.valueEl.textContent = `${stats.enemiesDefeated}`;
+      durationStat.valueEl.textContent = formatDuration(stats.durationSeconds);
+      mapRows.replaceChildren(
+        ...stats.mapScores.map((map) => {
+          const row = document.createElement('div');
+          row.style.display = 'grid';
+          row.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
+          row.style.padding = '10px 12px';
+          row.style.borderTop = '1px solid #3C404D';
+          row.style.textAlign = 'center';
+          for (const text of getMapScoreCells(map)) {
+            const cell = document.createElement('span');
+            cell.textContent = text;
+            row.append(cell);
+          }
+          return row;
+        }),
+      );
+      saveStatus.textContent = status;
+      exitButton.style.display = kind === 'map' ? 'none' : 'block';
       overlay.style.display = 'flex';
-    },
-    setSaveStatus(message: string) {
-      saveStatus.textContent = message;
     },
     hide() {
       overlay.style.display = 'none';
-    },
-    isVisible() {
-      return overlay.style.display !== 'none';
-    },
-    destroy() {
-      window.removeEventListener('keydown', handleKeyDown);
-      overlay.remove();
     },
   };
 }

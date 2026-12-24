@@ -13,7 +13,7 @@ function readUnit(value: unknown, label: string): EnemyKind {
 }
 
 export function parseScriptMap(raw: unknown, spawnFrameCount: number): ScriptMap {
-  const data = readObject(raw, 'scriptmap', ['wavespawn', 'wavetime', 'score']);
+  const data = readObject(raw, 'scriptmap', ['wavespawn', 'startlevel', 'wavetime', 'score']);
   const waveSpawn = readObject(data.wavespawn, 'wavespawn', ['spawngroup', 'spawnnode', 'waveend']);
   const waveEnd = readObject(waveSpawn.waveend, 'waveend', ['number']);
   const waveTime = readObject(data.wavetime, 'wavetime', ['first', 'space']);
@@ -60,6 +60,7 @@ export function parseScriptMap(raw: unknown, spawnFrameCount: number): ScriptMap
     groups,
     nodes,
     waveEnd: readPositiveInt(waveEnd.number, 'waveend number'),
+    startLevel: readNumber(data.startlevel ?? 0, 'startlevel'),
     firstWaveSeconds: readNumber(waveTime.first, 'wavetime first'),
     waveSpaceSeconds: readPositive(waveTime.space, 'wavetime space'),
     score: {

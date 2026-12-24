@@ -205,6 +205,13 @@
   gap: 12px;
   overflow: auto;
 }
+.mode-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.mode-tabs[hidden],
+.choice-list[hidden],
 .lobby-view[hidden],
 .leaderboard-scroll[hidden],
 .account-form[hidden],

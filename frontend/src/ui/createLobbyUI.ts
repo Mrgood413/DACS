@@ -1,10 +1,12 @@
 import { formatAmount } from '../hud/formatAmount';
 import { login, logout, register, restoreSession, type Account } from '../api/auth';
+import { loadMap } from '../api/gameMap';
 import { getMaps, type MapSummary } from '../api/maps';
 import { getLeaderboard, type LeaderboardEntry } from '../api/matches';
 import { createSettingsModal } from '../hud/createSettingsModal';
-import type { ScriptMap } from '../spawn/types';
-import type { EnvironmentMap } from '../types';
+import type { Modes } from '../match/matchRules';
+import { formatDuration } from '../hud/createResultModal';
+import type { GameMode } from '../sim/gameState';
 import { createMapDetails } from './createMapDetails';
 
 export type LobbyUI = {
@@ -12,15 +14,17 @@ export type LobbyUI = {
   showStart: () => void;
   showLobby: () => void;
   hide: () => void;
-  setReady: (ready: boolean) => void;
-  setMapDetails: (map: EnvironmentMap, script: ScriptMap) => void;
 };
 
+export type MatchStart = { mode: GameMode; mapId: string };
+
 const GUEST_NAME = 'noname';
+const MODES: GameMode[] = ['survival', 'endless'];
+const MODE_NAMES: Record<GameMode, string> = { survival: 'SINH TỒN', endless: 'VÔ TẬN' };
 
 type LobbyView = 'leaderboard' | 'create' | 'account';
 
-export function createLobbyUI(onStart: (playerName: string, mapName: string) => void): LobbyUI {
+export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
   const element = document.createElement('main');
   element.className = 'lobby-shell';
   element.setAttribute('aria-label', 'DACS game lobby');
@@ -94,6 +98,8 @@ export function createLobbyUI(onStart: (playerName: string, mapName: string) => 
   const lobbyStatus = document.createElement('p');
   lobbyStatus.className = 'lobby-status';
   lobbyStatus.setAttribute('role', 'status');
+  const leaderboardTabs = document.createElement('div');
+  leaderboardTabs.className = 'mode-tabs';
   const tableWrapper = document.createElement('div');
   tableWrapper.className = 'leaderboard-scroll';
   const table = document.createElement('table');
@@ -103,7 +109,7 @@ export function createLobbyUI(onStart: (playerName: string, mapName: string) => 
       <tr>
         <th scope="col">#</th>
         <th scope="col">NGƯỜI CHƠI</th>
-        <th scope="col">TÀI NGUYÊN</th>
+        <th scope="col">ĐIỂM</th>
         <th scope="col">KẾT QUẢ</th>
         <th scope="col">THỜI GIAN</th>
         <th scope="col">HOÀN THÀNH</th>
@@ -124,18 +130,12 @@ export function createLobbyUI(onStart: (playerName: string, mapName: string) => 
   modeHeading.textContent = 'CHẾ ĐỘ';
   const modeList = document.createElement('div');
   modeList.className = 'choice-list';
-  const endlessButton = document.createElement('button');
-  endlessButton.className = 'button button-choice';
-  endlessButton.type = 'button';
-  endlessButton.setAttribute('aria-pressed', 'true');
-  endlessButton.textContent = 'ENDLESS — wave lặp lại đến khi thua';
-  modeList.append(endlessButton);
   const playButton = document.createElement('button');
   playButton.className = 'button button-primary';
   playButton.type = 'button';
   const createChoices = document.createElement('div');
   createChoices.className = 'create-column';
-  createChoices.append(mapHeading, mapList, modeHeading, modeList, playButton);
+  createChoices.append(modeHeading, modeList, mapHeading, mapList, playButton);
   const mapDetails = document.createElement('div');
   mapDetails.className = 'create-column map-details';
   createView.append(createChoices, mapDetails);
@@ -175,22 +175,18 @@ export function createLobbyUI(onStart: (playerName: string, mapName: string) => 
   logoutButton.textContent = 'ĐĂNG XUẤT';
   accountView.append(accountForm, logoutButton);
 
-  informationPanel.append(leaderboardTitle, currentPlayer, lobbyStatus, tableWrapper, createView, accountView);
+  informationPanel.append(leaderboardTitle, currentPlayer, lobbyStatus, leaderboardTabs, tableWrapper, createView, accountView);
   lobbyScreen.append(sidebar, informationPanel);
   element.append(startScreen, lobbyScreen, settingsModal.element);
 
-  let gameReady = false;
   let currentName = GUEST_NAME;
   let account: Account | null = null;
   let view: LobbyView = 'leaderboard';
   let maps: MapSummary[] = [];
+  let modes: Modes = { survival: [], endless: [] };
   let selectedMapId = '';
-
-  function formatDuration(seconds: number): string {
-    const minutes = Math.floor(seconds / 60);
-    const remainder = Math.floor(seconds % 60);
-    return `${minutes}:${String(remainder).padStart(2, '0')}`;
-  }
+  let selectedMode: GameMode = 'survival';
+  let leaderboardMode: GameMode = 'survival';
 
   function addCell(row: HTMLTableRowElement, text: string, className = ''): void {
     const cell = document.createElement('td');
@@ -201,6 +197,32 @@ export function createLobbyUI(onStart: (playerName: string, mapName: string) => 
     row.append(cell);
   }
 
+  function getResultText(entry: LeaderboardEntry): string {
+    return entry.outcome === 'victory' ? 'HOÀN THÀNH' : `${entry.mapReached} · WAVE ${entry.waveReached}`;
+  }
+
+  function createChoice(text: string, selected: boolean, onSelect: () => void): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.className = 'button button-choice';
+    button.type = 'button';
+    button.setAttribute('aria-pressed', String(selected));
+    button.textContent = text;
+    button.addEventListener('click', onSelect);
+    return button;
+  }
+
+  function renderLeaderboardTabs(): void {
+    leaderboardTabs.replaceChildren(
+      ...MODES.map((mode) =>
+        createChoice(MODE_NAMES[mode], mode === leaderboardMode, () => {
+          leaderboardMode = mode;
+          renderLeaderboardTabs();
+          void refreshLeaderboard();
+        }),
+      ),
+    );
+  }
+
   function renderLeaderboard(entries: LeaderboardEntry[]): void {
     tableBody.replaceChildren();
     for (const [index, entry] of entries.entries()) {
@@ -209,7 +231,7 @@ export function createLobbyUI(onStart: (playerName: string, mapName: string) => 
       addCell(row, entry.playerName);
       addCell(row, formatAmount(entry.score), 'leaderboard-score');
       (row.lastElementChild as HTMLElement).title = entry.score.toLocaleString();
-      addCell(row, `WAVE ${entry.waveReached}`, 'leaderboard-score');
+      addCell(row, getResultText(entry), 'leaderboard-score');
       addCell(row, formatDuration(entry.durationSeconds));
       addCell(row, new Date(entry.finishedAt).toLocaleString());
       tableBody.append(row);
@@ -219,9 +241,10 @@ export function createLobbyUI(onStart: (playerName: string, mapName: string) => 
 
   async function refreshLeaderboard(): Promise<void> {
     lobbyStatus.textContent = 'Đang tải bảng điểm...';
+    const mode = leaderboardMode;
     try {
-      const entries = await getLeaderboard();
-      if (view === 'leaderboard') {
+      const entries = await getLeaderboard(mode);
+      if (view === 'leaderboard' && mode === leaderboardMode) {
         renderLeaderboard(entries);
       }
     } catch (error) {
@@ -232,38 +255,68 @@ export function createLobbyUI(onStart: (playerName: string, mapName: string) => 
     }
   }
 
-  function updatePlayButton(): void {
-    const ready = gameReady && selectedMapId !== '';
-    playButton.disabled = !ready;
-    playButton.textContent = gameReady ? 'VÀO TRẬN' : 'ĐANG TẢI...';
+  function getStartMapId(): string {
+    return selectedMode === 'survival' ? (modes.survival[0] ?? '') : selectedMapId;
   }
 
-  function renderMaps(): void {
-    mapList.replaceChildren(
-      ...maps.map((map) => {
-        const button = document.createElement('button');
-        button.className = 'button button-choice';
-        button.type = 'button';
-        button.setAttribute('aria-pressed', String(map.id === selectedMapId));
-        button.textContent = `${map.name} — ${map.width}×${map.height}, ${map.waves} wave`;
-        button.addEventListener('click', () => {
-          selectedMapId = map.id;
-          renderMaps();
-        });
-        return button;
-      }),
+  function renderChoices(): void {
+    const descriptions: Record<GameMode, string> = {
+      survival: modes.survival.join(' → '),
+      endless: 'wave tăng mãi đến khi thua',
+    };
+    modeList.replaceChildren(
+      ...MODES.map((mode) =>
+        createChoice(`${MODE_NAMES[mode]} — ${descriptions[mode]}`, mode === selectedMode, () => {
+          selectedMode = mode;
+          renderChoices();
+        }),
+      ),
     );
-    updatePlayButton();
+    mapHeading.hidden = selectedMode === 'survival';
+    mapList.hidden = selectedMode === 'survival';
+    mapList.replaceChildren(
+      ...maps
+        .filter((map) => modes.endless.includes(map.id))
+        .map((map) =>
+          createChoice(`${map.name} — ${map.width}×${map.height}`, map.id === selectedMapId, () => {
+            selectedMapId = map.id;
+            renderChoices();
+          }),
+        ),
+    );
+    void refreshMapDetails();
+  }
+
+  async function refreshMapDetails(): Promise<void> {
+    const id = getStartMapId();
+    playButton.disabled = true;
+    playButton.textContent = 'ĐANG TẢI...';
+    if (id === '') {
+      return;
+    }
+    try {
+      const { gameMap, script } = await loadMap(id);
+      if (id === getStartMapId()) {
+        mapDetails.replaceChildren(...createMapDetails(gameMap.environment, script));
+        playButton.disabled = false;
+        playButton.textContent = 'VÀO TRẬN';
+      }
+    } catch (error) {
+      if (view === 'create') {
+        lobbyStatus.textContent =
+          error instanceof Error ? `Không thể tải map: ${error.message}` : 'Không thể tải map.';
+      }
+    }
   }
 
   async function refreshMaps(): Promise<void> {
     lobbyStatus.textContent = 'Đang tải danh sách map...';
     try {
-      maps = await getMaps();
-      if (!maps.some((map) => map.id === selectedMapId)) {
-        selectedMapId = maps[0]?.id ?? '';
+      ({ maps, modes } = await getMaps());
+      if (!modes.endless.includes(selectedMapId)) {
+        selectedMapId = modes.endless[0] ?? '';
       }
-      renderMaps();
+      renderChoices();
       if (view === 'create') {
         lobbyStatus.textContent = maps.length === 0 ? 'Chưa có map nào' : '';
       }
@@ -291,6 +344,7 @@ export function createLobbyUI(onStart: (playerName: string, mapName: string) => 
       account: account ? 'TÀI KHOẢN' : 'ĐĂNG NHẬP / ĐĂNG KÝ',
     };
     leaderboardTitle.textContent = titles[next];
+    leaderboardTabs.hidden = next !== 'leaderboard';
     tableWrapper.hidden = next !== 'leaderboard';
     createView.hidden = next !== 'create';
     accountView.hidden = next !== 'account';
@@ -325,11 +379,8 @@ export function createLobbyUI(onStart: (playerName: string, mapName: string) => 
   createButton.addEventListener('click', () => showView('create'));
   accountButton.addEventListener('click', () => showView('account'));
   playButton.addEventListener('click', () => {
-    const map = maps.find((item) => item.id === selectedMapId);
-    if (gameReady && map) {
-      element.classList.remove('is-visible');
-      onStart(currentName, map.name);
-    }
+    element.classList.remove('is-visible');
+    onStart({ mode: selectedMode, mapId: getStartMapId() });
   });
   accountForm.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -359,7 +410,8 @@ export function createLobbyUI(onStart: (playerName: string, mapName: string) => 
   });
   settingsButton.addEventListener('click', () => settingsModal.show());
 
-  updatePlayButton();
+  renderLeaderboardTabs();
+  renderChoices();
   void restoreSession()
     .then((restored) => {
       if (restored) {
@@ -375,13 +427,6 @@ export function createLobbyUI(onStart: (playerName: string, mapName: string) => 
     showLobby,
     hide() {
       element.classList.remove('is-visible');
-    },
-    setMapDetails(map, script) {
-      mapDetails.replaceChildren(...createMapDetails(map, script));
-    },
-    setReady(ready) {
-      gameReady = ready;
-      updatePlayButton();
     },
   };
 }

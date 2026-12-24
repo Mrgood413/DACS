@@ -27,9 +27,22 @@ describe('createWaveHUD', () => {
     expect(rect.width).toBe(120);
   });
 
-  it('hiện wave và đồng hồ đếm ngược tới wave kế', () => {
-    expect(getWaveHUDTexts(null)).toEqual({ wave: 'Wave: --', timer: 'Time: --:--' });
-    expect(getWaveHUDTexts({ number: 0, countdown: 120 })).toEqual({ wave: 'Wave: 1', timer: 'Bắt đầu sau: 2:00' });
-    expect(getWaveHUDTexts({ number: 7, countdown: 9 })).toEqual({ wave: 'Wave: 7', timer: 'Wave tiếp: 0:09' });
+  it('sinh tồn hiện map và wave trên tổng, wave cuối nhắc diệt hết quái', () => {
+    const info = { mode: 'survival' as const, mapName: 'map-1', mapIndex: 0, mapCount: 2, waveEnd: 15, score: 1200 };
+    expect(getWaveHUDTexts({ ...info, wave: { number: 0, countdown: 120 } })).toEqual({
+      wave: 'map-1 (1/2) · Wave: 1/15',
+      timer: 'Bắt đầu sau: 2:00',
+      score: 'Điểm: 1.2k',
+    });
+    expect(getWaveHUDTexts({ ...info, wave: { number: 15, countdown: 0 } }).timer).toBe('Wave cuối: diệt hết quái');
+  });
+
+  it('vô tận hiện số wave và đồng hồ tới wave kế, kể cả khi qua waveend', () => {
+    const info = { mode: 'endless' as const, mapName: 'map-2', mapIndex: 0, mapCount: 1, waveEnd: 15, score: 0 };
+    expect(getWaveHUDTexts({ ...info, wave: { number: 20, countdown: 9 } })).toEqual({
+      wave: 'map-2 · Wave: 20',
+      timer: 'Wave tiếp: 0:09',
+      score: 'Điểm: 0',
+    });
   });
 });

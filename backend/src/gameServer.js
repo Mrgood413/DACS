@@ -1,5 +1,6 @@
 import { WebSocketServer } from 'ws';
 import { GUEST_NAME } from './accounts.js';
+import { isGameMode } from './leaderboard.js';
 import { registerTypeScriptResolver } from './registerTs.js';
 import { validateMatch } from './validateMatch.js';
 
@@ -15,28 +16,22 @@ function frontendModule(path) {
   return new URL(`../../frontend/src/${path}.ts`, import.meta.url).href;
 }
 
-export async function createGameServer({ server, matchStore, accounts, bundle, maps = [], allowedOrigin }) {
+export async function createGameServer({ server, matchStore, accounts, catalog, allowedOrigin }) {
   registerTypeScriptResolver();
-  const [{ createGameState, stepGame, getTotalCoreResources }, commands, snapshot, cheat, config] =
-    await Promise.all([
-      import(frontendModule('sim/gameState')),
-      import(frontendModule('sim/commands')),
-      import(frontendModule('sim/snapshot')),
-      import(frontendModule('cheat/isCheatPlayer')),
-      import(frontendModule('config')),
-    ]);
+  const [{ stepGame }, progress, commands, snapshot, cheat] = await Promise.all([
+    import(frontendModule('sim/gameState')),
+    import(frontendModule('match/matchProgress')),
+    import(frontendModule('sim/commands')),
+    import(frontendModule('sim/snapshot')),
+    import(frontendModule('cheat/isCheatPlayer')),
+  ]);
 
-  const { map: parsedMap, script, difficulty } = bundle;
+  const { bundles, modes, scoring } = catalog;
   const allowedOrigins = new Set(
     (allowedOrigin ?? 'http://localhost:3000,http://127.0.0.1:3000').split(',').map((value) => value.trim()),
   );
   const sessions = new Set();
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
-
-  function resolveMapName(mapId) {
-    const known = maps.find((item) => item.id === mapId);
-    return known ? known.name : parsedMap.mapId ?? mapId;
-  }
 
   function send(ws, message) {
     if (ws.readyState === ws.OPEN) {
@@ -44,25 +39,18 @@ export async function createGameServer({ server, matchStore, accounts, bundle, m
     }
   }
 
-  function createSession(ws, user, mapId) {
+  function createSession(ws, user, mode, mapIds) {
     const isCheat = cheat.isCheatPlayer(user.name);
-    const state = createGameState({
-      map: parsedMap.environment,
-      corePosition: parsedMap.corePosition,
-      spawnNodeGroups: parsedMap.spawnNodeGroups,
-      script,
-      difficulty,
-      cheat: isCheat,
-    });
+    const match = progress.createMatch({ mode, mapIds, bundles, scoring, cheat: isCheat });
     const encoder = snapshot.createSnapshotEncoder();
     const session = {
       ws,
       user,
-      mapName: resolveMapName(mapId),
-      state,
+      match,
       encoder,
       isCheat,
       begun: false,
+      changingMap: false,
       running: false,
       finished: false,
       view: null,
@@ -85,13 +73,14 @@ export async function createGameServer({ server, matchStore, accounts, bundle, m
     if (session.ws.bufferedAmount > MAX_BUFFERED_BYTES) {
       return;
     }
-    const encoded = session.encoder.encode(session.state, { full, view: session.view });
+    const encoded = session.encoder.encode(session.match.state, { full, view: session.view });
     encoded.events = takeEvents(session);
+    encoded.score = progress.getLiveScore(session.match);
     send(session.ws, encoded);
   }
 
   function collectEvents(session) {
-    const events = session.state.events;
+    const events = session.match.state.events;
     session.pendingEvents.muzzles.push(...events.muzzles);
     session.pendingEvents.chains.push(...events.chains);
     session.pendingEvents.hits.push(...events.hits);
@@ -105,13 +94,14 @@ export async function createGameServer({ server, matchStore, accounts, bundle, m
     const now = performance.now();
     session.accumulator += Math.min((now - session.lastLoop) / 1000, 0.25);
     session.lastLoop = now;
+    const { state } = session.match;
     let steps = 0;
     while (session.accumulator >= STEP_SECONDS && steps < MAX_STEPS_PER_LOOP) {
-      stepGame(session.state, STEP_SECONDS);
+      stepGame(state, STEP_SECONDS);
       collectEvents(session);
       session.accumulator -= STEP_SECONDS;
       steps += 1;
-      if (session.state.outcome !== 'playing') {
+      if (state.outcome !== 'playing') {
         break;
       }
     }
@@ -121,13 +111,31 @@ export async function createGameServer({ server, matchStore, accounts, bundle, m
     if (steps > 0) {
       sendSnapshot(session);
     }
-    if (session.state.outcome !== 'playing') {
+    if (state.outcome === 'defeat') {
       void finish(session, 'defeat');
+    } else if (state.outcome === 'complete') {
+      finishMap(session);
     }
   }
 
+  function finishMap(session) {
+    const { match } = session;
+    setRunning(session, false);
+    const completed = progress.completeMap(match);
+    if (!progress.goToNextMap(match)) {
+      void finish(session, 'victory');
+      return;
+    }
+    session.changingMap = true;
+    session.view = null;
+    takeEvents(session);
+    const { mapIndex, mapIds } = match;
+    send(session.ws, { t: 'map', mapId: mapIds[mapIndex], mapIndex, mapCount: mapIds.length, completed });
+    sendSnapshot(session, true);
+  }
+
   function setRunning(session, running) {
-    if (session.finished || !session.begun || session.running === running) {
+    if (session.finished || !session.begun || session.changingMap || session.running === running) {
       return;
     }
     session.running = running;
@@ -155,33 +163,17 @@ export async function createGameServer({ server, matchStore, accounts, bundle, m
     if (!session.begun) {
       return;
     }
-    const { state } = session;
-    state.outcome = 'defeat';
-    const stats = {
-      waveReached: state.waveNumber,
-      totalWaves: script.waveEnd,
-      enemiesDefeated: state.enemiesDefeated,
-      totalResources: getTotalCoreResources(state),
-      durationSeconds: Math.floor(state.elapsedSeconds),
-    };
+    const outcome = reason === 'victory' ? 'victory' : 'defeat';
+    const { state } = session.match;
+    state.outcome = outcome === 'victory' ? 'complete' : 'defeat';
+    const stats = progress.getMatchSummary(session.match);
     let saveStatus = 'skipped';
     let saveMessage = '';
     if (session.isCheat) {
       saveStatus = 'cheat';
     } else {
       try {
-        const match = validateMatch({
-          playerName: session.user.name,
-          mapName: session.mapName,
-          outcome: 'defeat',
-          durationSeconds: stats.durationSeconds,
-          resources: {
-            copper: state.coreResources.get(config.ITEM_COPPER) ?? 0,
-            iron: state.coreResources.get(config.ITEM_IRON) ?? 0,
-          },
-          waveReached: stats.waveReached,
-          enemiesDefeated: stats.enemiesDefeated,
-        });
+        const match = validateMatch({ ...stats, playerName: session.user.name, outcome });
         await matchStore.insert(match);
         saveStatus = 'saved';
       } catch (error) {
@@ -193,7 +185,7 @@ export async function createGameServer({ server, matchStore, accounts, bundle, m
     if (reason !== 'disconnect') {
       sendSnapshot(session);
     }
-    send(session.ws, { t: 'over', reason, outcome: 'defeat', stats, save: saveStatus, message: saveMessage });
+    send(session.ws, { t: 'over', reason, outcome, stats, save: saveStatus, message: saveMessage });
   }
 
   async function handleStart(ws, current, message) {
@@ -210,15 +202,16 @@ export async function createGameServer({ server, matchStore, accounts, bundle, m
         return;
       }
     }
-    const mapId = typeof message.mapId === 'string' ? message.mapId : parsedMap.mapId;
-    if (mapId !== undefined && parsedMap.mapId !== undefined && mapId !== parsedMap.mapId) {
-      send(ws, { t: 'error', message: 'Map không tồn tại.' });
+    const mode = message.mode ?? 'endless';
+    const mapIds = mode === 'survival' ? modes.survival : [message.mapId ?? modes.endless[0]];
+    if (!isGameMode(mode) || !mapIds.every((id) => modes[mode].includes(id))) {
+      send(ws, { t: 'error', message: 'Chế độ chơi hoặc map không tồn tại.' });
       return;
     }
-    const session = createSession(ws, user, mapId ?? '');
+    const session = createSession(ws, user, mode, mapIds);
     current.session = session;
     sessions.add(session);
-    send(ws, { t: 'ready', player: user.name, cheat: session.isCheat });
+    send(ws, { t: 'ready', player: user.name, cheat: session.isCheat, mapCount: mapIds.length });
     sendSnapshot(session, true);
   }
 
@@ -242,8 +235,9 @@ export async function createGameServer({ server, matchStore, accounts, bundle, m
     }
     switch (message.t) {
       case 'begin':
-        if (!session.begun) {
+        if (!session.begun || session.changingMap) {
           session.begun = true;
+          session.changingMap = false;
           setRunning(session, true);
         }
         break;
@@ -255,7 +249,7 @@ export async function createGameServer({ server, matchStore, accounts, bundle, m
         break;
       case 'cmd':
         if (session.running) {
-          commands.applyCommand(session.state, message.c);
+          commands.applyCommand(session.match.state, message.c);
         }
         break;
       case 'view': {

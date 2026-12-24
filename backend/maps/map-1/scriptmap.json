@@ -2,7 +2,7 @@
   "wavespawn": {
     "spawngroup": [
       { "typeunit": "spider", "begin": 1, "space": 1, "amount": 1, "scaling": 2, "max": 12 },
-      { "typeunit": "small_spider", "begin": 4, "space": 2, "amount": 2, "scaling": 1, "max": 20 }
+      { "typeunit": "small_spider", "begin": 5, "space": 2, "amount": 2, "scaling": 1, "max": 20 }
     ],
     "spawnnode": [
       { "node": 1 }

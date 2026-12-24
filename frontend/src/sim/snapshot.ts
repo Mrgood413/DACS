@@ -13,6 +13,7 @@ export type Snapshot = {
   outcome: GameState['outcome'];
   elapsed: number;
   defeated: number;
+  score?: number;
   resources: Array<[number, number]>;
   entities: WireEntity[];
   removed: number[];
@@ -33,6 +34,7 @@ const SERVER_ONLY_FIELDS = new Set([
   'enemyTargetId',
   'enemyDamageScale',
   'enemyRadius',
+  'enemyStuckSeconds',
   'enemySpawnNodeId',
   'enemySpawnDirection',
   'steered',

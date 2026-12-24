@@ -1,7 +1,9 @@
 import { DRONE_SPEED, isEnemyType, ITEM_COPPER, ITEM_IRON, CHEAT_RESOURCE_AMOUNT, BUILDING_CORE } from '../config';
 import { applyBuildQueues } from '../building/applyBuildQueues';
+import { depositCargo } from '../building/mining';
 import { createStartingEntities } from '../entity/createStartingEntities';
 import { updateEnemyAI } from '../enemy/enemyAI';
+import { pushStuckEnemy } from '../enemy/pushStuckEnemy';
 import { updateBullets, type BulletHit } from '../logistics/updateBullets';
 import { updateConveyors } from '../logistics/updateConveyors';
 import { updateDrills } from '../logistics/updateDrills';
@@ -28,7 +30,9 @@ import type {
   Point,
 } from '../types';
 
-export type SimOutcome = 'playing' | 'defeat';
+export type GameMode = 'survival' | 'endless';
+
+export type SimOutcome = 'playing' | 'defeat' | 'complete';
 
 export type SimEvents = {
   muzzles: MuzzleShot[];
@@ -42,6 +46,7 @@ export type PowerLink = ReturnType<typeof updatePowerGrid>['links'][number];
 export type SpawnQueue = { nodeId: number; strip: SpawnStrip; enemies: QueuedEnemy[] };
 
 export type GameState = {
+  mode: GameMode;
   map: EnvironmentMap;
   corePosition: Point;
   cheat: boolean;
@@ -50,6 +55,7 @@ export type GameState = {
   sinkingItems: SinkingItem[];
   drillAccumulators: DrillAccumulators;
   coreResources: CoreResources;
+  delivered: CoreResources;
   bullets: Bullet[];
   nextBulletId: { current: number };
   moveOrders: MoveOrders;
@@ -67,6 +73,7 @@ export type GameState = {
 };
 
 export type GameStateInit = {
+  mode: GameMode;
   map: EnvironmentMap;
   corePosition: Point;
   spawnNodeGroups: SpawnNodeGroup[];
@@ -81,6 +88,7 @@ function createEmptyEvents(): SimEvents {
 
 export function createGameState(init: GameStateInit): GameState {
   const state: GameState = {
+    mode: init.mode,
     map: init.map,
     corePosition: init.corePosition,
     cheat: init.cheat,
@@ -89,6 +97,7 @@ export function createGameState(init: GameStateInit): GameState {
     sinkingItems: [],
     drillAccumulators: new Map(),
     coreResources: new Map(),
+    delivered: new Map(),
     bullets: [],
     nextBulletId: { current: 1 },
     moveOrders: new Map(),
@@ -162,10 +171,15 @@ export function stepGame(state: GameState, deltaSeconds: number): void {
     state.drillAccumulators.delete(removedId);
   }
 
+  const stored = new Map(state.coreResources);
+  depositCargo(entities, state.coreResources);
   updateDrills(entities, map, state.drillAccumulators, state.conveyorItems, deltaSeconds);
   updateConveyors(entities, state.conveyorItems, state.coreResources, deltaSeconds, state.sinkingItems);
   updateJunctions(entities, state.conveyorItems, state.coreResources, deltaSeconds, state.sinkingItems);
   updateRouters(entities, state.conveyorItems, deltaSeconds, state.coreResources);
+  for (const [item, amount] of state.coreResources) {
+    state.delivered.set(item, (state.delivered.get(item) ?? 0) + amount - (stored.get(item) ?? 0));
+  }
   updatePowerGrid(entities, state.cheat, map);
   const turretUpdate = updateTurrets(entities, deltaSeconds, state.bullets, state.nextBulletId, map);
   const bulletHits: BulletHit[] = [];
@@ -184,6 +198,7 @@ export function stepGame(state: GameState, deltaSeconds: number): void {
         state.conveyorItems.delete(destroyedId);
         state.drillAccumulators.delete(destroyedId);
       }
+      pushStuckEnemy(enemy, state.corePosition, deltaSeconds);
     }
   }
   refillCheatResources(state);
@@ -200,15 +215,32 @@ export function stepGame(state: GameState, deltaSeconds: number): void {
 
   if (isCoreDestroyed(entities)) {
     state.outcome = 'defeat';
+  } else if (isMapComplete(state)) {
+    state.outcome = 'complete';
   }
+}
+
+function isLastWave(state: GameState): boolean {
+  return state.mode === 'survival' && state.waveNumber >= state.script.waveEnd;
+}
+
+function isMapComplete(state: GameState): boolean {
+  return (
+    isLastWave(state) &&
+    state.spawnQueues.every((queue) => queue.enemies.length === 0) &&
+    !state.entities.some((entity) => isEnemyType(entity.type))
+  );
 }
 
 function stepWaves(state: GameState, deltaSeconds: number): void {
   state.waveCountdown -= deltaSeconds;
-  while (state.waveCountdown <= 0) {
+  while (state.waveCountdown <= 0 && !isLastWave(state)) {
     state.waveNumber += 1;
     state.waveCountdown += state.script.waveSpaceSeconds;
     queueWave(state);
+  }
+  if (isLastWave(state)) {
+    state.waveCountdown = 0;
   }
   for (const { enemies, strip, nodeId } of state.spawnQueues) {
     drainSpawnQueue(enemies, strip, nodeId, state.entities, state.difficulty);
@@ -221,7 +253,7 @@ function queueWave(state: GameState): void {
     const { enemies } = state.spawnQueues[nodeNumber - 1];
     for (const { unit, count } of units) {
       for (let i = 0; i < count && enemies.length < MAX_QUEUE_LENGTH; i++) {
-        enemies.push({ unit, wave });
+        enemies.push({ unit, level: wave + state.script.startLevel });
       }
     }
   }

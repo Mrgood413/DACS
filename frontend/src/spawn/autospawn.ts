@@ -78,9 +78,9 @@ function spawnQueuedEnemy(
   const [x, y] = strip.inward.y !== 0 ? [along, outside] : [outside, along];
   const enemy = createEnemy(entities, x, y, spawnNodeId, type);
   const rules = difficulty[queued.unit];
-  enemy.maxHp = Math.round(enemy.maxHp * getGrowthScale(rules?.hp, queued.wave));
+  enemy.maxHp = Math.round(enemy.maxHp * getGrowthScale(rules?.hp, queued.level));
   enemy.hp = enemy.maxHp;
-  enemy.enemyDamageScale = getGrowthScale(rules?.damage, queued.wave);
+  enemy.enemyDamageScale = getGrowthScale(rules?.damage, queued.level);
   enemy.enemyRadius = radius;
   enemy.enemySpawnDirection = { ...strip.inward };
   enemy.enemyFacingAngle = Math.atan2(strip.inward.y, strip.inward.x);

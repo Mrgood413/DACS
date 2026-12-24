@@ -86,6 +86,7 @@ describe('đọc scriptmap và difficulty', () => {
     expect(() => withNodes([{ node: 1 }, { node: 1 }])).toThrow('bị trùng');
     expect(() => withNodes([{ node: 1, begin: 3 }])).toThrow('Wave 1 không có spawnnode');
     expect(() => withNodes([{ node: 1, tke: 3 }])).toThrow('khóa lạ "tke"');
+    expect(parseScriptMap({ ...RAW, startlevel: 10 }, 3).startLevel).toBe(10);
     expect(() => parseDifficulty({ ant: {} })).toThrow('không có đơn vị "ant"');
   });
 });

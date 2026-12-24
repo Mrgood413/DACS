@@ -10,6 +10,7 @@
     ],
     "waveend": { "number": 15 }
   },
+  "startlevel": 10,
   "wavetime": { "first": 120, "space": 60 },
   "score": { "base": 1000, "par": 1200, "lose": 2, "floor": 50 }
 }

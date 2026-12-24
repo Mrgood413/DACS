@@ -57,7 +57,7 @@ describe('autospawn', () => {
         inwardDirection,
       })),
     });
-    const queue: QueuedEnemy[] = Array.from({ length: 5 }, () => ({ unit: 'spider', wave: 1 }));
+    const queue: QueuedEnemy[] = Array.from({ length: 5 }, () => ({ unit: 'spider', level: 1 }));
 
     for (let step = 0; step < 200 && queue.length > 0; step++) {
       const before = entities.length;
@@ -77,10 +77,10 @@ describe('autospawn', () => {
     expect(entities.length - started).toBe(5);
   });
 
-  it('quái lấy máu và sát thương của wave nó được xếp hàng', () => {
+  it('quái lấy máu và sát thương theo level lúc xếp hàng', () => {
     const entities: Entity[] = createStartingEntities({ x: 20, y: 5 });
     const growth = { begin: 2, space: 2, add: 10, cap: null };
-    drainSpawnQueue([{ unit: 'spider', wave: 10 }], createSpawnStrip(leftFrame(5)), 1, entities, {
+    drainSpawnQueue([{ unit: 'spider', level: 10 }], createSpawnStrip(leftFrame(5)), 1, entities, {
       spider: { hp: growth, damage: growth },
     });
     const enemy = entities[entities.length - 1];

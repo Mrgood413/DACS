@@ -14,6 +14,7 @@ function readMapsJson(path: string): unknown {
 function loadState(cheat = false, mapId = 'map-1') {
   const parsed = parseTiledMap(readMapsJson(`${mapId}/map.json`));
   return createGameState({
+    mode: 'endless',
     map: parsed.environment,
     corePosition: parsed.corePosition,
     spawnNodeGroups: parsed.spawnNodeGroups,
@@ -96,13 +97,47 @@ describe('mô phỏng phía server', () => {
     expect(state.entities.some((entity) => isEnemyType(entity.type))).toBe(true);
   });
 
-  it('qua waveend wave vẫn tiếp tục tăng', () => {
+  it('vô tận: qua waveend wave vẫn tiếp tục tăng', () => {
     const state = loadState();
     state.waveNumber = state.script.waveEnd;
     state.waveCountdown = 0.01;
     stepGame(state, 1 / 30);
     expect(state.waveNumber).toBe(state.script.waveEnd + 1);
     expect(state.entities.some((entity) => isEnemyType(entity.type))).toBe(true);
+  });
+
+  it('sinh tồn: hết wave cuối thì không ra wave mới, diệt hết quái mới hoàn thành map', () => {
+    const state = loadState();
+    state.mode = 'survival';
+    state.waveNumber = state.script.waveEnd - 1;
+    state.waveCountdown = 0.01;
+    stepGame(state, 1 / 30);
+    for (let i = 0; i < 100; i++) {
+      stepGame(state, 1);
+    }
+    expect(state.waveNumber).toBe(state.script.waveEnd);
+    expect(state.outcome).toBe('playing');
+    state.entities = state.entities.filter((entity) => !isEnemyType(entity.type));
+    stepGame(state, 1 / 30);
+    expect(state.outcome).toBe('complete');
+  });
+
+  it('startlevel chỉ tăng máu và sát thương, không đổi số quái', () => {
+    const state = loadState(false, 'map-2');
+    state.waveCountdown = 0.01;
+    stepGame(state, 1 / 30);
+    const enemies = state.entities.filter((entity) => isEnemyType(entity.type));
+    expect(enemies.map((enemy) => enemy.maxHp)).toEqual([45, 45]);
+  });
+
+  it('đếm tài nguyên đưa vào core, không tính tiền hoàn khi phá công trình', () => {
+    const state = loadState();
+    const drone = state.entities.find((entity) => entity.type === UNIT_DRONE)!;
+    Object.assign(drone, { cargoItem: ITEM_COPPER, cargoCount: 7, x: state.corePosition.x, y: state.corePosition.y });
+    state.coreResources.set(ITEM_COPPER, 50);
+    stepGame(state, 1 / 30);
+    expect(state.coreResources.get(ITEM_COPPER)).toBe(57);
+    expect(state.delivered.get(ITEM_COPPER)).toBe(7);
   });
 
   it.each(['map-1', 'map-2'])('%s: hàng đợi thoát hết và mọi quái tới được nhà chính', (mapId) => {
@@ -116,7 +151,7 @@ describe('mô phỏng phía server', () => {
       stepGame(state, 0.1);
     }
     const enemies = state.entities.filter((entity) => isEnemyType(entity.type));
-    expect(enemies).toHaveLength(mapId === 'map-1' ? 13 : 6);
+    expect(enemies).toHaveLength(mapId === 'map-1' ? 5 : 6);
     expect(state.spawnQueues.every((queue) => queue.enemies.length === 0)).toBe(true);
     expect(enemies.every((enemy) => enemy.enemyState === 'attacking')).toBe(true);
   }, 60_000);

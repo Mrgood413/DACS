@@ -6,8 +6,6 @@ import { createLaneEnvironment } from '../map/createLaneEnvironment';
 import { getLaneLayout } from '../map/getLaneLayout';
 import { createGameState, stepGame, type GameState } from '../sim/gameState';
 import type { ScriptMap } from '../spawn/types';
-import { shouldTriggerGameOver } from './createGameOverModal';
-import { shouldTriggerVictory } from './createVictoryModal';
 
 const SCRIPT: ScriptMap = {
   groups: [
@@ -16,6 +14,7 @@ const SCRIPT: ScriptMap = {
   ],
   nodes: [{ nodeNumber: 1, begin: 1, space: 1, take: null }],
   waveEnd: 5,
+  startLevel: 0,
   firstWaveSeconds: 1,
   waveSpaceSeconds: 20,
   score: { base: 1000, par: 100, lose: 2, floor: 50 },
@@ -24,6 +23,7 @@ const SCRIPT: ScriptMap = {
 function createLaneGame(): GameState {
   const map = createLaneEnvironment(createEnvironmentMap(MAP_WIDTH, MAP_HEIGHT));
   return createGameState({
+    mode: 'survival',
     map,
     corePosition: getLaneLayout(map.width, map.height).core,
     spawnNodeGroups: [
@@ -43,7 +43,6 @@ describe('tích hợp điều kiện thắng / thua trận đấu', () => {
     const state = createLaneGame();
     const core = state.entities[0];
     core.hp = 10;
-    expect(shouldTriggerGameOver(state.entities)).toBe(false);
 
     for (let step = 0; step < 700 && state.outcome === 'playing'; step++) {
       stepGame(state, 0.1);
@@ -51,8 +50,6 @@ describe('tích hợp điều kiện thắng / thua trận đấu', () => {
 
     expect(core.hp).toBe(0);
     expect(state.outcome).toBe('defeat');
-    expect(shouldTriggerGameOver(state.entities)).toBe(true);
-    expect(shouldTriggerVictory(0, 900, state.entities)).toBe(false);
   });
 
   it('khi tiêu diệt hết toàn bộ wave và không còn kẻ địch → kích hoạt màn hình thắng', () => {
@@ -64,14 +61,8 @@ describe('tích hợp điều kiện thắng / thua trận đấu', () => {
       }
     }
 
-    for (let step = 0; step < 2200; step++) {
-      if (state.waveNumber === SCRIPT.waveEnd) {
-        state.waveCountdown = Number.POSITIVE_INFINITY;
-      }
+    for (let step = 0; step < 2200 && state.outcome === 'playing'; step++) {
       stepGame(state, 0.1);
-      if (state.waveNumber === SCRIPT.waveEnd && !state.entities.some((entity) => isEnemyType(entity.type))) {
-        break;
-      }
       for (const entity of state.entities) {
         if (entity.type === BUILDING_TURRET) {
           entity.ammo = TURRET_MAX_AMMO;
@@ -81,11 +72,9 @@ describe('tích hợp điều kiện thắng / thua trận đấu', () => {
       }
     }
 
+    expect(state.outcome).toBe('complete');
     expect(state.waveNumber).toBe(SCRIPT.waveEnd);
     expect(state.entities.some((entity) => isEnemyType(entity.type))).toBe(false);
     expect(state.enemiesDefeated).toBe(2 + 3 + 4 + 5 + 6 + 4 * 3);
-    expect(shouldTriggerGameOver(state.entities)).toBe(false);
-    expect(shouldTriggerVictory(899, 900, state.entities)).toBe(false);
-    expect(shouldTriggerVictory(900, 900, state.entities)).toBe(true);
   }, 30_000);
 });

@@ -1,6 +1,5 @@
 import type { BuildQueues, CoreResources, Entity, EnvironmentMap, MoveOrders } from '../types';
 import { applyBuildStep } from './applyBuildStep';
-import { depositCargo } from './mining';
 
 export function applyBuildQueues(
   buildQueues: BuildQueues,
@@ -31,9 +30,6 @@ export function applyBuildQueues(
     if (site !== null) {
       created.push(site);
     }
-  }
-  if (resources !== undefined) {
-    depositCargo(entities, resources);
   }
   return created;
 }

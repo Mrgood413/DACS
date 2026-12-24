@@ -4,7 +4,7 @@ import { applyBuildStep } from '../building/applyBuildStep';
 import { applyCancelPlanAt } from '../building/applyCancelPlanAt';
 import { getBlockedTiles } from '../building/getBlockedTiles';
 import { getPlanGhosts } from '../building/getPlanGhosts';
-import { cancelMining, getOreItem, toggleMinePlan } from '../building/mining';
+import { cancelMining, depositCargo, getOreItem, toggleMinePlan } from '../building/mining';
 import {
   BUILDING_CORE,
   BUILDING_DRILL,
@@ -67,6 +67,7 @@ describe('drone đào quặng', () => {
     let minedAgain = false;
     for (let i = 0; i < 1500 && !minedAgain; i++) {
       applyBuildQueues(queues, [unit, core], new Map(), map, 6, 1 / 60, [], resources);
+      depositCargo([unit, core], resources);
       glideUnits([unit], map, 1 / 60);
       deposited ||= (resources.get(ITEM_IRON) ?? 0) === DRONE_CARGO_CAPACITY;
       minedAgain = deposited && unit.miningTile !== undefined;

@@ -38,7 +38,7 @@ function roundCorner(enemy: Entity, entities: Entity[], map: EnvironmentMap): vo
   enemy.enemyPathIndex = index + 1;
 }
 
-function getEnemySpeed(enemy: Entity): number {
+export function getEnemySpeed(enemy: Entity): number {
   return enemy.type === UNIT_SMALL_SPIDER ? SMALL_SPIDER_SPEED : ENEMY_SPEED;
 }
 

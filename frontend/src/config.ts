@@ -101,6 +101,10 @@ export const HEALTH_BAR_HOVER_RADIUS = 3;
 
 export const ITEM_COPPER = 1;
 export const ITEM_IRON = 2;
+export const ITEM_NAMES: Record<number, string> = {
+  [ITEM_COPPER]: 'copper',
+  [ITEM_IRON]: 'iron',
+};
 export const ITEM_SIZE = 8;
 export const ITEM_ICON_URLS: Record<number, string> = {
   [ITEM_COPPER]: './assets/objects/copper/item.png',
@@ -189,12 +193,11 @@ export const ELECTRIC_TURRET_FIRE_INTERVAL = 2;
 export const POWER_LINE_COLOR_ACTIVE = 0xffd37f;
 export const POWER_LINE_COLOR_IDLE = 0x7b8394;
 
-export const MATCH_DURATION_SECONDS = 30 * 60;
-
 
 export const CORE_ENTITY_ID = 1;
 
 export const INTRO_CAMERA_ZOOM = 1.6;
+export const MAP_COMPLETE_SCREEN_SECONDS = 4;
 export const TURRET_TURN_SECONDS = 0.32;
 export const TURRET_RETARGET_ANGLE = 0.2;
 export const ELECTRIC_CHAIN_TARGETS = 3;

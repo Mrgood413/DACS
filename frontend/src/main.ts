@@ -6,10 +6,10 @@ import {
   BUILD_PREVIEW_ALPHA,
   BUILDING_CORE,
   CAMERA_ZOOM_DEFAULT,
-  MATCH_DURATION_SECONDS,
   TILE_SIZE,
   UNIT_DRONE,
   ITEM_ICON_URLS,
+  MAP_COMPLETE_SCREEN_SECONDS,
 } from './config';
 import type {
   BuildGhost,
@@ -44,7 +44,7 @@ import {
   toggleInteractMode,
 } from './buildMenu/droneToolMode';
 import { isPointInRect } from './geometry/isPointInRect';
-import { loadGameMap, loadScriptMap } from './api/gameMap';
+import { loadMap } from './api/gameMap';
 import { createApp } from './render/createApp';
 import { drawEnvironmentWalls } from './render/drawEnvironmentWalls';
 import { drawMapBorder } from './render/drawMapBorder';
@@ -98,13 +98,13 @@ import { createWaveHUD, layoutWaveHUD, updateWaveHUD } from './hud/createWaveHUD
 import { getHudLayout } from './hud/getHudLayout';
 import { createSettingsButton } from './hud/createSettingsButton';
 import { createSettingsModal } from './hud/createSettingsModal';
-import { createGameOverModal, type GameOverStats } from './hud/createGameOverModal';
-import { createVictoryModal } from './hud/createVictoryModal';
+import { createResultModal, type ResultKind, type ResultStats } from './hud/createResultModal';
+import type { MapScore } from './match/matchProgress';
 import { getToken } from './api/auth';
 import { createGameConnection, type ServerMessage } from './net/gameConnection';
 import { applySnapshot, createClientMirror, resetClientMirror, smoothMovers } from './sim/clientMirror';
 import { hasPlanAt } from './sim/commands';
-import { createLobbyUI } from './ui/createLobbyUI';
+import { createLobbyUI, type MatchStart } from './ui/createLobbyUI';
 
 const INTRO_MASK_MARGIN = 1024;
 
@@ -116,10 +116,13 @@ export async function main(): Promise<void> {
   });
   let hasStarted = false;
   let startIntro = (): void => {};
-  let currentMapName = '';
+  let currentStart: MatchStart = { mode: 'endless', mapId: 'map-1' };
+  let mapIndex = 0;
+  let mapCount = 1;
+  let mapScores: MapScore[] = [];
   let matchElapsedSeconds = 0;
-  const lobbyUI = createLobbyUI((_playerName, mapName) => {
-    currentMapName = mapName;
+  const lobbyUI = createLobbyUI((start) => {
+    currentStart = start;
     matchElapsedSeconds = 0;
     hasStarted = true;
     document.body.dataset.state = 'playing';
@@ -132,15 +135,12 @@ export async function main(): Promise<void> {
   document.body.appendChild(lobbyUI.element);
   lobbyUI.showStart();
 
-  const gameMap = await loadGameMap();
-  const script = await loadScriptMap(gameMap);
-  const map = gameMap.environment;
-  lobbyUI.setMapDetails(map, script);
-  lobbyUI.setReady(true);
   if (new URLSearchParams(window.location.search).has('testOutcome')) {
     requestWorld();
   }
   await worldRequested;
+  let currentMap = await loadMap(currentStart.mapId);
+  let map = currentMap.gameMap.environment;
   const app = await createApp();
 
   const [artTextures, wallTextures, itemIcons] = await Promise.all([
@@ -151,16 +151,16 @@ export async function main(): Promise<void> {
   const getArt = (key: string) => artTextures.get(key);
 
   const world = new Container();
-  world.addChild(await drawTerrainSprites(map));
-  world.addChild(drawEnvironmentWalls(map, (wallId) => wallTextures.get(wallId)));
+  const groundLayer = new Container();
+  const borderLayer = new Container();
+  world.addChild(groundLayer);
   const powerLineGraphics = new Graphics();
   const introBackGraphics = new Graphics();
   world.addChild(powerLineGraphics, introBackGraphics);
   const mirror = createClientMirror();
-  resetClientMirror(mirror, createStartingEntities(gameMap.corePosition));
+  resetClientMirror(mirror, createStartingEntities(currentMap.gameMap.corePosition));
   const entities = mirror.entities;
   const entityLayer = drawEntities(entities, getArt);
-  entityLayer.setMapBounds(map.width, map.height);
   const entityMapMask = new Graphics();
   const setEntityMapMask = (margin: number): void => {
     entityMapMask
@@ -168,7 +168,6 @@ export async function main(): Promise<void> {
       .rect(-margin, -margin, map.width * TILE_SIZE + margin * 2, map.height * TILE_SIZE + margin * 2)
       .fill(0xffffff);
   };
-  setEntityMapMask(0);
   world.addChild(entityMapMask);
   entityLayer.mask = entityMapMask;
   world.addChild(entityLayer);
@@ -193,8 +192,25 @@ export async function main(): Promise<void> {
   world.addChild(healthBars);
   const selectedMarkers = new Graphics();
   world.addChild(selectedMarkers);
-  world.addChild(drawMapBorder(map));
+  world.addChild(borderLayer);
   app.stage.addChild(world);
+
+  async function showMap(mapId: string): Promise<void> {
+    const next = await loadMap(mapId);
+    const terrain = await drawTerrainSprites(next.gameMap.environment);
+    currentMap = next;
+    map = next.gameMap.environment;
+    for (const layer of [groundLayer, borderLayer]) {
+      for (const child of layer.removeChildren()) {
+        child.destroy({ children: true });
+      }
+    }
+    groundLayer.addChild(terrain, drawEnvironmentWalls(map, (wallId) => wallTextures.get(wallId)));
+    borderLayer.addChild(drawMapBorder(map));
+    entityLayer.setMapBounds(map.width, map.height);
+    setEntityMapMask(0);
+  }
+  await showMap(currentStart.mapId);
 
   const selection = new Graphics();
   app.stage.addChild(selection);
@@ -231,12 +247,20 @@ export async function main(): Promise<void> {
   const searchParams = new URLSearchParams(window.location.search);
 
   function createInitialWave(): void {
-    mirror.wave = { number: 0, countdown: Math.ceil(script.firstWaveSeconds) };
+    mirror.wave = { number: 0, countdown: Math.ceil(currentMap.script.firstWaveSeconds) };
   }
   createInitialWave();
 
   function refreshWaveHUD(): void {
-    updateWaveHUD(waveHUD, mirror.wave);
+    updateWaveHUD(waveHUD, {
+      mode: currentStart.mode,
+      mapName: currentMap.id,
+      mapIndex,
+      mapCount,
+      waveEnd: currentMap.script.waveEnd,
+      wave: mirror.wave,
+      score: mirror.score,
+    });
   }
   const buildableTypes = getBuildableTypes();
 
@@ -341,6 +365,9 @@ export async function main(): Promise<void> {
   let gameOutcome: GameOutcome = 'playing';
   let isSettingsOpen = false;
   let waitingForServer = false;
+  let nextMapId: string | null = null;
+  let nextMapTimer = 0;
+  let nextMapSnapshot: Extract<ServerMessage, { t: 'snap' }> | null = null;
   let quitting = false;
   let overResolver: (() => void) | null = null;
   let serverCheat = false;
@@ -409,11 +436,21 @@ export async function main(): Promise<void> {
   }
 
   async function connectToServer(): Promise<void> {
+    const { mode, mapId } = currentStart;
     try {
+      if (currentMap.id !== mapId) {
+        await showMap(mapId);
+        if (!hasStarted) {
+          return;
+        }
+        resetGame();
+        waitingForServer = true;
+        settingsButton.element.style.display = 'inline-flex';
+      }
       if (!connection.isOpen) {
         await connection.open();
       }
-      connection.start(getToken(), currentMapName);
+      connection.start(getToken(), mode, mapId);
     } catch (error) {
       showNotice(error instanceof Error ? error.message : 'Không kết nối được tới máy chủ game.');
       await returnToLobby();
@@ -428,14 +465,6 @@ export async function main(): Promise<void> {
     selectedMarkers.clear();
     void connectToServer();
   };
-
-  function getTotalCoreResources(): number {
-    let total = 0;
-    for (const amount of coreResources.values()) {
-      total += amount;
-    }
-    return total;
-  }
 
   function clearTransientInputAndOverlays(): void {
     clearMouseClicks(clicks);
@@ -489,20 +518,26 @@ export async function main(): Promise<void> {
     app.canvas.focus?.();
   }
 
-  function getLocalStats(): GameOverStats {
+  function getLocalStats(): ResultStats {
     return {
       waveReached: mirror.wave?.number ?? 0,
-      totalWaves: script.waveEnd,
+      score: null,
       enemiesDefeated: mirror.defeated,
-      totalResources: getTotalCoreResources(),
       durationSeconds: Math.floor(mirror.elapsed || matchElapsedSeconds),
+      mapScores,
     };
   }
 
-  function finishGame(outcome: 'defeat' | 'victory', stats: GameOverStats, saveText: string): void {
+  function finishGame(
+    outcome: 'defeat' | 'victory',
+    stats: ResultStats,
+    saveText: string,
+    kind: ResultKind = outcome,
+  ): void {
     if (gameOutcome !== 'playing') {
       return;
     }
+    window.clearTimeout(nextMapTimer);
     isSettingsOpen = false;
     settingsModal.hide();
     settingsButton.setActive(false);
@@ -512,13 +547,7 @@ export async function main(): Promise<void> {
     gameOutcome = outcome;
     document.body.dataset.state = 'gameover';
     clearTransientInputAndOverlays();
-    gameOverModal.setSaveStatus(saveText);
-    victoryModal.setSaveStatus(saveText);
-    if (outcome === 'defeat') {
-      gameOverModal.show(stats);
-    } else {
-      victoryModal.show(stats);
-    }
+    resultModal.show(kind, stats, saveText);
   }
 
   function handleOver(message: Extract<ServerMessage, { t: 'over' }>): void {
@@ -528,17 +557,21 @@ export async function main(): Promise<void> {
     }
     const saveText =
       message.save === 'saved'
-        ? 'Đã lưu kết quả vào bảng điểm.'
+        ? 'Đã lưu kết quả.'
         : message.save === 'cheat'
           ? 'Chế độ cheat: kết quả không được lưu.'
           : message.save === 'error'
             ? `Không thể lưu kết quả: ${message.message}`
             : '';
-    finishGame('defeat', message.stats, saveText);
+    finishGame(message.outcome, message.stats, saveText);
   }
 
   function handleSnapshot(snapshot: Extract<ServerMessage, { t: 'snap' }>): void {
     if (gameOutcome !== 'playing' || !hasStarted) {
+      return;
+    }
+    if (nextMapId !== null) {
+      nextMapSnapshot = snapshot;
       return;
     }
     const changes = applySnapshot(mirror, snapshot);
@@ -565,17 +598,66 @@ export async function main(): Promise<void> {
       entityLayer.flashEnemy(hit.enemyId, 0.12);
     }
     if (snapshot.full && waitingForServer) {
+      refreshWaveHUD();
       beginIntroAnimation();
     }
+  }
+
+  function handleMapCompleted(message: Extract<ServerMessage, { t: 'map' }>): void {
+    if (quitting || gameOutcome !== 'playing' || !hasStarted) {
+      return;
+    }
+    nextMapId = message.mapId;
+    mapIndex = message.mapIndex;
+    mapScores = [...mapScores, message.completed];
+    closeSettings();
+    clearTransientInputAndOverlays();
+    settingsButton.element.style.display = 'none';
+    resultModal.show(
+      'map',
+      { ...getLocalStats(), score: message.completed.score, mapScores: [message.completed] },
+      '',
+      message.mapId,
+    );
+    nextMapTimer = window.setTimeout(() => void continueToNextMap(), MAP_COMPLETE_SCREEN_SECONDS * 1000);
+  }
+
+  async function continueToNextMap(): Promise<void> {
+    const mapId = nextMapId;
+    resultModal.hide();
+    if (mapId === null) {
+      return;
+    }
+    try {
+      await showMap(mapId);
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : 'Không thể tải map.');
+      await returnToLobby();
+      return;
+    }
+    const snapshot = nextMapSnapshot;
+    if (gameOutcome !== 'playing' || !hasStarted || snapshot === null) {
+      return;
+    }
+    const progress = { mapIndex, mapCount, mapScores, serverCheat };
+    resetGame();
+    ({ mapIndex, mapCount, mapScores, serverCheat } = progress);
+    settingsButton.element.style.display = 'inline-flex';
+    waitingForServer = true;
+    handleSnapshot(snapshot);
   }
 
   function handleServerMessage(message: ServerMessage): void {
     switch (message.t) {
       case 'ready':
         serverCheat = message.cheat;
+        mapCount = message.mapCount;
         break;
       case 'snap':
         handleSnapshot(message);
+        break;
+      case 'map':
+        handleMapCompleted(message);
         break;
       case 'over':
         handleOver(message);
@@ -596,14 +678,14 @@ export async function main(): Promise<void> {
       void returnToLobby();
       return;
     }
-    finishGame('defeat', getLocalStats(), 'Mất kết nối tới máy chủ — trận được tính là thua.');
+    finishGame('defeat', getLocalStats(), 'Trận được tính là thua.', 'disconnected');
   }
 
   const connection = createGameConnection(handleServerMessage, handleConnectionClosed);
 
   function resetGame(): void {
     entityLayer.clear();
-    resetClientMirror(mirror, createStartingEntities(gameMap.corePosition));
+    resetClientMirror(mirror, createStartingEntities(currentMap.gameMap.corePosition));
     createInitialWave();
     for (const entity of entities) {
       entityLayer.addEntity(entity, getArt);
@@ -616,6 +698,12 @@ export async function main(): Promise<void> {
     matchElapsedSeconds = 0;
     serverCheat = false;
     waitingForServer = false;
+    window.clearTimeout(nextMapTimer);
+    nextMapId = null;
+    nextMapSnapshot = null;
+    mapIndex = 0;
+    mapCount = 1;
+    mapScores = [];
     introSeconds = null;
     introBackGraphics.clear();
     setEntityMapMask(0);
@@ -667,8 +755,7 @@ export async function main(): Promise<void> {
     settingsButton.updateLayout(app.screen.width, app.screen.height);
     setHudDimmed(false);
 
-    gameOverModal.hide();
-    victoryModal.hide();
+    resultModal.hide();
     gameOutcome = 'playing';
     document.body.dataset.state = 'playing';
     clearTransientInputAndOverlays();
@@ -701,13 +788,11 @@ export async function main(): Promise<void> {
     }
   });
   const settingsModal = createSettingsModal(closeSettings, returnToLobby);
-  const gameOverModal = createGameOverModal(returnToLobby);
-  const victoryModal = createVictoryModal(returnToLobby);
+  const resultModal = createResultModal(() => void returnToLobby());
   document.body.append(
     settingsButton.element,
     settingsModal.element,
-    gameOverModal.element,
-    victoryModal.element,
+    resultModal.element,
   );
 
   rebuildMinimapAndHudLayout(app.screen.width, app.screen.height);
@@ -730,7 +815,7 @@ export async function main(): Promise<void> {
   if (testOutcome === 'defeat' || testOutcome === 'victory') {
     hasStarted = true;
     lobbyUI.hide();
-    matchElapsedSeconds = testOutcome === 'victory' ? MATCH_DURATION_SECONDS : 60;
+    matchElapsedSeconds = 60;
     if (testOutcome === 'defeat' && entities[0] !== undefined) {
       entities[0].hp = 0;
     }
@@ -833,7 +918,7 @@ export async function main(): Promise<void> {
       return;
     }
 
-    if (waitingForServer) {
+    if (waitingForServer || nextMapId !== null) {
       clearMouseClicks(clicks);
       clearToolHotkeys(toolHotkeys);
       return;

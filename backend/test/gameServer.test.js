@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import WebSocket from 'ws';
 import { createApiServer } from '../src/createApiServer.js';
 import { createGameServer } from '../src/gameServer.js';
-import { loadMapBundle } from '../src/loadMapBundle.js';
+import { loadCatalog } from '../src/loadCatalog.js';
 
-async function startServer(context, accounts) {
+async function startServer(context, accounts, changeCatalog = (catalog) => catalog) {
   const saved = [];
   const matchStore = {
     async listTop() {
@@ -18,9 +17,9 @@ async function startServer(context, accounts) {
       return 'id';
     },
   };
-  const bundle = await loadMapBundle(fileURLToPath(new URL('../maps/map-1', import.meta.url)));
-  const server = createApiServer(matchStore, { ...bundle, accounts });
-  const gameServer = await createGameServer({ server, matchStore, accounts, bundle });
+  const catalog = changeCatalog(await loadCatalog(new URL('../maps', import.meta.url)));
+  const server = createApiServer(matchStore, { catalog, accounts });
+  const gameServer = await createGameServer({ server, matchStore, accounts, catalog });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   context.after(async () => {
@@ -137,4 +136,81 @@ test('lệnh xây hợp lệ được server áp dụng và trả lại trong sn
   assert.ok(withQueue.queues.length >= 0);
   client.ws.send(JSON.stringify({ t: 'quit' }));
   await client.waitFor((message) => message.t === 'over');
+});
+
+function withoutWaves(...mapIds) {
+  return (catalog) => {
+    for (const id of mapIds) {
+      const bundle = catalog.bundles.get(id);
+      catalog.bundles.set(id, { ...bundle, script: { ...bundle.script, waveEnd: 0 } });
+    }
+    return catalog;
+  };
+}
+
+test('sinh tồn: xong map 1 thì chờ client sẵn sàng rồi sang map 2, xong map cuối là thắng', async (context) => {
+  const { saved, port } = await startServer(context, undefined, withoutWaves('map-1', 'map-2'));
+  const client = connect(port);
+  await client.opened;
+  client.ws.send(JSON.stringify({ t: 'start', mode: 'survival' }));
+  await client.waitFor((message) => message.t === 'snap');
+  client.ws.send(JSON.stringify({ t: 'begin' }));
+  const change = await client.waitFor((message) => message.t === 'map');
+  assert.equal(change.mapId, 'map-2');
+  assert.equal(change.mapIndex, 1);
+  assert.equal(change.completed.mapName, 'map-1');
+  const next = await client.waitFor((message) => message.t === 'snap' && message.full && message.tick === 0 && client.messages.indexOf(message) > client.messages.indexOf(change));
+  const core = next.entities.find((entity) => entity.type === 1);
+  assert.deepEqual([core.x, core.y], [54, 74]);
+
+  client.ws.send(JSON.stringify({ t: 'resume' }));
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(saved.length, 0);
+
+  client.ws.send(JSON.stringify({ t: 'begin' }));
+  const over = await client.waitFor((message) => message.t === 'over');
+  assert.equal(over.outcome, 'victory');
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].mode, 'survival');
+  assert.equal(saved[0].outcome, 'victory');
+  assert.equal(saved[0].mapsCompleted, 2);
+  assert.deepEqual(saved[0].mapScores.map((map) => [map.mapName, map.score]), [['map-1', 1000], ['map-2', 1000]]);
+  assert.equal(saved[0].score, 2000);
+  client.ws.close();
+});
+
+test('sinh tồn: mất kết nối lúc chờ sang map 2 là thua nhưng giữ điểm map 1', async (context) => {
+  const { saved, port } = await startServer(context, undefined, withoutWaves('map-1'));
+  const client = connect(port);
+  await client.opened;
+  client.ws.send(JSON.stringify({ t: 'start', mode: 'survival' }));
+  await client.waitFor((message) => message.t === 'snap');
+  client.ws.send(JSON.stringify({ t: 'begin' }));
+  await client.waitFor((message) => message.t === 'map');
+  client.ws.terminate();
+  for (let i = 0; i < 50 && saved.length === 0; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  assert.equal(saved[0].outcome, 'defeat');
+  assert.equal(saved[0].mapsCompleted, 1);
+  assert.equal(saved[0].mapReached, 'map-2');
+  assert.equal(saved[0].score, 1000);
+});
+
+test('vô tận chơi được map-2; chế độ hoặc map lạ bị từ chối', async (context) => {
+  const { port } = await startServer(context);
+  const client = connect(port);
+  await client.opened;
+  client.ws.send(JSON.stringify({ t: 'start', mode: 'endless', mapId: 'map-2' }));
+  const first = await client.waitFor((message) => message.t === 'snap');
+  assert.equal(first.entities.find((entity) => entity.type === 1).x, 54);
+  client.ws.close();
+
+  for (const start of [{ mode: 'endless', mapId: 'map-9' }, { mode: 'constructor' }]) {
+    const other = connect(port);
+    await other.opened;
+    other.ws.send(JSON.stringify({ t: 'start', ...start }));
+    assert.match((await other.waitFor((message) => message.t === 'error')).message, /không tồn tại/);
+    other.ws.close();
+  }
 });

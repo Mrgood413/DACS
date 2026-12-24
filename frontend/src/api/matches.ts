@@ -1,28 +1,18 @@
+import type { GameMode } from '../sim/gameState';
+import type { MatchSummary } from '../match/matchProgress';
 import { getErrorMessage, readJsonObject } from './http';
 
 export type MatchOutcome = 'victory' | 'defeat';
 
-export type MatchResult = {
+export type LeaderboardEntry = MatchSummary & {
+  id: string;
   playerName: string;
   outcome: MatchOutcome;
-  durationSeconds: number;
-  resources: {
-    copper: number;
-    iron: number;
-  };
-  waveReached: number;
-  enemiesDefeated: number;
-  mapName?: string;
-};
-
-export type LeaderboardEntry = MatchResult & {
-  id: string;
-  score: number;
   finishedAt: string;
 };
 
-export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
-  const response = await fetch('/api/leaderboard?limit=10');
+export async function getLeaderboard(mode: GameMode): Promise<LeaderboardEntry[]> {
+  const response = await fetch(`/api/leaderboard?mode=${mode}&limit=10`);
   const body = await readJsonObject(response);
   if (!response.ok || !Array.isArray(body.entries)) {
     throw new Error(getErrorMessage(body, 'Không thể tải bảng điểm.'));

@@ -1,4 +1,6 @@
 import { createServer } from 'node:http';
+import { isGameMode } from './leaderboard.js';
+import { listMaps } from './loadCatalog.js';
 
 const BODY_LIMIT_BYTES = 16 * 1024;
 
@@ -30,6 +32,7 @@ function readBearerToken(request) {
 }
 
 export function createApiServer(matchStore, options = {}) {
+  const { catalog } = options;
   const allowedOrigins = new Set(
     (options.allowedOrigin ?? 'http://localhost:3000,http://127.0.0.1:3000')
       .split(',')
@@ -61,7 +64,7 @@ export function createApiServer(matchStore, options = {}) {
         return;
       }
       if (request.method === 'GET' && url.pathname === '/api/maps') {
-        sendJson(response, 200, { maps: options.maps ?? [] });
+        sendJson(response, 200, { maps: listMaps(catalog?.bundles ?? new Map()), modes: catalog?.modes });
         return;
       }
       if (['/api/register', '/api/login', '/api/logout', '/api/me'].includes(url.pathname)) {
@@ -89,38 +92,42 @@ export function createApiServer(matchStore, options = {}) {
           return;
         }
       }
-      if (request.method === 'GET' && url.pathname === '/api/map') {
-        if (options.mapData === undefined) {
+      if (request.method === 'GET' && (url.pathname === '/api/map' || url.pathname === '/api/scriptmap')) {
+        if (catalog === undefined) {
           sendJson(response, 503, { error: 'Dữ liệu map chưa được cấu hình.' });
           return;
         }
-        sendJson(response, 200, options.mapData);
-        return;
-      }
-      if (request.method === 'GET' && url.pathname === '/api/scriptmap') {
-        if (options.scriptData === undefined) {
-          sendJson(response, 503, { error: 'Dữ liệu wave chưa được cấu hình.' });
+        const bundle = catalog.bundles.get(url.searchParams.get('id') ?? catalog.modes.endless[0]);
+        if (bundle === undefined) {
+          sendJson(response, 404, { error: 'Map không tồn tại.' });
           return;
         }
-        sendJson(response, 200, options.scriptData);
+        sendJson(response, 200, url.pathname === '/api/map' ? bundle.mapData : bundle.scriptData);
         return;
       }
       if (request.method === 'GET' && url.pathname === '/api/leaderboard') {
+        const mode = url.searchParams.get('mode') ?? 'endless';
+        if (!isGameMode(mode)) {
+          sendJson(response, 400, { error: 'Chế độ chơi không hợp lệ.' });
+          return;
+        }
         const requestedLimit = Number(url.searchParams.get('limit') ?? 10);
         const limit = Number.isInteger(requestedLimit) ? Math.min(50, Math.max(1, requestedLimit)) : 10;
-        const entries = await matchStore.listTop(limit);
+        const entries = await matchStore.listTop(mode, limit);
         sendJson(
           response,
           200,
           {
             entries: entries.map((entry) => ({
               id: String(entry._id),
+              mode: entry.mode,
               playerName: entry.playerName,
-              mapName: entry.mapName,
+              mapReached: entry.mapReached,
+              mapsCompleted: entry.mapsCompleted,
+              mapScores: entry.mapScores,
               score: entry.score,
               outcome: entry.outcome,
               durationSeconds: entry.durationSeconds,
-              resources: entry.resources,
               waveReached: entry.waveReached,
               enemiesDefeated: entry.enemiesDefeated,
               finishedAt: entry.finishedAt.toISOString(),

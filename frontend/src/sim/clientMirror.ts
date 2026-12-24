@@ -14,6 +14,7 @@ export type ClientMirror = {
   wave: WireWave | null;
   elapsed: number;
   defeated: number;
+  score: number;
   tick: number;
   targets: Map<number, Point>;
 };
@@ -35,6 +36,7 @@ export function createClientMirror(): ClientMirror {
     wave: null,
     elapsed: 0,
     defeated: 0,
+    score: 0,
     tick: 0,
     targets: new Map(),
   };
@@ -52,6 +54,7 @@ export function resetClientMirror(mirror: ClientMirror, entities: Entity[]): voi
   mirror.wave = null;
   mirror.elapsed = 0;
   mirror.defeated = 0;
+  mirror.score = 0;
   mirror.tick = 0;
 }
 
@@ -134,6 +137,7 @@ export function applySnapshot(mirror: ClientMirror, snapshot: Snapshot): Snapsho
   }
   mirror.elapsed = snapshot.elapsed;
   mirror.defeated = snapshot.defeated;
+  mirror.score = snapshot.score ?? mirror.score;
   mirror.tick = snapshot.tick;
 
   for (const sunk of snapshot.events.sunk) {
