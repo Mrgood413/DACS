@@ -15,7 +15,7 @@ describe('isTerrainBuildable', () => {
     expect(isTerrainBuildable(mapWithTerrain(TERRAIN_SAND), 1, 0)).toBe(true);
   });
 
-  it('quặng → nền đất cho phép (luật chỉ máy đào được đặt lên quặng nằm ở getBlockedTiles)', () => {
+  it('quặng → nền đất cho phép', () => {
     expect(isTerrainBuildable(mapWithTerrain(TERRAIN_IRON_ORE), 1, 0)).toBe(true);
   });
 

@@ -2,6 +2,15 @@ import { BUILDING_CORE, ENV_WALL_NONE, TERRAIN_WATER } from '../config';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
 import type { Entity, EnvironmentMap, Point } from '../types';
 
+/** Công trình chắn đường quái; nhà chính là đích nên không tính. */
+export function isBlockingBuilding(entity: Entity): boolean {
+  return (
+    entity.type !== BUILDING_CORE &&
+    getEntityDefinition(entity.type).group === 'Architecture' &&
+    (entity.hp > 0 || entity.constructing === true)
+  );
+}
+
 export function getBlockingBuildingAt(
   entities: Entity[],
   x: number,
@@ -12,13 +21,7 @@ export function getBlockingBuildingAt(
     if (enemyId !== undefined && entity.id === enemyId) {
       continue;
     }
-    if (entity.type === BUILDING_CORE) {
-      continue;
-    }
-    if (getEntityDefinition(entity.type).group !== 'Architecture') {
-      continue;
-    }
-    if (entity.hp <= 0 && !entity.constructing) {
+    if (!isBlockingBuilding(entity)) {
       continue;
     }
     if (x >= entity.x && x < entity.x + entity.width && y >= entity.y && y < entity.y + entity.height) {
@@ -33,7 +36,7 @@ function isWalkable(map: EnvironmentMap, x: number, y: number): boolean {
   return map.terrain[index] !== TERRAIN_WATER && map.wall[index] === ENV_WALL_NONE;
 }
 
-/** Đường ngắn nhất theo địa hình. Không né công trình: quái gặp công trình trên đường thì phá. */
+/** Đường ngắn nhất theo địa hình, không tính công trình (đường của quái: xem findRoute). */
 export function findPath(
   start: Point,
   goal: Point,

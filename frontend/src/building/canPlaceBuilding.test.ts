@@ -42,11 +42,11 @@ describe('canPlaceBuilding', () => {
     expect(canPlaceBuilding(ore, [], [], BUILDING_DRILL, 6, 6)).toBe(false);
   });
 
-  it('công trình khác đặt lên quặng → không được', () => {
+  it('công trình khác đặt lên quặng → được', () => {
     const ore = createEnvironmentMap(10, 10);
     ore.terrain[5 * 10 + 5] = TERRAIN_IRON_ORE;
-    expect(canPlaceBuilding(ore, [], [], BUILDING_IRON_WALL, 5, 5)).toBe(false);
-    expect(canPlaceBuilding(ore, [], [], BUILDING_CORE, 4, 4)).toBe(false);
+    expect(canPlaceBuilding(ore, [], [], BUILDING_IRON_WALL, 5, 5)).toBe(true);
+    expect(canPlaceBuilding(ore, [], [], BUILDING_CORE, 4, 4)).toBe(true);
   });
 
   it('chồng lên công trình có sẵn (core 3×3 ở (2, 2)) → không được; sát cạnh thì được', () => {

@@ -4,12 +4,15 @@ import type { Bullet, Entity, EnvironmentMap, Point } from '../types';
 import { updateEnemyAI } from './enemyAI';
 
 vi.mock('../pathfinding/findPath', () => ({
-  findPath: vi.fn(),
   getBlockingBuildingAt: vi.fn(),
 }));
-import { findPath, getBlockingBuildingAt } from '../pathfinding/findPath';
+vi.mock('../pathfinding/findRoute', () => ({
+  findRoute: vi.fn(),
+}));
+import { getBlockingBuildingAt } from '../pathfinding/findPath';
+import { findRoute } from '../pathfinding/findRoute';
 
-const mockedFindPath = findPath as ReturnType<typeof vi.fn>;
+const mockedFindRoute = findRoute as ReturnType<typeof vi.fn>;
 const mockedGetBlockingBuildingAt = getBlockingBuildingAt as ReturnType<typeof vi.fn>;
 
 function makeCore(id = 1, x = 10, y = 10, hp = 100): Entity {
@@ -80,7 +83,7 @@ function makeEmptyMap(width = 20, height = 20): EnvironmentMap {
 describe('updateEnemyAI', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockedFindPath.mockReturnValue(null);
+    mockedFindRoute.mockReturnValue(null);
     mockedGetBlockingBuildingAt.mockReturnValue(undefined);
   });
 
@@ -109,7 +112,7 @@ describe('updateEnemyAI', () => {
     const core = makeCore();
     const map = makeEmptyMap();
     const fakePath: Point[] = [{ x: 1, y: 0 }, { x: 2, y: 0 }];
-    mockedFindPath.mockReturnValue(fakePath);
+    mockedFindRoute.mockReturnValue(fakePath);
 
     updateEnemyAI(enemy, [core, enemy], map, 0.016);
 
@@ -133,7 +136,7 @@ describe('updateEnemyAI', () => {
     const enemy = makeEnemy(2, 5, 4, 'seeking');
     const core = makeCore(1, 5, 10);
     const wall = makeWall(3, 5, 5);
-    mockedFindPath.mockReturnValue([{ x: 5, y: 5 }, { x: 5, y: 10 }]);
+    mockedFindRoute.mockReturnValue([{ x: 5, y: 5 }, { x: 5, y: 10 }]);
     mockedGetBlockingBuildingAt.mockImplementation((_entities, x, y) => (x === 5 && y === 5 ? wall : undefined));
 
     updateEnemyAI(enemy, [core, enemy, wall], makeEmptyMap(), 0.1);
@@ -156,7 +159,7 @@ describe('updateEnemyAI', () => {
     expect(enemy.enemyPathIndex).toBe(0);
   });
 
-  it('moving: có công trình mới chắn ô kế tiếp → dừng lại phá, không đi vòng', () => {
+  it('moving: có công trình mới chắn ô kế tiếp, không còn lối khác → dừng lại phá', () => {
     const enemy = makeEnemy(2, 0, 0, 'moving');
     enemy.enemyPath = [{ x: 1, y: 0 }, { x: 2, y: 0 }];
     const core = makeCore();
@@ -168,7 +171,21 @@ describe('updateEnemyAI', () => {
     expect(enemy.enemyState).toBe('attacking');
     expect(enemy.enemyTargetId).toBe(newWall.id);
     expect(enemy.x).toBe(0);
-    expect(mockedFindPath).not.toHaveBeenCalled();
+  });
+
+  it('moving: có công trình mới chắn nhưng còn lối khác → đổi đường đi vòng, không phá', () => {
+    const enemy = makeEnemy(2, 0, 0, 'moving');
+    enemy.enemyPath = [{ x: 1, y: 0 }, { x: 2, y: 0 }];
+    const newWall = makeWall(5, 1, 0, 100);
+    const detour = [{ x: 0, y: 1 }, { x: 1, y: 1 }, { x: 2, y: 1 }];
+    mockedGetBlockingBuildingAt.mockImplementation((_entities, x, y) => (x === 1 && y === 0 ? newWall : undefined));
+    mockedFindRoute.mockReturnValue(detour);
+
+    updateEnemyAI(enemy, [makeCore(), enemy, newWall], makeEmptyMap(), 0.1);
+
+    expect(enemy.enemyState).toBe('moving');
+    expect(enemy.enemyPath).toEqual(detour);
+    expect(newWall.hp).toBe(100);
   });
 
   it('attacking: trong tầm 0.5 ô tính từ mép Core và đủ 1 giây → spider trừ 30 hp Core', () => {

@@ -30,7 +30,6 @@ export function getBlockedTiles(
       }
       if (
         !isTerrainBuildable(map, tileX, tileY) ||
-        (onOre && !isDrill) ||
         isCoveredByBuilding(entities, plans, tileX, tileY) ||
         isEnemyNearTile(entities, tileX, tileY)
       ) {

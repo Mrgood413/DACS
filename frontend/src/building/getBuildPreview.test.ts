@@ -26,10 +26,10 @@ describe('getBuildPreview', () => {
     expect(ghost?.blockedTiles).toHaveLength(4);
   });
 
-  it('tường đặt lên quặng → không hợp lệ', () => {
+  it('tường đặt lên quặng → hợp lệ', () => {
     const ore = createEnvironmentMap(10, 10);
     ore.terrain[5 * 10 + 4] = TERRAIN_COPPER_ORE;
-    expect(getBuildPreview(ore, [], [], BUILDING_IRON_WALL, null, { x: 4, y: 5 })[0]?.valid).toBe(false);
+    expect(getBuildPreview(ore, [], [], BUILDING_IRON_WALL, null, { x: 4, y: 5 })[0]?.valid).toBe(true);
   });
 
   it('giữ Shift kéo từ (1, 2) tới (4, 2) → hàng 4 bóng', () => {

@@ -27,8 +27,8 @@ describe('getBlockedTiles — công trình thường (không phải máy đào)'
     expect(getBlockedTiles(mapWithOre(), [], [], BUILDING_IRON_WALL, 2, 2)).toEqual([]);
   });
 
-  it('đặt lên quặng → ô quặng bị chặn (chỉ máy đào được đặt lên quặng)', () => {
-    expect(getBlockedTiles(mapWithOre([2, 2]), [], [], BUILDING_IRON_WALL, 2, 2)).toEqual([{ x: 2, y: 2 }]);
+  it('đặt lên quặng → không ô nào bị chặn', () => {
+    expect(getBlockedTiles(mapWithOre([2, 2]), [], [], BUILDING_IRON_WALL, 2, 2)).toEqual([]);
   });
 
   it('core 3×3 chồng 1 ô lên công trình có sẵn → đúng ô chồng bị chặn', () => {

@@ -1,6 +1,6 @@
 import { BUILDING_CORE, ENV_WALL_NONE, isEnemyType, TERRAIN_WATER } from '../config';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
-import { findPath } from '../pathfinding/findPath';
+import { findRoute } from '../pathfinding/findRoute';
 import type { Entity, EnvironmentMap, Point } from '../types';
 import { canReach } from './enemyAI';
 
@@ -79,7 +79,7 @@ function getPushes(enemies: Entity[]): Map<Entity, Point> {
 }
 
 /** Đang ở ô nào thì đi tiếp từ ô đó: không chen vào giữa ô, không cắt xuyên tường khi bị đẩy lệch đường. */
-function continueFromTile(enemy: Entity, core: Entity, map: EnvironmentMap): void {
+function continueFromTile(enemy: Entity, core: Entity, entities: Entity[], map: EnvironmentMap): void {
   const tile = getTile(enemy);
   const steps = enemy.enemyPath ?? [];
   const next = steps[enemy.enemyPathIndex ?? 0];
@@ -91,7 +91,7 @@ function continueFromTile(enemy: Entity, core: Entity, map: EnvironmentMap): voi
     enemy.enemyPathIndex = index + 1;
     return;
   }
-  const path = findPath(tile, { x: core.x, y: core.y }, map);
+  const path = findRoute(tile, core, entities, map);
   if (path !== null) {
     enemy.enemyPath = path;
     enemy.enemyPathIndex = 0;
@@ -147,7 +147,7 @@ export function separateEnemies(entities: Entity[], map: EnvironmentMap, deltaSe
       tryMove(0, moveY);
     }
     if (enemy.enemyState === 'moving') {
-      continueFromTile(enemy, core, map);
+      continueFromTile(enemy, core, entities, map);
     }
   }
 }

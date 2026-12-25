@@ -74,7 +74,7 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     expect(core.hp).toBeLessThan(2000);
   });
 
-  it('enemy bước qua border y=0 lập tức tiến xuống hành lang, gặp công trình giữa đường thì phá chứ không đi vòng', () => {
+  it('enemy bước qua border y=0 lập tức tiến xuống hành lang, gặp tường giữa đường mà còn lối thì đi vòng, không phá', () => {
     const map = createLaneEnvironment(createEnvironmentMap(MAP_WIDTH, MAP_HEIGHT));
     const layout = getLaneLayout(map.width, map.height);
     const entities = createStartingEntities(layout.core);
@@ -99,7 +99,7 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     for (let step = 0; step < 450; step++) {
       updateEnemyAI(bug, entities, map, 0.1);
     }
-    expect(entities).toHaveLength(buildings - 1);
+    expect(entities).toHaveLength(buildings);
     expect(bug.enemyState).toBe('attacking');
     expect(core.hp).toBeLessThan(2000);
   });

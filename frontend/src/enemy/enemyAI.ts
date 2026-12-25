@@ -1,8 +1,9 @@
 import { BUILDING_CORE, ENEMY_BULLET, ENEMY_CORNER_RADIUS, ENV_WALL_NONE, getEnemyStat, TERRAIN_WATER, TILE_SIZE } from '../config';
 import { getEntityCenter } from '../entity/getEntityCenter';
 import { hasClearShot } from '../logistics/hasClearShot';
-import { findPath, getBlockingBuildingAt } from '../pathfinding/findPath';
-import type { Bullet, Entity, EnvironmentMap } from '../types';
+import { getBlockingBuildingAt } from '../pathfinding/findPath';
+import { findRoute } from '../pathfinding/findRoute';
+import type { Bullet, Entity, EnvironmentMap, Point } from '../types';
 
 function roundCorner(enemy: Entity, entities: Entity[], map: EnvironmentMap): void {
   const path = enemy.enemyPath ?? [];
@@ -96,10 +97,23 @@ function startAttack(enemy: Entity, target: Entity): void {
   enemy.enemyLastAttackTime = 0;
 }
 
+/** Công trình chắn đường mà còn lối khác gần đó thì đổi sang lối đó. */
+function goAround(enemy: Entity, blocker: Entity, core: Entity, entities: Entity[], map: EnvironmentMap): boolean {
+  const path = findRoute({ x: Math.round(enemy.x), y: Math.round(enemy.y) }, core, entities, map);
+  const isBlocked = ({ x, y }: Point): boolean =>
+    x >= blocker.x && x < blocker.x + blocker.width && y >= blocker.y && y < blocker.y + blocker.height;
+  if (path === null || path.some(isBlocked)) {
+    return false;
+  }
+  enemy.enemyPath = path;
+  enemy.enemyPathIndex = 0;
+  return true;
+}
+
 function seekPathToCore(enemy: Entity, core: Entity, entities: Entity[], map: EnvironmentMap): void {
   enemy.enemyTargetId = core.id;
   enemy.enemyState = 'seeking';
-  const path = findPath({ x: Math.round(enemy.x), y: Math.round(enemy.y) }, { x: core.x, y: core.y }, map);
+  const path = findRoute({ x: Math.round(enemy.x), y: Math.round(enemy.y) }, core, entities, map);
   if (path !== null) {
     enemy.enemyPath = path;
     enemy.enemyPathIndex = 0;
@@ -157,7 +171,7 @@ export function updateEnemyAI(
 
     case 'moving': {
       const target = findTarget(enemy, core, entities, map);
-      if (target !== undefined) {
+      if (target !== undefined && (target === core || !goAround(enemy, target, core, entities, map))) {
         startAttack(enemy, target);
         break;
       }
