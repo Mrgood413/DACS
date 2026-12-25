@@ -1,4 +1,4 @@
-import { CONVEYOR_ITEM_CAPACITY, CONVEYOR_ITEM_SPACING } from '../config';
+import { CONVEYOR_ITEM_SPACING, getStorage } from '../config';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
 import type { ConveyorItem, ConveyorItems, Entity, ItemType, Point } from '../types';
 import { getDirectionBetween } from './getDirectionBetween';
@@ -59,7 +59,7 @@ export function tryAcceptOnConveyor(
 
   const list = conveyorItems.get(target.id) ?? [];
   const progress = getEntryProgress(source);
-  if (list.length >= CONVEYOR_ITEM_CAPACITY || getBackProgress(list) < progress + CONVEYOR_ITEM_SPACING) {
+  if (list.length >= getStorage(target.type) || getBackProgress(list) < progress + CONVEYOR_ITEM_SPACING - 1e-6) {
     return false;
   }
 

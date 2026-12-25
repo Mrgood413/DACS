@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENEMY_MAX_HP, UNIT_BUG } from '../config';
+import { getEnemyStat, UNIT_BUG } from '../config';
 import type { Entity } from '../types';
 import { createEnemy } from './createEnemy';
 
@@ -17,8 +17,8 @@ describe('createEnemy', () => {
     expect(enemy.y).toBe(50);
     expect(enemy.width).toBe(1);
     expect(enemy.height).toBe(1);
-    expect(enemy.hp).toBe(ENEMY_MAX_HP);
-    expect(enemy.maxHp).toBe(ENEMY_MAX_HP);
+    expect(enemy.hp).toBe(getEnemyStat(UNIT_BUG).health);
+    expect(enemy.maxHp).toBe(getEnemyStat(UNIT_BUG).health);
     expect(enemy.constructing).toBe(false);
     expect(enemy.enemyState).toBe('spawning');
     expect(enemy.enemyTargetId).toBe(1);

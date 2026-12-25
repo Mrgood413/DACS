@@ -5,7 +5,7 @@ import type { Snapshot } from '../sim/snapshot';
 
 export type MatchStats = MatchSummary;
 
-export type SaveStatus = 'saved' | 'cheat' | 'error' | 'skipped';
+export type SaveStatus = 'saved' | 'cheat' | 'guest' | 'error' | 'skipped';
 
 export type ServerMessage =
   | Snapshot

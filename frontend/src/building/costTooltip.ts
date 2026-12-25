@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Text, TextStyle } from 'pixi.js';
 import type { Texture } from 'pixi.js';
 import { formatAmount } from '../hud/formatAmount';
-import { ITEM_NAMES } from '../hud/getHoverInfo';
+import { ITEM_LABELS } from '../hud/itemLabels';
 import type { CoreResources } from '../types';
 import type { CostEntry } from './buildCost';
 
@@ -39,7 +39,7 @@ export class CostTooltip extends Container {
         icon.setSize(16);
         this.addChild(icon);
         const text = new Text({
-          text: `${ITEM_NAMES[row.item]} ${formatAmount(row.amount)}`,
+          text: `${ITEM_LABELS[row.item]} ${formatAmount(row.amount)}`,
           style: new TextStyle({ ...STYLE, fill: row.enough ? 0xf4f4f6 : 0xff6b6b }),
         });
         text.position.set(24, top + 1);

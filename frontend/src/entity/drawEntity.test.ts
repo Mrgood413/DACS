@@ -12,8 +12,6 @@ import {
   DRILL_ROTOR_SPEED,
   CORE_DOOR_SLIDE,
   TILE_SIZE,
-  SMALL_SPIDER_SIZE_TILES,
-  SPIDER_SIZE_TILES,
   TURRET_RECOIL_DISTANCE,
   TURRET_RECOIL_SECONDS,
   UNIT_BUG,
@@ -57,15 +55,17 @@ describe('drawEntity', () => {
       createEntity(BUILDING_DRILL, 0, 0),
       artOf({ [ART_KEYS.drillBase]: sized(64), [ART_KEYS.drillRotor]: sized(64) }),
     );
-    expect(drill.children).toHaveLength(2);
-    const [base, rotor] = drill.children as Sprite[];
+    const parts = drill.children[0].children as Sprite[];
+    expect(parts).toHaveLength(2);
+    const [base, rotor] = parts;
     expect(base.width).toBe(2 * TILE_SIZE);
     expect(rotor.width).toBe(2 * TILE_SIZE);
     expect(rotor.position.x).toBe(TILE_SIZE);
     expect(rotor.position.y).toBe(TILE_SIZE);
-    expect(drill.hasRotor()).toBe(true);
 
-    drill.spinRotor(0.5);
+    drill.stepDrill(false, 0.5);
+    expect(rotor.rotation).toBe(0);
+    drill.stepDrill(true, 0.5);
     expect(rotor.rotation).toBeCloseTo(DRILL_ROTOR_SPEED * 0.5);
     expect(base.rotation).toBe(0);
   });
@@ -89,12 +89,12 @@ describe('drawEntity', () => {
   it('spinRotor không làm gì với hình không có cánh, và quay vòng sau một vòng đầy', () => {
     expect(() => drawEntity(createEntity(BUILDING_CORE, 0, 0)).spinRotor(1)).not.toThrow();
 
-    const drill = drawEntity(
-      createEntity(BUILDING_DRILL, 0, 0),
-      artOf({ [ART_KEYS.drillBase]: sized(64), [ART_KEYS.drillRotor]: sized(64) }),
+    const windmill = drawEntity(
+      createEntity(BUILDING_WINDMILL, 0, 0),
+      artOf({ [ART_KEYS.windmillBase]: sized(32), [ART_KEYS.windmillRotor]: sized(32) }),
     );
-    drill.spinRotor((Math.PI * 2) / DRILL_ROTOR_SPEED + 0.1);
-    expect((drill.children[1] as Sprite).rotation).toBeCloseTo(DRILL_ROTOR_SPEED * 0.1);
+    windmill.spinRotor((Math.PI * 2) / WINDMILL_BLADE_SPEED + 0.1);
+    expect((windmill.children[1] as Sprite).rotation).toBeCloseTo(WINDMILL_BLADE_SPEED * 0.1);
   });
 
   it('thiếu asset thì không vẽ hình thay thế bằng code', () => {
@@ -254,11 +254,11 @@ describe('drawEntity', () => {
     const spider = drawEntity(bug, art).children[0] as Container;
     expect(spider.position.x).toBe(TILE_SIZE / 2);
     expect(spider.rotation).toBeCloseTo(Math.PI);
-    expect(spider.scale.x).toBeCloseTo((SPIDER_SIZE_TILES * TILE_SIZE) / 40);
+    expect(spider.scale.x).toBeCloseTo((1.25 * TILE_SIZE) / 40);
     expect((spider.children[0] as Container).children).toHaveLength(8);
 
     const small = drawEntity(createEntity(UNIT_SMALL_SPIDER, 0, 0), art).children[0] as Container;
-    expect(small.scale.x).toBeCloseTo((SMALL_SPIDER_SIZE_TILES * TILE_SIZE) / 40);
+    expect(small.scale.x).toBeCloseTo((0.5 * TILE_SIZE) / 40);
   });
 
   it('chân nhện chỉ cử động khi nhện di chuyển', () => {

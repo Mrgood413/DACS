@@ -27,14 +27,14 @@ const map = createEnvironmentMap(30, 30);
 map.terrain[5 * 30 + 5] = TERRAIN_IRON_ORE;
 const drone = () => ({ ...createEntity(UNIT_DRONE, 5, 7), id: 1 });
 
-describe('drone xây theo máu mỗi giây', () => {
-  it('công trình thường được 10 máu mỗi giây: trụ súng 100 máu mất 10 giây', () => {
+describe('drone xây theo buildtime', () => {
+  it('trụ súng 200 máu xây mất 5 giây', () => {
     const unit = drone();
     const site = createConstructionSite(2, BUILDING_TURRET, 5, 8);
     const queues: BuildQueues = new Map([[1, [{ type: BUILDING_TURRET, x: 5, y: 8, rotation: 0, entityId: 2 }]]]);
     applyBuildQueues(queues, [unit, site], new Map(), map, 6, 1);
-    expect(site.hp).toBeCloseTo(10);
-    applyBuildQueues(queues, [unit, site], new Map(), map, 6, 9);
+    expect(site.hp).toBeCloseTo(40);
+    applyBuildQueues(queues, [unit, site], new Map(), map, 6, 4);
     expect(site.constructing).toBe(false);
   });
 });
@@ -143,7 +143,7 @@ describe('drone bay có quán tính', () => {
 });
 
 describe('xây ở chỗ có quái', () => {
-  it('quái đang đứng đó thì drone chờ, quái đi rồi mới khởi công', () => {
+  it('quái còn trong 4 ô thì drone chờ, quái đi xa rồi mới khởi công', () => {
     const drone = { ...createEntity(UNIT_DRONE, 4, 4), id: 1 };
     const bug = { ...createEntity(UNIT_BUG, 5, 5), id: 2 };
     const entities = [drone, bug];
@@ -151,7 +151,7 @@ describe('xây ở chỗ có quái', () => {
     const map = createEnvironmentMap(20, 20);
     expect(applyBuildStep(drone, queue, entities, map, 5, 0.1)).toBeNull();
     expect(queue).toHaveLength(1);
-    bug.x = 7;
+    bug.x = 10;
     expect(applyBuildStep(drone, queue, entities, map, 5, 0.1)?.type).toBe(BUILDING_IRON_WALL);
   });
 });

@@ -29,17 +29,18 @@ describe('buildingArt', () => {
     expect(getConveyorArt('curve_left').mirrored).toBe(false);
     const keys = getAllArtKeys();
     expect(new Set(keys).size).toBe(keys.length);
-    expect(keys).toHaveLength(17 + CONVEYOR_FRAME_COUNT * (CONVEYOR_ART_NAMES.length + 1));
+    expect(keys).toHaveLength(55 + CONVEYOR_FRAME_COUNT * (CONVEYOR_ART_NAMES.length + 1));
   });
 
-  it('mọi ảnh được khai báo đều là file PNG có thật; tên asset là tiếng Anh không dấu/khoảng trắng', () => {
+  it('mọi ảnh được khai báo đều là file có thật; tên asset là tiếng Anh không dấu/khoảng trắng', () => {
     for (const key of getAllArtKeys()) {
-      expect(key).toMatch(/^[a-z0-9_/]+$/);
-      expect(assetFiles.has(`/public/assets/${key}.svg`), `Thiếu file: public/assets/${key}.svg`).toBe(true);
+      expect(key).toMatch(/^[a-z0-9_/]+(\.png)?$/);
+      const path = getArtUrl(key).slice(1);
+      expect(assetFiles.has(`/public${path}`), `Thiếu file: public${path}`).toBe(true);
     }
   });
 
-  it('hình game đang vẽ chỉ có bản SVG, không còn PNG trùng tên', () => {
+  it('hình SVG không còn bản PNG trùng tên', () => {
     expect(getAllArtKeys().filter((key) => assetFiles.has(`/public/assets/${key}.png`))).toEqual([]);
   });
 });

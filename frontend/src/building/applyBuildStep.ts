@@ -1,15 +1,13 @@
 import {
-  BUILD_HP_PER_SECOND,
   BUILD_RANGE,
   BUILD_TIME_SECONDS,
-  BUILDING_COPPER_WALL,
   BUILDING_CORE,
-  BUILDING_IRON_WALL,
+  DRONE_BUILD_SPEED,
   DRONE_CARGO_CAPACITY,
   DRONE_MINE_PER_SECOND,
   REPAIR_HP_PER_SECOND,
+  STAT_BY_BUILDING,
   TILE_SIZE,
-  WALL_BUILD_MULTIPLIER,
 } from '../config';
 import { createConstructionSite } from '../entity/createConstructionSite';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
@@ -19,14 +17,14 @@ import { applyUnitMovement } from '../unit/applyUnitMovement';
 import { getMoveTarget } from '../unit/getMoveTarget';
 import { canPay, changeResources } from './buildCost';
 import { canPlaceBuilding } from './canPlaceBuilding';
-import { isEnemyOnTile } from './getBlockedTiles';
+import { isEnemyNearTile } from './getBlockedTiles';
 import { dropCargo, getOreItem } from './mining';
 
-function isEnemyOnFootprint(entities: Entity[], plan: BuildPlan): boolean {
+function isEnemyNearFootprint(entities: Entity[], plan: BuildPlan): boolean {
   const { width, height } = getEntityDefinition(plan.type);
   for (let y = plan.y; y < plan.y + height; y++) {
     for (let x = plan.x; x < plan.x + width; x++) {
-      if (isEnemyOnTile(entities, x, y)) {
+      if (isEnemyNearTile(entities, x, y)) {
         return true;
       }
     }
@@ -158,10 +156,10 @@ export function applyBuildStep(
   }
 
   if (plan.entityId === null) {
-    if (isEnemyOnFootprint(entities, plan)) {
+    if (isEnemyNearFootprint(entities, plan)) {
       return null;
     }
-    if (!canPlaceBuilding(map, entities, [], plan.type, plan.x, plan.y)) {
+    if (!canPlaceBuilding(map, entities, [], plan.type, plan.x, plan.y, plan.rotation)) {
       queue.shift();
       return null;
     }
@@ -187,8 +185,8 @@ export function applyBuildStep(
     queue.shift();
     return null;
   }
-  const wall = site.type === BUILDING_IRON_WALL || site.type === BUILDING_COPPER_WALL;
-  const rate = BUILD_HP_PER_SECOND * (wall ? WALL_BUILD_MULTIPLIER : 1);
+  const seconds = STAT_BY_BUILDING[site.type]?.buildtime ?? BUILD_TIME_SECONDS;
+  const rate = (site.maxHp / seconds) * DRONE_BUILD_SPEED;
   drone.work = { action: 'build', targetId: site.id, x: site.x + site.width / 2, y: site.y + site.height / 2 };
   site.hp = Math.min(site.maxHp, site.hp + rate * deltaSeconds);
   if (site.hp >= site.maxHp) {

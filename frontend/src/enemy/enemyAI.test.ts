@@ -1,17 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUILDING_IRON_WALL } from '../config';
-import type { Entity, EnvironmentMap, Point } from '../types';
+import { BUILDING_IRON_WALL, ENEMY_BULLET, getEnemyStat, UNIT_ANT } from '../config';
+import type { Bullet, Entity, EnvironmentMap, Point } from '../types';
 import { updateEnemyAI } from './enemyAI';
 
 vi.mock('../pathfinding/findPath', () => ({
   findPath: vi.fn(),
-  findWeakestBreakPath: vi.fn(),
   getBlockingBuildingAt: vi.fn(),
 }));
-import { findPath, findWeakestBreakPath, getBlockingBuildingAt } from '../pathfinding/findPath';
+import { findPath, getBlockingBuildingAt } from '../pathfinding/findPath';
 
 const mockedFindPath = findPath as ReturnType<typeof vi.fn>;
-const mockedFindWeakestBreakPath = findWeakestBreakPath as ReturnType<typeof vi.fn>;
 const mockedGetBlockingBuildingAt = getBlockingBuildingAt as ReturnType<typeof vi.fn>;
 
 function makeCore(id = 1, x = 10, y = 10, hp = 100): Entity {
@@ -83,7 +81,6 @@ describe('updateEnemyAI', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockedFindPath.mockReturnValue(null);
-    mockedFindWeakestBreakPath.mockReturnValue(null);
     mockedGetBlockingBuildingAt.mockReturnValue(undefined);
   });
 
@@ -121,7 +118,7 @@ describe('updateEnemyAI', () => {
     expect(enemy.enemyPathIndex).toBe(0);
   });
 
-  it('seeking: không tìm được đường tự do và cũng không có đường phá → vẫn staying seeking', () => {
+  it('seeking: không tìm được đường → vẫn seeking', () => {
     const enemy = makeEnemy(2, 0, 0, 'seeking');
     const core = makeCore();
     const map = makeEmptyMap();
@@ -132,20 +129,16 @@ describe('updateEnemyAI', () => {
     expect(enemy.enemyPath).toEqual([]);
   });
 
-  it('seeking: bị chặn đường tự do → tìm block yếu nhất từ findWeakestBreakPath và chuyển sang tấn công khi sát cạnh', () => {
+  it('seeking: công trình chắn ngay ô kế tiếp trên đường → tấn công nó', () => {
     const enemy = makeEnemy(2, 5, 4, 'seeking');
     const core = makeCore(1, 5, 10);
-    const weakWall = makeWall(3, 5, 5, 20);
-    const map = makeEmptyMap();
-    mockedFindPath.mockReturnValue(null);
-    mockedFindWeakestBreakPath.mockReturnValue({
-      path: [{ x: 5, y: 5 }, { x: 5, y: 10 }],
-      targetEntity: weakWall,
-    });
+    const wall = makeWall(3, 5, 5);
+    mockedFindPath.mockReturnValue([{ x: 5, y: 5 }, { x: 5, y: 10 }]);
+    mockedGetBlockingBuildingAt.mockImplementation((_entities, x, y) => (x === 5 && y === 5 ? wall : undefined));
 
-    updateEnemyAI(enemy, [core, enemy, weakWall], map, 0.1);
+    updateEnemyAI(enemy, [core, enemy, wall], makeEmptyMap(), 0.1);
 
-    expect(enemy.enemyTargetId).toBe(weakWall.id);
+    expect(enemy.enemyTargetId).toBe(wall.id);
     expect(enemy.enemyState).toBe('attacking');
   });
 
@@ -163,34 +156,19 @@ describe('updateEnemyAI', () => {
     expect(enemy.enemyPathIndex).toBe(0);
   });
 
-  it('moving: có công trình mới chặn trên bước tiếp theo → chuyển sang seeking', () => {
+  it('moving: có công trình mới chắn ô kế tiếp → dừng lại phá, không đi vòng', () => {
     const enemy = makeEnemy(2, 0, 0, 'moving');
     enemy.enemyPath = [{ x: 1, y: 0 }, { x: 2, y: 0 }];
-    enemy.enemyPathIndex = 0;
     const core = makeCore();
     const newWall = makeWall(5, 1, 0, 100);
-    const map = makeEmptyMap();
     mockedGetBlockingBuildingAt.mockReturnValue(newWall);
 
-    updateEnemyAI(enemy, [core, enemy, newWall], map, 0.5);
+    updateEnemyAI(enemy, [core, enemy, newWall], makeEmptyMap(), 0.5);
 
-    expect(enemy.enemyState).toBe('seeking');
-    expect(enemy.x).toBe(0);
-  });
-
-  it('moving: đến cuối path → attacking', () => {
-    const enemy = makeEnemy(2, 0, 0, 'moving');
-    enemy.enemyPath = [{ x: 0.5, y: 0 }];
-    enemy.enemyPathIndex = 0;
-    const core = makeCore();
-    const map = makeEmptyMap();
-
-    updateEnemyAI(enemy, [core, enemy], map, 1);
-
-    expect(enemy.x).toBe(0.5);
-    expect(enemy.y).toBe(0);
-    expect(enemy.enemyPathIndex).toBe(1);
     expect(enemy.enemyState).toBe('attacking');
+    expect(enemy.enemyTargetId).toBe(newWall.id);
+    expect(enemy.x).toBe(0);
+    expect(mockedFindPath).not.toHaveBeenCalled();
   });
 
   it('attacking: trong tầm 0.5 ô tính từ mép Core và đủ 1 giây → spider trừ 30 hp Core', () => {
@@ -262,44 +240,40 @@ describe('updateEnemyAI', () => {
     expect(enemy.enemyState).toBe('attacking');
   });
 
-  it('moving: có công trình mới chặn ở ô phía sau trên enemyPath → tính lại đường đi ngay', () => {
+  it('moving: công trình ở xa trên đường → cứ đi tới, tới sát mới phá', () => {
     const enemy = makeEnemy(2, 0, 0, 'moving');
     enemy.enemyPath = [{ x: 1, y: 0 }, { x: 2, y: 0 }, { x: 3, y: 0 }];
-    enemy.enemyPathIndex = 0;
     const core = makeCore();
-    const distantWall = makeWall(5, 2, 0, 100);
-    const detourPath: Point[] = [{ x: 0, y: 1 }, { x: 1, y: 1 }, { x: 2, y: 1 }];
-    const map = makeEmptyMap();
+    const wall = makeWall(5, 2, 0, 100);
+    const entities = [core, enemy, wall];
+    mockedGetBlockingBuildingAt.mockImplementation((_entities, x, y) => (x === 2 && y === 0 ? wall : undefined));
 
-    mockedGetBlockingBuildingAt.mockImplementation((_entities, x, y) =>
-      x === 2 && y === 0 ? distantWall : undefined,
-    );
-    mockedFindPath.mockReturnValue(detourPath);
-
-    updateEnemyAI(enemy, [core, enemy, distantWall], map, 0.1);
-
+    updateEnemyAI(enemy, entities, makeEmptyMap(), 0.1);
     expect(enemy.enemyState).toBe('moving');
-    expect(enemy.enemyPath).toEqual(detourPath);
-    expect(enemy.enemyPathIndex).toBe(0);
+    for (let i = 0; i < 10; i++) {
+      updateEnemyAI(enemy, entities, makeEmptyMap(), 0.1);
+    }
+    expect(enemy.x).toBe(1);
+    expect(enemy.enemyState).toBe('attacking');
+    expect(enemy.enemyTargetId).toBe(wall.id);
   });
 
-  it('moving: đang tiến tới phá tường nhưng phát hiện có đường hở mới tới Core → đổi sang đi vòng tới Core', () => {
-    const wall = makeWall(3, 5, 5, 100);
-    const enemy = makeEnemy(2, 4.9, 3, 'moving');
-    enemy.enemyTargetId = wall.id;
-    enemy.enemyPath = [{ x: 5, y: 3 }, { x: 5, y: 4 }, { x: 5, y: 5 }];
-    enemy.enemyPathIndex = 0;
-    const core = makeCore(1, 5, 10);
-    const openPath: Point[] = [{ x: 6, y: 3 }, { x: 6, y: 4 }, { x: 5, y: 10 }];
+  it('kiến: dừng cách nhà chính 8 ô rồi bắn đạn; tường đá che thì phải đi tiếp', () => {
+    const makeAnt = (): Entity => ({ ...makeEnemy(2, 2, 11, 'moving'), type: UNIT_ANT, enemyPath: [{ x: 3, y: 11 }] });
+    const core = makeCore(1, 10, 10);
+    const bullets: Bullet[] = [];
+    const ant = makeAnt();
+    updateEnemyAI(ant, [core, ant], makeEmptyMap(), 0.1, bullets);
+    expect(ant.enemyState).toBe('attacking');
+    updateEnemyAI(ant, [core, ant], makeEmptyMap(), getEnemyStat(UNIT_ANT).delayattack, bullets);
+    expect(bullets).toHaveLength(1);
+    expect(bullets[0]).toMatchObject({ targetId: core.id, style: ENEMY_BULLET, damage: 20 });
+    expect(core.hp).toBe(100);
+
     const map = makeEmptyMap();
-
-    mockedFindPath.mockReturnValue(openPath);
-
-    updateEnemyAI(enemy, [core, wall, enemy], map, 0.1);
-
-    expect(enemy.enemyTargetId).toBe(core.id);
-    expect(enemy.enemyPath).toEqual(openPath);
-    expect(enemy.enemyPathIndex).toBe(0);
-    expect(enemy.enemyState).toBe('moving');
+    map.wall[11 * map.width + 6] = 1;
+    const hidden = makeAnt();
+    updateEnemyAI(hidden, [core, hidden], map, 0.1, bullets);
+    expect(hidden.enemyState).toBe('moving');
   });
 });

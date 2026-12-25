@@ -1,4 +1,4 @@
-import { BUILDING_CONVEYOR, BUILDING_JUNCTION, BUILDING_ROUTER } from '../config';
+import { BUILDING_JUNCTION, BUILDING_ROUTER, isBelt } from '../config';
 import { getConveyorDirection } from '../logistics/getConveyorDirection';
 import type { ConveyorShape } from '../render/buildingArt';
 import type { Entity } from '../types';
@@ -13,7 +13,7 @@ export function getConveyorShape(
   const back = { x: -dir.x, y: -dir.y };
 
   const pointsAt = (source: Entity | undefined, x: number, y: number): boolean => {
-    if (source === undefined || source.type !== BUILDING_CONVEYOR || source.constructing) {
+    if (source === undefined || !isBelt(source.type) || source.constructing) {
       return false;
     }
     const sourceDir = getConveyorDirection(source.rotation);

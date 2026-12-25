@@ -1,16 +1,27 @@
-import { DRONE_SPEED, isEnemyType, ITEM_COPPER, ITEM_IRON, CHEAT_RESOURCE_AMOUNT, BUILDING_CORE } from '../config';
+import {
+  BUILDING_CORE,
+  BUILDING_DUCT,
+  CHEAT_RESOURCE_AMOUNT,
+  DRONE_SPEED,
+  getItemSpeed,
+  BUILDING_CONVEYOR,
+  isEnemyType,
+  ITEM_TYPES,
+} from '../config';
 import { applyBuildQueues } from '../building/applyBuildQueues';
 import { depositCargo } from '../building/mining';
+import { getEntityCenter } from '../entity/getEntityCenter';
 import { createStartingEntities } from '../entity/createStartingEntities';
 import { updateEnemyAI } from '../enemy/enemyAI';
 import { pushStuckEnemy } from '../enemy/pushStuckEnemy';
-import { updateBullets, type BulletHit } from '../logistics/updateBullets';
+import { updateBullets, updateEnemyBullets, type BulletHit } from '../logistics/updateBullets';
 import { updateConveyors } from '../logistics/updateConveyors';
 import { updateDrills } from '../logistics/updateDrills';
+import { updateFactories } from '../logistics/updateFactories';
 import { updateJunctions } from '../logistics/updateJunctions';
 import { updatePowerGrid } from '../logistics/updatePowerGrid';
 import { updateRouters } from '../logistics/updateRouters';
-import type { ChainStrike, MuzzleShot } from '../logistics/updateTurrets';
+import type { ChainStrike, LaserBeam, MuzzleShot } from '../logistics/updateTurrets';
 import { updateTurrets } from '../logistics/updateTurrets';
 import type { SinkingItem } from '../logistics/sinkingItems';
 import { createSpawnStrip, drainSpawnQueue, MAX_QUEUE_LENGTH, type SpawnStrip } from '../spawn/autospawn';
@@ -38,7 +49,12 @@ export type SimEvents = {
   muzzles: MuzzleShot[];
   chains: ChainStrike[];
   hits: BulletHit[];
-  sunk: Array<{ x: number; y: number; direction: number; type: number }>;
+  /** ID các trụ laser vừa bắt đầu nạp. */
+  charges: number[];
+  beams: LaserBeam[];
+  /** Công trình vừa bị phá: tâm (px) và cỡ (ô). */
+  destroyed: Array<{ x: number; y: number; tiles: number }>;
+  sunk: Array<{ x: number; y: number; direction: number; type: number; speed: number }>;
 };
 
 export type PowerLink = ReturnType<typeof updatePowerGrid>['links'][number];
@@ -82,8 +98,11 @@ export type GameStateInit = {
   cheat: boolean;
 };
 
-function createEmptyEvents(): SimEvents {
-  return { muzzles: [], chains: [], hits: [], sunk: [] };
+/** Ống dẫn chạy nhanh hơn băng chuyền nhiều lần nên mỗi tick phải chia nhỏ để không hụt item. */
+const DUCT_STEPS = Math.ceil(getItemSpeed(BUILDING_DUCT) / getItemSpeed(BUILDING_CONVEYOR));
+
+export function createEmptyEvents(): SimEvents {
+  return { muzzles: [], chains: [], hits: [], charges: [], beams: [], destroyed: [], sunk: [] };
 }
 
 export function createGameState(init: GameStateInit): GameState {
@@ -123,8 +142,9 @@ export function createGameState(init: GameStateInit): GameState {
 
 export function refillCheatResources(state: GameState): void {
   if (state.cheat) {
-    state.coreResources.set(ITEM_COPPER, CHEAT_RESOURCE_AMOUNT);
-    state.coreResources.set(ITEM_IRON, CHEAT_RESOURCE_AMOUNT);
+    for (const item of ITEM_TYPES) {
+      state.coreResources.set(item, CHEAT_RESOURCE_AMOUNT);
+    }
   }
 }
 
@@ -173,10 +193,15 @@ export function stepGame(state: GameState, deltaSeconds: number): void {
 
   const stored = new Map(state.coreResources);
   depositCargo(entities, state.coreResources);
-  updateDrills(entities, map, state.drillAccumulators, state.conveyorItems, deltaSeconds);
-  updateConveyors(entities, state.conveyorItems, state.coreResources, deltaSeconds, state.sinkingItems);
-  updateJunctions(entities, state.conveyorItems, state.coreResources, deltaSeconds, state.sinkingItems);
-  updateRouters(entities, state.conveyorItems, deltaSeconds, state.coreResources);
+  updateDrills(entities, map, state.drillAccumulators, state.conveyorItems, deltaSeconds, Math.random, state.coreResources);
+  updateFactories(entities, state.conveyorItems, state.coreResources, deltaSeconds);
+  const steps = entities.some((entity) => entity.type === BUILDING_DUCT) ? DUCT_STEPS : 1;
+  for (let step = 0; step < steps; step++) {
+    const seconds = deltaSeconds / steps;
+    updateConveyors(entities, state.conveyorItems, state.coreResources, seconds, state.sinkingItems);
+    updateJunctions(entities, state.conveyorItems, state.coreResources, seconds, state.sinkingItems);
+    updateRouters(entities, state.conveyorItems, seconds, state.coreResources);
+  }
   for (const [item, amount] of state.coreResources) {
     state.delivered.set(item, (state.delivered.get(item) ?? 0) + amount - (stored.get(item) ?? 0));
   }
@@ -186,20 +211,29 @@ export function stepGame(state: GameState, deltaSeconds: number): void {
   const deadEnemyIds = [...turretUpdate.deadIds, ...updateBullets(state.bullets, entities, deltaSeconds, bulletHits, map)];
   state.events.muzzles = turretUpdate.muzzles;
   state.events.chains = turretUpdate.chains;
+  state.events.charges = turretUpdate.charges;
+  state.events.beams = turretUpdate.beams;
   state.events.hits = bulletHits;
   state.enemiesDefeated += deadEnemyIds.length;
 
   stepWaves(state, deltaSeconds);
 
+  const destroyed = updateEnemyBullets(state.bullets, entities, deltaSeconds, map);
+  const buildingById = new Map(entities.map((entity) => [entity.id, entity] as const));
   for (const enemy of [...entities]) {
     if (isEnemyType(enemy.type) && entities.includes(enemy)) {
-      const destroyedId = updateEnemyAI(enemy, entities, map, deltaSeconds);
-      if (destroyedId !== null) {
-        state.conveyorItems.delete(destroyedId);
-        state.drillAccumulators.delete(destroyedId);
+      const destroyedId = updateEnemyAI(enemy, entities, map, deltaSeconds, state.bullets, state.nextBulletId);
+      const building = destroyedId === null ? undefined : buildingById.get(destroyedId);
+      if (building !== undefined) {
+        destroyed.push(building);
       }
       pushStuckEnemy(enemy, state.corePosition, deltaSeconds);
     }
+  }
+  for (const building of destroyed) {
+    state.conveyorItems.delete(building.id);
+    state.drillAccumulators.delete(building.id);
+    state.events.destroyed.push({ ...getEntityCenter(building), tiles: building.width });
   }
   refillCheatResources(state);
 
@@ -209,6 +243,7 @@ export function stepGame(state: GameState, deltaSeconds: number): void {
       y: sinking.block.y,
       direction: sinking.direction,
       type: sinking.item.type,
+      speed: sinking.speed,
     });
   }
   state.sinkingItems.length = 0;

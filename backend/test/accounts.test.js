@@ -58,10 +58,11 @@ test('đăng ký băm mật khẩu, trùng tên bị từ chối, đăng nhập 
   assert.equal(stored.sessions.length, MAX_SESSIONS);
 });
 
-test('API tài khoản: trận do server lưu bằng tên tài khoản, khách là noname, token sai bị từ chối', async (context) => {
+test('API tài khoản: trận do server lưu bằng tên tài khoản, trận của khách không lưu, token sai bị từ chối', async (context) => {
   const saved = [];
   const accounts = createAccountService(createMemoryUserStore());
-  const matchStore = { listTop: async () => saved, insert: async (match) => saved.push(match) };
+  const standings = { survival: null, endless: { score: 120, rank: 3 } };
+  const matchStore = { getStandings: async () => standings, listTop: async () => saved, insert: async (match) => saved.push(match) };
   const catalog = await loadCatalog(new URL('../maps', import.meta.url));
   const server = createApiServer(matchStore, { catalog, accounts });
   const gameServer = await createGameServer({ server, matchStore, accounts, catalog });
@@ -85,7 +86,7 @@ test('API tài khoản: trận do server lưu bằng tên tài khoản, khách l
   const { token } = await registered.json();
 
   const me = await fetch(`${baseUrl}/api/me`, { headers: { Authorization: `Bearer ${token}` } });
-  assert.deepEqual(await me.json(), { name: 'Pilot' });
+  assert.deepEqual(await me.json(), { name: 'Pilot', standings });
 
   async function playAndQuit(startMessage) {
     const ws = new WebSocket(`ws://127.0.0.1:${port}/ws/game`);
@@ -119,13 +120,13 @@ test('API tài khoản: trận do server lưu bằng tên tài khoản, khách l
   assert.equal(saved[0].outcome, 'defeat');
 
   await playAndQuit({});
-  assert.equal(saved[1].playerName, 'noname');
+  assert.equal(saved.length, 1);
   assert.equal((await post('/api/register', { name: 'NoName', password: 'secret123' })).status, 409);
 
   assert.equal((await post('/api/logout', {}, token)).status, 200);
   const afterLogout = await playAndQuit({ token });
   assert.equal(afterLogout.some((m) => m.t === 'error'), true);
-  assert.equal(saved.length, 2);
+  assert.equal(saved.length, 1);
 });
 
 test('tài khoản tạo sẵn đăng nhập được với mật khẩu ngắn và không bị đăng ký lại', async () => {
@@ -144,7 +145,7 @@ test('listMaps chỉ liệt kê thư mục map hợp lệ', async () => {
   assert.deepEqual(modes, { survival: ['map-1', 'map-2'], endless: ['map-1', 'map-2'] });
   const maps = listMaps(bundles);
   assert.deepEqual(maps, [
-    { id: 'map-1', name: 'map-1', width: 100, height: 100, waves: 15 },
-    { id: 'map-2', name: 'map-2', width: 100, height: 100, waves: 15 },
+    { id: 'map-1', name: 'map-1', width: 100, height: 100, waves: bundles.get('map-1').script.waveEnd },
+    { id: 'map-2', name: 'map-2', width: 100, height: 100, waves: bundles.get('map-2').script.waveEnd },
   ]);
 });

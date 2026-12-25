@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   GRID_LINE_WIDTH,
+  TERRAIN_COAL_ORE,
   TERRAIN_COPPER_ORE,
+  TERRAIN_CRYSTAL_ORE,
   TERRAIN_GRASS,
   TERRAIN_IRON_ORE,
   TERRAIN_SAND,
@@ -13,14 +15,14 @@ import { createEnvironmentMap } from '../map/createEnvironmentMap';
 import { buildTerrainSprites, TERRAIN_TEXTURE_URLS } from './drawTerrainSprites';
 
 describe('TERRAIN_TEXTURE_URLS', () => {
-  it('đủ đường dẫn sprite cho cả 5 loại địa hình, đều nằm trong thư mục asset terrain', () => {
-    const ids = [TERRAIN_GRASS, TERRAIN_IRON_ORE, TERRAIN_COPPER_ORE, TERRAIN_SAND, TERRAIN_WATER];
+  it('đủ đường dẫn sprite cho cả 7 loại địa hình, đều nằm trong thư mục asset terrain', () => {
+    const ids = [TERRAIN_GRASS, TERRAIN_IRON_ORE, TERRAIN_COPPER_ORE, TERRAIN_SAND, TERRAIN_WATER, TERRAIN_COAL_ORE, TERRAIN_CRYSTAL_ORE];
     for (const id of ids) {
       expect(TERRAIN_TEXTURE_URLS[id]).toMatch(/^\.\/assets\/terrain\/[a-z_]+\/[a-z_]+\.svg$/);
     }
     expect(TERRAIN_TEXTURE_URLS[TERRAIN_COPPER_ORE]).toBe('./assets/terrain/copper_ore/copper_ore.svg');
     expect(TERRAIN_TEXTURE_URLS[TERRAIN_IRON_ORE]).toBe('./assets/terrain/iron_ore/iron_ore.svg');
-    expect(Object.keys(TERRAIN_TEXTURE_URLS).length).toBe(5);
+    expect(Object.keys(TERRAIN_TEXTURE_URLS).length).toBe(7);
   });
 });
 

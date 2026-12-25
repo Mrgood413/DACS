@@ -1,13 +1,10 @@
-import { BUILDING_CORE, CORE_DEPOSIT_RANGE, ITEM_COPPER, ITEM_IRON, TERRAIN_COPPER_ORE, TERRAIN_IRON_ORE, UNIT_DRONE } from '../config';
+import { BUILDING_CORE, CORE_DEPOSIT_RANGE, UNIT_DRONE } from '../config';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
+import { getGroundOreItem } from '../map/getOreAt';
 import type { BuildPlan, BuildQueues, CoreResources, Entity, EnvironmentMap, ItemType, Point } from '../types';
 
 export function getOreItem(map: EnvironmentMap, entities: Entity[], tile: Point): ItemType | null {
-  if (tile.x < 0 || tile.y < 0 || tile.x >= map.width || tile.y >= map.height) {
-    return null;
-  }
-  const terrain = map.terrain[tile.y * map.width + tile.x];
-  const item = terrain === TERRAIN_IRON_ORE ? ITEM_IRON : terrain === TERRAIN_COPPER_ORE ? ITEM_COPPER : null;
+  const item = getGroundOreItem(map, tile.x, tile.y);
   const covered = entities.some(
     (entity) =>
       getEntityDefinition(entity.type).group === 'Architecture' &&

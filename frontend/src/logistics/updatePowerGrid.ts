@@ -1,13 +1,10 @@
 import {
-  BUILDING_ELECTRIC_TURRET,
   BUILDING_POWER_NODE,
-  BUILDING_WINDMILL,
-  ELECTRIC_TURRET_POWER_DEMAND,
+  BUILDING_POWER_PLANT,
   POWER_CLUSTER_GAP,
-  POWER_NODE_MAX_LINKS,
   POWER_NODE_RANGE,
+  STAT_BY_BUILDING,
   TILE_SIZE,
-  WINDMILL_POWER_OUTPUT,
 } from '../config';
 import { getEntityCenter } from '../entity/getEntityCenter';
 import type { Entity, EntityType, EnvironmentMap, PowerGridState, PowerLink } from '../types';
@@ -15,12 +12,12 @@ import { getWireRoute } from './getWireRoute';
 
 type CanWire = (a: Entity, b: Entity) => boolean;
 
+function getPowerUsage(type: EntityType): number {
+  return STAT_BY_BUILDING[type]?.powerusage ?? 0;
+}
+
 export function isPowerBuilding(type: EntityType): boolean {
-  return (
-    type === BUILDING_WINDMILL ||
-    type === BUILDING_POWER_NODE ||
-    type === BUILDING_ELECTRIC_TURRET
-  );
+  return type === BUILDING_POWER_NODE || getPowerUsage(type) !== 0;
 }
 
 export function canPowerConnect(a: Entity, b: Entity): boolean {
@@ -99,15 +96,12 @@ function buildLinks(entities: Entity[], adj: Map<number, number[]>, canWire: Can
   const poles: Entity[] = [];
   const waiting = new Set<Entity>();
   const rootOf = new Map<Entity, Entity>();
-  const plugged = new Map<Entity, number>();
   const parent = new Map<number, number>();
   const findSet = (id: number): number => {
     const up = parent.get(id);
     return up === undefined ? id : findSet(up);
   };
 
-  const isFull = (pole: Entity): boolean => (adj.get(pole.id)?.length ?? 0) >= POWER_NODE_MAX_LINKS;
-  const hasSlot = (pole: Entity): boolean => !isFull(pole) && (plugged.get(pole) ?? 0) < POWER_NODE_MAX_LINKS - 1;
   const inRange = (pole: Entity, device: Entity): boolean => canPowerConnect(pole, device);
 
   const link = (from: Entity, to: Entity): void => {
@@ -116,16 +110,13 @@ function buildLinks(entities: Entity[], adj: Map<number, number[]>, canWire: Can
     pairs.push([from.id, to.id]);
   };
   const attach = (from: Entity, device: Entity, root: Entity): void => {
-    if (from === root) {
-      plugged.set(root, (plugged.get(root) ?? 0) + 1);
-    }
     link(from, device);
     rootOf.set(device, root);
     waiting.delete(device);
   };
 
   const connect = (device: Entity): void => {
-    const openPoles = poles.filter((pole) => inRange(pole, device) && hasSlot(pole) && canWire(pole, device));
+    const openPoles = poles.filter((pole) => inRange(pole, device) && canWire(pole, device));
     const members = [...rootOf.keys()].filter(
       (member) => inRange(rootOf.get(member) as Entity, device) && canWire(member, device),
     );
@@ -138,7 +129,7 @@ function buildLinks(entities: Entity[], adj: Map<number, number[]>, canWire: Can
 
   const gather = (pole: Entity): void => {
     const reachable = (): Entity[] => [...waiting].filter((device) => inRange(pole, device));
-    while (hasSlot(pole)) {
+    for (;;) {
       const head = findNearest(pole, reachable().filter((device) => canWire(pole, device)));
       if (head === undefined) {
         break;
@@ -166,7 +157,7 @@ function buildLinks(entities: Entity[], adj: Map<number, number[]>, canWire: Can
       continue;
     }
     for (const other of [...poles].sort((a, b) => getDistance(entity, a) - getDistance(entity, b) || a.id - b.id)) {
-      if (isFull(entity) || isFull(other) || !canPowerConnect(entity, other) || !canWire(other, entity)) {
+      if (!canPowerConnect(entity, other) || !canWire(other, entity)) {
         continue;
       }
       const setA = findSet(entity.id);
@@ -237,10 +228,11 @@ export function computePowerGrid(
     let compGen = 0;
     let compDemand = 0;
     for (const entity of component) {
-      if (entity.type === BUILDING_WINDMILL) {
-        compGen += WINDMILL_POWER_OUTPUT;
-      } else if (entity.type === BUILDING_ELECTRIC_TURRET) {
-        compDemand += ELECTRIC_TURRET_POWER_DEMAND;
+      const usage = getPowerUsage(entity.type);
+      if (usage < 0) {
+        compDemand -= usage;
+      } else if (entity.type !== BUILDING_POWER_PLANT || entity.working) {
+        compGen += usage;
       }
     }
 
@@ -297,7 +289,7 @@ export function updatePowerGrid(entities: Entity[], unlimited = false, map?: Env
       continue;
     }
     entity.powered = state.poweredEntityIds.has(entity.id);
-    if (entity.type === BUILDING_ELECTRIC_TURRET) {
+    if (getPowerUsage(entity.type) < 0) {
       entity.powerEfficiency = efficiencyByEntityId.get(entity.id) ?? 0;
     }
   }

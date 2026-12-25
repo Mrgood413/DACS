@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   BUILDING_CORE,
   TILE_SIZE,
-  TURRET_BULLET_COLOR,
-  TURRET_BULLET_SPEED,
-  TURRET_DAMAGE,
   UNIT_BUG,
 } from '../config';
 import { createEntity } from '../entity/createEntity';
 import { getEntityCenter } from '../entity/getEntityCenter';
 import type { Bullet } from '../types';
 import { updateBullets } from './updateBullets';
+
+const BULLET_SPEED = 18;
+const DAMAGE = 10;
 
 describe('updateBullets', () => {
   it('đạn bay trúng bug sẽ trừ đúng sát thương của đạn và biến mất', () => {
@@ -19,7 +19,7 @@ describe('updateBullets', () => {
     bug.hp = 30;
     const entities = [bug];
     const center = getEntityCenter(bug);
-    const speedPx = TURRET_BULLET_SPEED * TILE_SIZE;
+    const speedPx = BULLET_SPEED * TILE_SIZE;
 
     const bullets: Bullet[] = [
       {
@@ -31,16 +31,16 @@ describe('updateBullets', () => {
         vx: speedPx,
         vy: 0,
         targetId: bug.id,
-        damage: TURRET_DAMAGE,
+        damage: DAMAGE,
         remainingDistance: 10 * TILE_SIZE,
-        color: TURRET_BULLET_COLOR,
+        style: 0,
       },
     ];
 
     const removed = updateBullets(bullets, entities, 0.1);
     expect(removed).toEqual([]);
     expect(bullets).toHaveLength(0);
-    expect(bug.hp).toBe(30 - TURRET_DAMAGE);
+    expect(bug.hp).toBe(30 - DAMAGE);
     expect(entities).toHaveLength(1);
   });
 
@@ -60,12 +60,12 @@ describe('updateBullets', () => {
         y: center.y,
         prevX: center.x - 10,
         prevY: center.y,
-        vx: TURRET_BULLET_SPEED * TILE_SIZE,
+        vx: BULLET_SPEED * TILE_SIZE,
         vy: 0,
         targetId: bug.id,
         damage: 1,
         remainingDistance: 5 * TILE_SIZE,
-        color: TURRET_BULLET_COLOR,
+        style: 0,
       },
     ];
 
@@ -85,12 +85,12 @@ describe('updateBullets', () => {
         y: 0,
         prevX: 0,
         prevY: 0,
-        vx: TURRET_BULLET_SPEED * TILE_SIZE,
+        vx: BULLET_SPEED * TILE_SIZE,
         vy: 0,
         targetId: 999,
         damage: 1,
         remainingDistance: 10,
-        color: TURRET_BULLET_COLOR,
+        style: 0,
       },
     ];
 

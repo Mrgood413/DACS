@@ -82,15 +82,19 @@ export type Entity = {
   constructing: boolean;
   ammo?: number;
   maxAmmo?: number;
-  ammoCharge?: number;
   powerEfficiency?: number;
   storedItems?: number;
+  inventory?: Map<ItemType, number>;
+  working?: boolean;
+  craftProgress?: number;
+  burnSeconds?: number;
+  laserCharge?: number;
   cooldown?: number;
   shotCount?: number;
-  aimSettle?: number;
   turretAimAngle?: number;
   routerInventory?: Map<ItemType, number>;
   routerExtra?: number;
+  routerCooldowns?: number[];
   routerArrivals?: ConveyorItem[];
   junctionBuffers?: Map<number, ConveyorItem[]>;
   powered?: boolean;
@@ -116,6 +120,8 @@ export type Entity = {
   work?: { action: 'build' | 'deconstruct' | 'repair'; targetId: number; x: number; y: number };
 };
 
+export type BulletStyle = 0 | 1 | 2;
+
 export type Bullet = {
   id: number;
   x: number;
@@ -127,7 +133,7 @@ export type Bullet = {
   targetId: number;
   damage: number;
   remainingDistance: number;
-  color: number;
+  style: BulletStyle;
 };
 
 export type ConveyorItem = {

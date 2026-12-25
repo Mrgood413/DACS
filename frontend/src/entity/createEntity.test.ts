@@ -22,8 +22,8 @@ describe('createEntity', () => {
       width: 3,
       height: 3,
       rotation: 0,
-      hp: 1000,
-      maxHp: 1000,
+      hp: 2000,
+      maxHp: 2000,
       constructing: false,
     });
   });

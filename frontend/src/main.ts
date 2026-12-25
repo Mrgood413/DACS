@@ -71,7 +71,7 @@ import { drawSelectedUnits } from './selection/drawSelectedUnits';
 import { createStartingEntities } from './entity/createStartingEntities';
 import { getEntityCenter } from './entity/getEntityCenter';
 import { drawEntities } from './entity/drawEntities';
-import { drawTerrainSprites } from './render/drawTerrainSprites';
+import { drawTerrainSprites, TERRAIN_TEXTURE_URLS } from './render/drawTerrainSprites';
 import { ENV_WALL_TEXTURE_URLS, loadArtTextures, loadTextureMap } from './render/loadGameTextures';
 import { createResourceCounter } from './hud/createResourceCounter';
 import { ART_KEYS } from './render/buildingArt';
@@ -84,6 +84,7 @@ import {
   INTRO_SEQUENCE_SECONDS,
 } from './render/coreIntro';
 import { NanoEffects } from './render/nanoEffects';
+import { PixelLayer } from './render/pixelLayer';
 import { drawBullets } from './logistics/drawBullets';
 import { getOreItem } from './building/mining';
 import { getBuildCost, getUnaffordableTypes, limitByResources } from './building/buildCost';
@@ -143,9 +144,10 @@ export async function main(): Promise<void> {
   let map = currentMap.gameMap.environment;
   const app = await createApp();
 
-  const [artTextures, wallTextures, itemIcons] = await Promise.all([
+  const [artTextures, wallTextures, terrainTextures, itemIcons] = await Promise.all([
     loadArtTextures(),
     loadTextureMap(ENV_WALL_TEXTURE_URLS),
+    loadTextureMap(TERRAIN_TEXTURE_URLS),
     loadTextureMap(ITEM_ICON_URLS),
   ]);
   const getArt = (key: string) => artTextures.get(key);
@@ -178,13 +180,13 @@ export async function main(): Promise<void> {
   const previewGhosts = new Container();
   world.addChild(previewGhosts);
   const conveyorItemGraphics = new Graphics();
-  world.addChild(conveyorItemGraphics);
+  world.addChild(conveyorItemGraphics, entityLayer.glassLayer);
+  const pixelLayer = new PixelLayer();
+  world.addChild(pixelLayer);
   const bulletGraphics = new Graphics();
-  world.addChild(bulletGraphics);
   const combatEffects = new CombatEffects();
   const combatGraphics = new Graphics();
-  combatGraphics.blendMode = 'add';
-  world.addChild(combatGraphics);
+  pixelLayer.content.addChild(bulletGraphics, combatGraphics);
   const nanoGraphics = new Graphics();
   const nanoEffects = new NanoEffects();
   world.addChild(nanoGraphics);
@@ -205,7 +207,14 @@ export async function main(): Promise<void> {
         child.destroy({ children: true });
       }
     }
-    groundLayer.addChild(terrain, drawEnvironmentWalls(map, (wallId) => wallTextures.get(wallId)));
+    groundLayer.addChild(
+      terrain,
+      drawEnvironmentWalls(
+        map,
+        (wallId) => wallTextures.get(wallId),
+        (terrainId) => terrainTextures.get(terrainId),
+      ),
+    );
     borderLayer.addChild(drawMapBorder(map));
     entityLayer.setMapBounds(map.width, map.height);
     setEntityMapMask(0);
@@ -560,9 +569,11 @@ export async function main(): Promise<void> {
         ? 'Đã lưu kết quả.'
         : message.save === 'cheat'
           ? 'Chế độ cheat: kết quả không được lưu.'
-          : message.save === 'error'
-            ? `Không thể lưu kết quả: ${message.message}`
-            : '';
+          : message.save === 'guest'
+            ? 'Đăng nhập để được tính điểm vào bảng xếp hạng.'
+            : message.save === 'error'
+              ? `Không thể lưu kết quả: ${message.message}`
+              : '';
     finishGame(message.outcome, message.stats, saveText);
   }
 
@@ -596,6 +607,18 @@ export async function main(): Promise<void> {
     for (const hit of snapshot.events.hits) {
       combatEffects.addImpact(hit);
       entityLayer.flashEnemy(hit.enemyId, 0.12);
+    }
+    for (const turretId of snapshot.events.charges) {
+      combatEffects.addCharge(turretId);
+    }
+    for (const beam of snapshot.events.beams) {
+      combatEffects.addBeam(beam);
+      for (const enemyId of beam.enemyIds) {
+        entityLayer.flashEnemy(enemyId, 0.14);
+      }
+    }
+    for (const explosion of snapshot.events.destroyed) {
+      combatEffects.addExplosion(explosion);
     }
     if (snapshot.full && waitingForServer) {
       refreshWaveHUD();
@@ -1079,7 +1102,7 @@ export async function main(): Promise<void> {
     drawConveyorItems(conveyorItemGraphics, entities, conveyorItems, itemIcons, sinkingItems);
     const nextPowerKey = entities
       .filter((entity) => !entity.constructing && isPowerBuilding(entity.type))
-      .map((entity) => `${entity.id}:${entity.powered ? 1 : 0}:${entity.hp > 0 ? 1 : 0}`)
+      .map((entity) => `${entity.id}:${entity.powered ? 1 : 0}:${entity.working ? 1 : 0}:${entity.hp > 0 ? 1 : 0}`)
       .join(',');
     if (nextPowerKey !== powerKey) {
       powerKey = nextPowerKey;
@@ -1094,7 +1117,8 @@ export async function main(): Promise<void> {
     drawPowerLines(powerLineGraphics, powerLinks, entities);
     powerCoils.update(powerLinks, entities);
     drawBullets(bulletGraphics, bullets);
-    combatEffects.draw(combatGraphics);
+    combatEffects.draw(combatGraphics, entities);
+    pixelLayer.draw(app.renderer, camera, cameraZoom, bullets.length === 0 && combatEffects.size === 0);
     combatEffects.update(deltaSeconds);
     nanoEffects.draw(nanoGraphics, entities, map, deltaSeconds);
     resourceCounter.update(coreResources, app.screen.width, app.screen.height);

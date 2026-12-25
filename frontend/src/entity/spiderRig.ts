@@ -58,7 +58,7 @@ export class SpiderRig extends Container {
     }
   }
 
-  lunge(attackSeconds: number | undefined): void {
+  attack(attackSeconds: number | undefined): void {
     const strength = attackSeconds === undefined ? 0 : Math.max(0, 1 - attackSeconds / LUNGE_SECONDS);
     this.inner.y = -LUNGE_PIXELS * Math.sin(strength * Math.PI);
   }

@@ -1,9 +1,10 @@
 import { Container, Graphics, Sprite, Text, TextStyle } from 'pixi.js';
 import type { Texture } from 'pixi.js';
-import { ITEM_COPPER, ITEM_ICON_CONTENT_RATIO, ITEM_IRON } from '../config';
+import { ITEM_ICON_CONTENT_RATIO, ITEM_TYPES } from '../config';
 import type { CoreResources, Rect } from '../types';
 import { getHudLayout } from './getHudLayout';
 import { formatAmount } from './formatAmount';
+import { ITEM_LABELS } from './itemLabels';
 
 export type ResourceCounter = {
   container: Container;
@@ -18,15 +19,6 @@ export function createResourceCounter(icons: ReadonlyMap<number, Texture>): Reso
   const bg = new Graphics();
   container.addChild(bg);
 
-  const createIcon = (item: number): Sprite => {
-    const sprite = new Sprite(icons.get(item));
-    sprite.anchor.set(0.5);
-    return sprite;
-  };
-  const copperIcon = createIcon(ITEM_COPPER);
-  const ironIcon = createIcon(ITEM_IRON);
-  container.addChild(copperIcon, ironIcon);
-
   const makeText = (text: string, fontSize: number, fontWeight: '400' | '600' | '700', fill: number) =>
     new Text({
       text,
@@ -37,31 +29,26 @@ export function createResourceCounter(icons: ReadonlyMap<number, Texture>): Reso
   const titleRight = makeText('CORE', 12, '700', 0xffd37f);
   titleRight.anchor.set(1, 0);
 
-  const copperName = makeText('Đồng', 14, '600', 0xf4f4f6);
-  const copperCount = makeText('0', 20, '700', 0xffd37f);
-  copperCount.anchor.set(1, 0.5);
-
-  const ironName = makeText('Sắt', 14, '600', 0xf4f4f6);
-  const ironCount = makeText('0', 20, '700', 0xffd37f);
-  ironCount.anchor.set(1, 0.5);
+  const rows = ITEM_TYPES.map((item) => {
+    const icon = new Sprite(icons.get(item));
+    icon.anchor.set(0.5);
+    const name = makeText(ITEM_LABELS[item], 14, '600', 0xf4f4f6);
+    name.anchor.set(0, 0.5);
+    const count = makeText('0', 20, '700', 0xffd37f);
+    count.anchor.set(1, 0.5);
+    return { item, icon, name, count };
+  });
 
   const totalLabel = makeText('Tổng tài nguyên', 12, '400', 0x9aa2ad);
   const totalValue = makeText('0', 12, '700', 0xf4f4f6);
   totalValue.anchor.set(1, 0.5);
 
-  container.addChild(
-    titleLeft,
-    titleRight,
-    copperName,
-    copperCount,
-    ironName,
-    ironCount,
-    totalLabel,
-    totalValue,
-  );
+  container.addChild(titleLeft, titleRight, totalLabel, totalValue);
+  for (const { icon, name, count } of rows) {
+    container.addChild(icon, name, count);
+  }
 
-  let lastCopper = -1;
-  let lastIron = -1;
+  let lastAmounts = '';
   let lastSizeKey = '';
 
   function layout(screenWidth: number, screenHeight: number): void {
@@ -76,8 +63,6 @@ export function createResourceCounter(icons: ReadonlyMap<number, Texture>): Reso
 
     const padX = Math.max(8, Math.round(14 * scale));
     const headerH = Math.max(24, Math.round(40 * scale));
-    const rowH = Math.max(32, Math.round(58 * scale));
-    const rowGap = Math.max(6, Math.round(12 * scale));
     const swatchSize = Math.max(10, Math.round(18 * scale));
     const footerLineY = rect.height - Math.max(26, Math.round(41 * scale));
 
@@ -89,12 +74,14 @@ export function createResourceCounter(icons: ReadonlyMap<number, Texture>): Reso
     bg.moveTo(2, headerH).lineTo(rect.width - 2, headerH).stroke({ width: 1, color: 0x3c404d });
 
     const rowW = rect.width - padX * 2;
-    const row1Y = headerH + Math.max(8, Math.round(14 * scale));
-    const row2Y = row1Y + rowH + rowGap;
-
-    bg.rect(padX, row1Y, rowW, rowH).fill(0x262932).stroke({ width: 1, color: 0x3c404d });
-
-    bg.rect(padX, row2Y, rowW, rowH).fill(0x262932).stroke({ width: 1, color: 0x3c404d });
+    const rowGap = Math.max(3, Math.round(6 * scale));
+    const firstRowY = headerH + rowGap;
+    const rowH = Math.floor((footerLineY - headerH - rowGap) / rows.length) - rowGap;
+    rows.forEach((_, index) => {
+      bg.rect(padX, firstRowY + index * (rowH + rowGap), rowW, rowH)
+        .fill(0x262932)
+        .stroke({ width: 1, color: 0x3c404d });
+    });
 
     bg.moveTo(padX, footerLineY).lineTo(rect.width - padX, footerLineY).stroke({ width: 1, color: 0x3c404d });
 
@@ -106,28 +93,21 @@ export function createResourceCounter(icons: ReadonlyMap<number, Texture>): Reso
     titleRight.position.set(rect.width - padX, headerTextY);
 
     const nameFont = Math.max(10, Math.round(14 * scale));
-    const qtyFont = Math.max(13, Math.round(20 * scale));
+    const qtyFont = Math.max(11, Math.round(18 * scale));
     const nameX = padX + Math.round(12 * scale) + swatchSize + Math.max(6, Math.round(10 * scale));
     const qtyX = rect.width - padX - Math.round(12 * scale);
 
     const iconSize = swatchSize / ITEM_ICON_CONTENT_RATIO;
     const iconX = padX + Math.round(12 * scale) + swatchSize / 2;
-    for (const [icon, rowY] of [[copperIcon, row1Y], [ironIcon, row2Y]] as const) {
+    rows.forEach(({ icon, name, count }, index) => {
+      const centerY = firstRowY + index * (rowH + rowGap) + rowH / 2;
       icon.setSize(iconSize);
-      icon.position.set(iconX, rowY + rowH / 2);
-    }
-
-    copperName.style.fontSize = nameFont;
-    copperName.anchor.set(0, 0.5);
-    copperName.position.set(nameX, row1Y + rowH / 2);
-    copperCount.style.fontSize = qtyFont;
-    copperCount.position.set(qtyX, row1Y + rowH / 2);
-
-    ironName.style.fontSize = nameFont;
-    ironName.anchor.set(0, 0.5);
-    ironName.position.set(nameX, row2Y + rowH / 2);
-    ironCount.style.fontSize = qtyFont;
-    ironCount.position.set(qtyX, row2Y + rowH / 2);
+      icon.position.set(iconX, centerY);
+      name.style.fontSize = nameFont;
+      name.position.set(nameX, centerY);
+      count.style.fontSize = qtyFont;
+      count.position.set(qtyX, centerY);
+    });
 
     const footerFont = Math.max(9, Math.round(12 * scale));
     const footerCenterY = footerLineY + (rect.height - footerLineY) / 2;
@@ -145,15 +125,14 @@ export function createResourceCounter(icons: ReadonlyMap<number, Texture>): Reso
     },
     update(resources: CoreResources, screenWidth: number, screenHeight: number): void {
       layout(screenWidth, screenHeight);
-      const copper = resources.get(ITEM_COPPER) ?? 0;
-      const iron = resources.get(ITEM_IRON) ?? 0;
-
-      if (copper !== lastCopper || iron !== lastIron) {
-        copperCount.text = formatAmount(copper);
-        ironCount.text = formatAmount(iron);
-        totalValue.text = formatAmount(copper + iron);
-        lastCopper = copper;
-        lastIron = iron;
+      const amounts = rows.map(({ item }) => resources.get(item) ?? 0);
+      const key = amounts.join(',');
+      if (key !== lastAmounts) {
+        lastAmounts = key;
+        rows.forEach(({ count }, index) => {
+          count.text = formatAmount(amounts[index]);
+        });
+        totalValue.text = formatAmount(amounts.reduce((sum, amount) => sum + amount, 0));
       }
     },
   };

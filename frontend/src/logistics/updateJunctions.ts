@@ -1,7 +1,7 @@
 import {
   BUILDING_JUNCTION,
   CONVEYOR_ITEM_SPACING,
-  CONVEYOR_SPEED_TILES_PER_SECOND,
+  getItemSpeed,
 } from '../config';
 import type { ConveyorItems, CoreResources, Entity } from '../types';
 import { getTargetInDirection } from './getConveyorTarget';
@@ -15,7 +15,6 @@ export function updateJunctions(
   deltaSeconds: number,
   sinking: SinkingItem[] = [],
 ): void {
-  const moveDistance = CONVEYOR_SPEED_TILES_PER_SECOND * deltaSeconds;
   type ItemAtEnd = { junction: Entity; direction: number; index: number };
   const itemsAtEnd: ItemAtEnd[] = [];
 
@@ -29,6 +28,8 @@ export function updateJunctions(
     }
 
     for (const [direction, lane] of buffers) {
+      const target = getTargetInDirection(junction, direction, entities);
+      const moveDistance = getItemSpeed(target.kind === 'conveyor' ? target.entity.type : junction.type) * deltaSeconds;
       for (let i = lane.length - 1; i >= 0; i--) {
         const item = lane[i];
         const aheadProgress =
@@ -59,8 +60,8 @@ export function updateJunctions(
     const item = lane[index];
     const target = getTargetInDirection(junction, direction, entities);
     if (tryDeliverItem(target, item.type, junction, conveyorItems, coreResources)) {
-      if (target.kind === 'turret' || target.kind === 'core') {
-        sinking.push({ block: junction, direction, item: { ...item, progress: 1 } });
+      if (target.kind === 'turret' || target.kind === 'core' || target.kind === 'storage') {
+        sinking.push({ block: junction, direction, item: { ...item, progress: 1 }, speed: getItemSpeed(junction.type) });
       }
       lane.splice(index, 1);
       if (lane.length === 0) {

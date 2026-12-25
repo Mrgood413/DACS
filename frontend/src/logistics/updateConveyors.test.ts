@@ -7,7 +7,6 @@ import {
   CONVEYOR_SPEED_TILES_PER_SECOND,
   ITEM_COPPER,
   ITEM_IRON,
-  TURRET_MAX_AMMO,
 } from '../config';
 import { createEntity } from '../entity/createEntity';
 import type { ConveyorItem, ConveyorItems, CoreResources } from '../types';
@@ -22,7 +21,7 @@ describe('updateConveyors', () => {
     const conveyor = createEntity(BUILDING_CONVEYOR, 0, 0, 1);
     const items: ConveyorItems = new Map([[conveyor.id, [item(ITEM_COPPER, 0)]]]);
     updateConveyors([conveyor], items, new Map(), 0.5);
-    expect(items.get(conveyor.id)?.[0]?.progress).toBeCloseTo(0.6);
+    expect(items.get(conveyor.id)?.[0]?.progress).toBeCloseTo(0.625);
   });
 
   it('nhiều item trên một ô: item trước đi trước, item sau giữ khoảng cách', () => {
@@ -38,27 +37,27 @@ describe('updateConveyors', () => {
     expect(list[0].progress).toBeCloseTo(frontProgress - CONVEYOR_ITEM_SPACING);
   });
 
-  it('tới đầu băng và có trụ súng nhận đồng → item biến mất, đủ 2 đồng được 1 đạn', () => {
+  it('tới đầu băng và có trụ súng nhận đồng → item biến mất, mỗi đồng vào kho đạn', () => {
     const conveyor = createEntity(BUILDING_CONVEYOR, 0, 0, 1);
     const turret = createEntity(BUILDING_TURRET, 1, 0);
     const items: ConveyorItems = new Map([[conveyor.id, [item(ITEM_COPPER, 1)]]]);
     updateConveyors([conveyor, turret], items, new Map(), 0.1);
     expect(items.has(conveyor.id)).toBe(false);
-    expect(turret.ammo).toBe(0);
+    expect(turret.ammo).toBe(1);
 
     items.set(conveyor.id, [item(ITEM_COPPER, 1)]);
     updateConveyors([conveyor, turret], items, new Map(), 0.1);
-    expect(turret.ammo).toBe(1);
+    expect(turret.ammo).toBe(2);
   });
 
   it('trụ súng đầy đạn thì item đứng lại ở đầu băng', () => {
     const conveyor = createEntity(BUILDING_CONVEYOR, 0, 0, 1);
     const turret = createEntity(BUILDING_TURRET, 1, 0);
-    turret.ammo = TURRET_MAX_AMMO;
+    turret.ammo = 10;
     const items: ConveyorItems = new Map([[conveyor.id, [item(ITEM_COPPER, 1)]]]);
     updateConveyors([conveyor, turret], items, new Map(), 0.1);
     expect(items.get(conveyor.id)?.[0]?.progress).toBe(1);
-    expect(turret.ammo).toBe(TURRET_MAX_AMMO);
+    expect(turret.ammo).toBe(10);
   });
 
   it('vào nhà chính → cộng vào kho', () => {

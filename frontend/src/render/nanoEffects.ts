@@ -1,6 +1,8 @@
 import type { Graphics } from 'pixi.js';
 import {
+  ITEM_COAL,
   ITEM_COPPER,
+  ITEM_CRYSTAL,
   ITEM_IRON,
   NANO_PARTICLE_RATE,
   NANO_PARTICLE_SPEED,
@@ -18,6 +20,8 @@ const FLASH_COLOR = 0xfff1cc;
 const ORE_COLORS: Record<number, [number, number]> = {
   [ITEM_COPPER]: [0xffb070, 0xffd9b0],
   [ITEM_IRON]: [0xcfe0ee, 0xffffff],
+  [ITEM_COAL]: [0x5b616c, 0x9aa2ad],
+  [ITEM_CRYSTAL]: [0xf4f7fa, 0xffffff],
 };
 const NOSE_DISTANCE = 12;
 const DONE_FLASH_SECONDS = 0.4;

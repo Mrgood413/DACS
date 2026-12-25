@@ -1,31 +1,27 @@
-import { TERRAIN_COPPER_ORE, TERRAIN_IRON_ORE } from '../config';
+import { ENEMY_UNITS, ITEM_COAL, ITEM_COPPER, ITEM_CRYSTAL, ITEM_IRON, ITEM_NAMES, ORE_ITEMS } from '../config';
+import type { EnemyKind, ItemKey } from '../config';
+import { ITEM_LABELS } from '../hud/itemLabels';
 import type { ScriptMap } from '../spawn/types';
 import type { EnvironmentMap } from '../types';
 
-export type OreSummary = { id: 'copper' | 'iron'; name: string; tiles: number };
-export type EnemySummary = { id: 'spider' | 'small_spider'; name: string };
+export type OreSummary = { id: ItemKey; name: string; tiles: number };
+export type EnemySummary = { id: EnemyKind; name: string };
 export type MapSummaryInfo = { ores: OreSummary[]; enemies: EnemySummary[] };
 
 export function getMapSummary(map: EnvironmentMap, script: ScriptMap): MapSummaryInfo {
-  const ores: OreSummary[] = [
-    { id: 'copper', name: 'Đồng', tiles: 0 },
-    { id: 'iron', name: 'Sắt', tiles: 0 },
-  ];
+  const tiles = new Map<number, number>();
   for (const terrain of map.terrain) {
-    if (terrain === TERRAIN_COPPER_ORE) {
-      ores[0].tiles++;
-    } else if (terrain === TERRAIN_IRON_ORE) {
-      ores[1].tiles++;
+    const item = ORE_ITEMS[terrain];
+    if (item !== undefined) {
+      tiles.set(item, (tiles.get(item) ?? 0) + 1);
     }
   }
-
-  const enemies: EnemySummary[] = [
-    { id: 'spider', name: 'Nhện' },
-    { id: 'small_spider', name: 'Nhện nhỏ' },
-  ];
-
   return {
-    ores: ores.filter((ore) => ore.tiles > 0),
-    enemies: enemies.filter((enemy) => script.groups.some((group) => group.unit === enemy.id)),
+    ores: [ITEM_COPPER, ITEM_IRON, ITEM_COAL, ITEM_CRYSTAL]
+      .map((item) => ({ id: ITEM_NAMES[item], name: ITEM_LABELS[item], tiles: tiles.get(item) ?? 0 }))
+      .filter((ore) => ore.tiles > 0),
+    enemies: (Object.keys(ENEMY_UNITS) as EnemyKind[])
+      .filter((id) => script.groups.some((group) => group.unit === id))
+      .map((id) => ({ id, name: ENEMY_UNITS[id].stat.name })),
   };
 }

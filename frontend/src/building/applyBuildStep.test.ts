@@ -55,23 +55,23 @@ describe('applyBuildStep', () => {
     expect(queue[0]?.entityId).toBe(2);
   });
 
-  it('đang xây 0.5 giây → tường được ×45: 10 × 45 × 0.5 = 225 máu', () => {
+  it('đang xây 0.5 giây → máu tăng theo buildtime 5 giây: 1800 / 5 × 0.5 = 180 máu', () => {
     const drone = droneAt(5, 5);
     const entities = [drone];
     const queue = [wallPlan(5, 5)];
     const site = applyBuildStep(drone, queue, entities, map, 6, 0.016);
     applyBuildStep(drone, queue, entities, map, 6, 0.5);
-    expect(site?.hp).toBeCloseTo(225);
+    expect(site?.hp).toBeCloseTo(180);
     expect(site?.constructing).toBe(true);
     expect(queue).toHaveLength(1);
   });
 
-  it('tường xây đủ 4 giây → đầy máu, xong, bỏ khỏi hàng chờ', () => {
+  it('tường xây đủ 5 giây → đầy máu, xong, bỏ khỏi hàng chờ', () => {
     const drone = droneAt(5, 5);
     const entities = [drone];
     const queue = [wallPlan(5, 5), wallPlan(6, 5)];
     const site = applyBuildStep(drone, queue, entities, map, 6, 0.016);
-    applyBuildStep(drone, queue, entities, map, 6, 4);
+    applyBuildStep(drone, queue, entities, map, 6, 5);
     expect(site?.hp).toBe(1800);
     expect(site?.constructing).toBe(false);
     expect(queue.map((p) => p.x)).toEqual([6]);

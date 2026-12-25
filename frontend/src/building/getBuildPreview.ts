@@ -24,7 +24,7 @@ export function getBuildPreview(
   const taken: BuildPlan[] = [...plans];
   const ghosts: BuildGhost[] = [];
   for (const origin of origins) {
-    const blockedTiles = getBlockedTiles(map, entities, taken, type, origin.x, origin.y);
+    const blockedTiles = getBlockedTiles(map, entities, taken, type, origin.x, origin.y, ghostRotation);
     const valid = blockedTiles.length === 0;
     ghosts.push({ type, x: origin.x, y: origin.y, rotation: ghostRotation, valid, blockedTiles });
     if (valid) {

@@ -4,8 +4,6 @@ import {
   BUILDING_TURRET,
   MAP_HEIGHT,
   MAP_WIDTH,
-  TURRET_DAMAGE,
-  TURRET_MAX_AMMO,
   UNIT_BUG,
 } from '../config';
 import { updateEnemyAI } from '../enemy/enemyAI';
@@ -26,11 +24,11 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     const core = entities[0];
 
     const turret = { ...createEntity(BUILDING_TURRET, 49, 68), id: 10 };
-    turret.ammo = TURRET_MAX_AMMO;
+    turret.ammo = 10;
     entities.push(turret);
 
     const bug = createEnemy(entities, 49, 55, 1);
-    bug.hp = 2 * TURRET_DAMAGE;
+    bug.hp = 20;
     bug.enemyState = 'seeking';
     entities.push(bug);
 
@@ -46,25 +44,19 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
     }
 
     expect(entities.some((e) => e.id === bug.id)).toBe(false);
-    expect(turret.ammo).toBe(TURRET_MAX_AMMO - 2);
-    expect(core.hp).toBe(1000);
+    expect(turret.ammo).toBe(6);
+    expect(core.hp).toBe(2000);
   });
 
-  it('đường tới Core bị tường chặn kín → bug tìm tới block yếu nhất, phá vỡ và tiếp tục tới Core', () => {
+  it('tường chắn ngang đường → bug phá đúng khối trên đường mình đi rồi tiếp tục tới Core', () => {
     const map = createLaneEnvironment(createEnvironmentMap(MAP_WIDTH, MAP_HEIGHT));
     const layout = getLaneLayout(map.width, map.height);
     const entities = createStartingEntities(layout.core);
     const core = entities[0];
 
     let nextId = 100;
-    let weakWallId = -1;
     for (let x = layout.corridorLeft; x <= layout.corridorRight; x++) {
-      const wall = { ...createEntity(BUILDING_IRON_WALL, x, 65), id: nextId++ };
-      if (x === 54) {
-        wall.hp = 5;
-        weakWallId = wall.id;
-      }
-      entities.push(wall);
+      entities.push({ ...createEntity(BUILDING_IRON_WALL, x, 65), id: nextId++, hp: 60 });
     }
 
     const bug = createEnemy(entities, 48, 60, 1);
@@ -75,15 +67,14 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
       updateEnemyAI(bug, entities, map, 0.1);
     }
 
-    expect(entities.some((e) => e.id === weakWallId)).toBe(false);
     expect(entities.filter((e) => e.type === BUILDING_IRON_WALL)).toHaveLength(
       layout.corridorRight - layout.corridorLeft,
     );
     expect(bug.enemyState).toBe('attacking');
-    expect(core.hp).toBeLessThan(1000);
+    expect(core.hp).toBeLessThan(2000);
   });
 
-  it('enemy bước qua border y=0 lập tức tiến xuống hành lang và tự vòng qua tường xây giữa đường', () => {
+  it('enemy bước qua border y=0 lập tức tiến xuống hành lang, gặp công trình giữa đường thì phá chứ không đi vòng', () => {
     const map = createLaneEnvironment(createEnvironmentMap(MAP_WIDTH, MAP_HEIGHT));
     const layout = getLaneLayout(map.width, map.height);
     const entities = createStartingEntities(layout.core);
@@ -101,13 +92,15 @@ describe('wave spawn -> tìm đường -> tấn công nhà chính (tích hợp t
 
     let nextId = 50;
     for (let x = 41; x <= 46; x++) {
-      entities.push({ ...createEntity(BUILDING_IRON_WALL, x, 10), id: nextId++ });
+      entities.push({ ...createEntity(BUILDING_IRON_WALL, x, 10), id: nextId++, hp: 60 });
     }
+    const buildings = entities.length;
 
     for (let step = 0; step < 450; step++) {
       updateEnemyAI(bug, entities, map, 0.1);
     }
+    expect(entities).toHaveLength(buildings - 1);
     expect(bug.enemyState).toBe('attacking');
-    expect(core.hp).toBeLessThan(1000);
+    expect(core.hp).toBeLessThan(2000);
   });
 });

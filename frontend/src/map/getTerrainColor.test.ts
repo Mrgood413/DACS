@@ -43,7 +43,7 @@ describe('getTerrainColor', () => {
 
   it('ID không hợp lệ → UNKNOWN_TILE_COLOR (hồng tím)', () => {
     expect(getTerrainColor(0)).toBe(UNKNOWN_TILE_COLOR);
-    expect(getTerrainColor(6)).toBe(UNKNOWN_TILE_COLOR);
+    expect(getTerrainColor(8)).toBe(UNKNOWN_TILE_COLOR);
     expect(getTerrainColor(99)).toBe(UNKNOWN_TILE_COLOR);
     expect(getTerrainColor(-1)).toBe(UNKNOWN_TILE_COLOR);
   });

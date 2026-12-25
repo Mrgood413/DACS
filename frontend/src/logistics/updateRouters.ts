@@ -1,9 +1,10 @@
-import { BUILDING_ROUTER, CONVEYOR_SPEED_TILES_PER_SECOND } from '../config';
-import type { ConveyorItems, CoreResources, Entity, ItemType } from '../types';
-import { getConveyorTarget } from './getConveyorTarget';
+import { BUILDING_ROUTER, CONVEYOR_SPEED_TILES_PER_SECOND, getItemDelay } from '../config';
+import type { ConveyorItems, CoreResources, Entity } from '../types';
+import { getTargetInDirection } from './getConveyorTarget';
 import { tryDeliverItem } from './tryDeliverItem';
 
 const ROUTER_RANDOM_DUMP_CHANCE = 0.35;
+const EPSILON = 1e-6;
 
 export function updateRouters(
   entities: Entity[],
@@ -11,8 +12,6 @@ export function updateRouters(
   deltaSeconds: number,
   coreResources: CoreResources = new Map(),
 ): void {
-  const random = Math.random;
-
   for (const router of entities) {
     if (router.type !== BUILDING_ROUTER || router.constructing) {
       continue;
@@ -22,38 +21,42 @@ export function updateRouters(
       return arrival.progress < 0.5;
     });
     router.routerArrivals = arrivals;
+    const cooldowns = (router.routerCooldowns ?? [0, 0, 0, 0]).map((left) => Math.max(-deltaSeconds, left - deltaSeconds));
+    router.routerCooldowns = cooldowns;
     const inventory = router.routerInventory;
     if (inventory === undefined || inventory.size === 0) {
       continue;
     }
 
     const rotation = ((Math.round(router.rotation) % 4) + 4) % 4;
-    router.rotation = rotation;
-
-    const routerExtra = router.routerExtra ?? -1;
-    const shouldDump = routerExtra !== rotation || random() < ROUTER_RANDOM_DUMP_CHANCE;
-
-    if (shouldDump) {
-      const target = getConveyorTarget(router, entities);
-      if (target.kind !== 'none') {
-        for (const [itemType, count] of inventory) {
-          const stillArriving = arrivals.filter((arrival) => arrival.type === itemType).length;
-          if (count - stillArriving <= 0) {
-            continue;
+    for (let turn = 0; turn < 4; turn++) {
+      const direction = (rotation + turn) % 4;
+      if (cooldowns[direction] > EPSILON) {
+        continue;
+      }
+      if ((router.routerExtra ?? -1) === direction && Math.random() >= ROUTER_RANDOM_DUMP_CHANCE) {
+        continue;
+      }
+      const target = getTargetInDirection(router, direction, entities);
+      if (target.kind === 'none') {
+        continue;
+      }
+      for (const [itemType, count] of inventory) {
+        const stillArriving = arrivals.filter((arrival) => arrival.type === itemType).length;
+        if (count - stillArriving <= 0) {
+          continue;
+        }
+        if (tryDeliverItem(target, itemType, router, conveyorItems, coreResources)) {
+          cooldowns[direction] += getItemDelay(target.kind === 'conveyor' ? target.entity.type : router.type);
+          if (count <= 1) {
+            inventory.delete(itemType);
+          } else {
+            inventory.set(itemType, count - 1);
           }
-          if (tryDeliverItem(target, itemType as ItemType, router, conveyorItems, coreResources)) {
-            const remaining = count - 1;
-            if (remaining <= 0) {
-              inventory.delete(itemType);
-            } else {
-              inventory.set(itemType, remaining);
-            }
-            break;
-          }
+          break;
         }
       }
     }
-
-    router.rotation = ((rotation + 1) % 4 + 4) % 4;
+    router.rotation = (rotation + 1) % 4;
   }
 }

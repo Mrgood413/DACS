@@ -95,6 +95,8 @@ export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
   leaderboardTitle.textContent = 'BẢNG ĐIỂM CAO NHẤT';
   const currentPlayer = document.createElement('p');
   currentPlayer.className = 'current-player';
+  const playerBest = document.createElement('div');
+  playerBest.className = 'player-best';
   const lobbyStatus = document.createElement('p');
   lobbyStatus.className = 'lobby-status';
   lobbyStatus.setAttribute('role', 'status');
@@ -175,12 +177,13 @@ export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
   logoutButton.textContent = 'ĐĂNG XUẤT';
   accountView.append(accountForm, logoutButton);
 
-  informationPanel.append(leaderboardTitle, currentPlayer, lobbyStatus, leaderboardTabs, tableWrapper, createView, accountView);
+  informationPanel.append(leaderboardTitle, currentPlayer, playerBest, lobbyStatus, leaderboardTabs, tableWrapper, createView, accountView);
   lobbyScreen.append(sidebar, informationPanel);
   element.append(startScreen, lobbyScreen, settingsModal.element);
 
-  let currentName = GUEST_NAME;
   let account: Account | null = null;
+  /** Tăng mỗi khi tài khoản đổi, để bỏ kết quả của yêu cầu cũ về muộn. */
+  let accountVersion = 0;
   let view: LobbyView = 'leaderboard';
   let maps: MapSummary[] = [];
   let modes: Modes = { survival: [], endless: [] };
@@ -227,6 +230,7 @@ export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
     tableBody.replaceChildren();
     for (const [index, entry] of entries.entries()) {
       const row = document.createElement('tr');
+      row.classList.toggle('is-current-player', entry.playerName === account?.name);
       addCell(row, String(index + 1), 'leaderboard-rank');
       addCell(row, entry.playerName);
       addCell(row, formatAmount(entry.score), 'leaderboard-score');
@@ -329,11 +333,43 @@ export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
   }
 
   function renderAccount(): void {
-    currentName = account ? account.name : GUEST_NAME;
     accountButton.textContent = account ? account.name : 'ĐĂNG NHẬP';
     accountForm.hidden = account !== null;
     logoutButton.hidden = account === null;
-    currentPlayer.textContent = `NGƯỜI CHƠI: ${currentName}`;
+    currentPlayer.textContent = `NGƯỜI CHƠI: ${account?.name ?? GUEST_NAME}`;
+    renderPlayerBest();
+  }
+
+  function renderPlayerBest(): void {
+    playerBest.hidden = view === 'create';
+    if (account === null) {
+      playerBest.textContent = 'Đăng nhập để được tính điểm vào bảng xếp hạng.';
+      return;
+    }
+    const { standings } = account;
+    playerBest.replaceChildren(
+      ...MODES.map((mode) => {
+        const card = document.createElement('div');
+        const heading = document.createElement('span');
+        heading.textContent = `ĐIỂM CAO NHẤT · ${MODE_NAMES[mode]}`;
+        const score = document.createElement('strong');
+        const rank = document.createElement('span');
+        const standing = standings?.[mode];
+        score.textContent = standing ? standing.score.toLocaleString() : '—';
+        rank.textContent = standing ? `HẠNG ${standing.rank}` : 'CHƯA CÓ ĐIỂM';
+        card.append(heading, score, rank);
+        return card;
+      }),
+    );
+  }
+
+  async function refreshAccount(): Promise<void> {
+    const version = ++accountVersion;
+    const restored = await restoreSession();
+    if (version === accountVersion) {
+      account = restored;
+      renderAccount();
+    }
   }
 
   function showView(next: LobbyView): void {
@@ -348,6 +384,7 @@ export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
     tableWrapper.hidden = next !== 'leaderboard';
     createView.hidden = next !== 'create';
     accountView.hidden = next !== 'account';
+    renderPlayerBest();
     lobbyStatus.textContent = '';
     if (next === 'leaderboard') {
       void refreshLeaderboard();
@@ -371,6 +408,7 @@ export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
     renderAccount();
     element.classList.add('is-visible');
     showView('leaderboard');
+    void refreshAccount().catch(() => undefined);
   }
 
   enterButton.addEventListener('click', showLobby);
@@ -394,6 +432,7 @@ export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
       accountForm.reset();
       renderAccount();
       showView('account');
+      void refreshAccount().catch(() => undefined);
       lobbyStatus.textContent = isRegister ? 'Đăng ký thành công.' : 'Đăng nhập thành công.';
     } catch (error) {
       lobbyStatus.textContent = error instanceof Error ? error.message : 'Không thể đăng nhập.';
@@ -403,6 +442,7 @@ export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
     }
   });
   logoutButton.addEventListener('click', async () => {
+    accountVersion += 1;
     await logout();
     account = null;
     showStart();
@@ -412,14 +452,7 @@ export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
 
   renderLeaderboardTabs();
   renderChoices();
-  void restoreSession()
-    .then((restored) => {
-      if (restored) {
-        account = restored;
-        renderAccount();
-      }
-    })
-    .catch(() => undefined);
+  void refreshAccount().catch(() => undefined);
 
   return {
     element,

@@ -1,4 +1,4 @@
 {
-  "items": { "copper": 1, "iron": 2, "glass": 8, "steel": 10 },
+  "items": { "copper": 1, "iron": 2, "coal": 2, "crystal": 4, "glass": 8, "steel": 10 },
   "wave": 100
 }

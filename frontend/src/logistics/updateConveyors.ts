@@ -1,7 +1,7 @@
 import {
-  BUILDING_CONVEYOR,
   CONVEYOR_ITEM_SPACING,
-  CONVEYOR_SPEED_TILES_PER_SECOND,
+  getItemSpeed,
+  isBelt,
 } from '../config';
 import type { ConveyorItems, CoreResources, Entity } from '../types';
 import { getConveyorTarget } from './getConveyorTarget';
@@ -15,13 +15,11 @@ export function updateConveyors(
   deltaSeconds: number,
   sinking: SinkingItem[] = [],
 ): void {
-  const moveDistance = CONVEYOR_SPEED_TILES_PER_SECOND * deltaSeconds;
-
   type ItemAtEnd = { conveyor: Entity; index: number };
   const itemsAtEnd: ItemAtEnd[] = [];
 
   for (const conveyor of entities) {
-    if (conveyor.type !== BUILDING_CONVEYOR || conveyor.constructing) {
+    if (!isBelt(conveyor.type) || conveyor.constructing) {
       continue;
     }
     const items = conveyorItems.get(conveyor.id);
@@ -29,6 +27,7 @@ export function updateConveyors(
       continue;
     }
 
+    const moveDistance = getItemSpeed(conveyor.type) * deltaSeconds;
     for (let i = items.length - 1; i >= 0; i--) {
       const item = items[i];
       const aheadProgress =
@@ -59,8 +58,8 @@ export function updateConveyors(
     const target = getConveyorTarget(conveyor, entities);
     const delivered = tryDeliverItem(target, item.type, conveyor, conveyorItems, coreResources);
     if (delivered) {
-      if (target.kind === 'turret' || target.kind === 'core') {
-        sinking.push({ block: conveyor, direction: conveyor.rotation, item: { ...item, progress: 1 } });
+      if (target.kind === 'turret' || target.kind === 'core' || target.kind === 'storage') {
+        sinking.push({ block: conveyor, direction: conveyor.rotation, item: { ...item, progress: 1 }, speed: getItemSpeed(conveyor.type) });
       }
       items.splice(index, 1);
       if (items.length === 0) {

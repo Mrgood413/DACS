@@ -1,10 +1,4 @@
-import {
-  BUILDING_ELECTRIC_TURRET,
-  BUILDING_MAX_HP,
-  BUILDING_TURRET,
-  DEFAULT_MAX_HP,
-  TURRET_MAX_AMMO,
-} from '../config';
+import { DEFAULT_MAX_HP, getStorage, STAT_BY_BUILDING, TURRET_STATS } from '../config';
 import type { Entity, EntityType } from '../types';
 import { getEntityDefinition } from './getEntityDefinition';
 
@@ -14,6 +8,7 @@ export function createEntity(type: EntityType, x: number, y: number, rotation = 
   }
   const definition = getEntityDefinition(type);
   const normalizedRotation = definition.rotatable ? ((Math.round(rotation) % 4) + 4) % 4 : 0;
+  const maxHp = STAT_BY_BUILDING[type]?.health ?? DEFAULT_MAX_HP;
   const entity: Entity = {
     id: 0,
     type,
@@ -22,16 +17,17 @@ export function createEntity(type: EntityType, x: number, y: number, rotation = 
     width: definition.width,
     height: definition.height,
     rotation: normalizedRotation,
-    hp: BUILDING_MAX_HP[type] ?? DEFAULT_MAX_HP,
-    maxHp: BUILDING_MAX_HP[type] ?? DEFAULT_MAX_HP,
+    hp: maxHp,
+    maxHp,
     constructing: false,
   };
-  if (type === BUILDING_TURRET) {
-    entity.ammo = 0;
-    entity.maxAmmo = TURRET_MAX_AMMO;
+  const turret = TURRET_STATS[type];
+  if (turret !== undefined) {
     entity.cooldown = 0;
-  } else if (type === BUILDING_ELECTRIC_TURRET) {
-    entity.cooldown = 0;
+    if (turret.kind === 'bullet') {
+      entity.ammo = 0;
+      entity.maxAmmo = getStorage(type);
+    }
   }
   return entity;
 }

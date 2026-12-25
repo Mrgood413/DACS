@@ -1,29 +1,40 @@
 import { Container } from 'pixi.js';
 import {
-  BUILDING_CONVEYOR,
   BUILDING_CORE,
   BUILDING_DRILL,
-  BUILDING_ELECTRIC_TURRET,
+  BUILDING_DUCT,
+  BUILDING_GLASS_FURNACE,
   BUILDING_JUNCTION,
+  BUILDING_POWER_PLANT,
   BUILDING_ROUTER,
-  BUILDING_TURRET,
+  BUILDING_STEEL_FURNACE,
+  BUILDING_WALL_DRILL,
   BUILDING_WINDMILL,
   CONVEYOR_BELT_CYCLE_SECONDS,
+  isBelt,
   isEnemyType,
   TILE_SIZE,
+  TURRET_STATS,
   UNIT_DRONE,
 } from '../config';
-import { CONVEYOR_FRAME_COUNT } from '../render/buildingArt';
+import { CONVEYOR_FRAME_COUNT, getConveyorArt, getDuctArtKey } from '../render/buildingArt';
+import type { ConveyorShape } from '../render/buildingArt';
 import type { CoreIntroPose } from '../render/coreIntro';
 import type { Entity, EnvironmentMap } from '../types';
-import { drawEntity, EntityView } from './drawEntity';
+import { createDuctGlass, drawEntity, EntityView } from './drawEntity';
 import type { ArtLookup } from './drawEntity';
 import { getConveyorShape } from './getConveyorShape';
 import { getJunctionFlow } from './getJunctionFlow';
 import { getEntityDefinition } from './getEntityDefinition';
 import { isEntityVisibleInMap } from './isEntityVisibleInMap';
 
+type DuctGlass = { view: Container; setShape(shape: ConveyorShape): void };
+
 export class EntityLayer extends Container {
+  /** Lớp kính ống dẫn: phải nằm trên lớp item nên được thêm vào thế giới riêng. */
+  readonly glassLayer = new Container();
+  private readonly ductGlass = new Map<number, DuctGlass>();
+  private getArt: ArtLookup | undefined;
   private readonly entityViews: EntityView[] = [];
   private readonly viewsById = new Map<number, EntityView>();
   private buildingCount = 0;
@@ -39,6 +50,7 @@ export class EntityLayer extends Container {
   }
 
   addEntity(entity: Entity, getArt?: ArtLookup): void {
+    this.getArt = getArt;
     const view = drawEntity(entity, getArt);
     view.setBeltState('straight', this.beltFrame);
     view.setCoreOpen(this.coreOpen);
@@ -73,6 +85,7 @@ export class EntityLayer extends Container {
       this.buildingCount--;
     }
     this.viewsById.delete(id);
+    this.removeGlass(id);
     this.entityViews.splice(this.entityViews.indexOf(view), 1);
     this.removeChild(view);
     view.destroy({ children: true });
@@ -85,7 +98,33 @@ export class EntityLayer extends Container {
     }
     this.entityViews.length = 0;
     this.viewsById.clear();
+    for (const id of [...this.ductGlass.keys()]) {
+      this.removeGlass(id);
+    }
     this.buildingCount = 0;
+  }
+
+  private addGlass(entity: Entity): void {
+    const texture = this.getArt?.(getDuctArtKey('straight', 'glass'));
+    if (this.ductGlass.has(entity.id) || texture === undefined) {
+      return;
+    }
+    const { view, sprite } = createDuctGlass(entity, texture);
+    view.position.set((entity.x + 0.5) * TILE_SIZE, (entity.y + 0.5) * TILE_SIZE);
+    this.glassLayer.addChild(view);
+    this.viewsById.get(entity.id)?.hideGlass();
+    this.ductGlass.set(entity.id, {
+      view,
+      setShape: (shape) => {
+        sprite.texture = this.getArt?.(getDuctArtKey(shape, 'glass')) ?? texture;
+        sprite.scale.y = getConveyorArt(shape).mirrored ? -1 : 1;
+      },
+    });
+  }
+
+  private removeGlass(id: number): void {
+    this.ductGlass.get(id)?.view.destroy({ children: true });
+    this.ductGlass.delete(id);
   }
 
   applyCoreIntro(entities: Entity[], pose: CoreIntroPose): void {
@@ -150,6 +189,9 @@ export class EntityLayer extends Container {
         if (!removing.has(entity.id)) {
           view.syncBuildReveal(entity);
         }
+        if (entity.type === BUILDING_DUCT && !entity.constructing) {
+          this.addGlass(entity);
+        }
         const nextX = entity.x * TILE_SIZE;
         const nextY = entity.y * TILE_SIZE;
         view.position.set(nextX, nextY);
@@ -171,7 +213,7 @@ export class EntityLayer extends Container {
     this.beltFrame = Math.floor((this.beltSeconds / CONVEYOR_BELT_CYCLE_SECONDS) * CONVEYOR_FRAME_COUNT) % CONVEYOR_FRAME_COUNT;
     const conveyorTiles = new Map<number, Entity>();
     for (const entity of entities) {
-      if (entity.type === BUILDING_CONVEYOR || entity.type === BUILDING_ROUTER || entity.type === BUILDING_JUNCTION) {
+      if (isBelt(entity.type) || entity.type === BUILDING_ROUTER || entity.type === BUILDING_JUNCTION) {
         conveyorTiles.set(getTileKey(entity.x, entity.y), entity);
       }
     }
@@ -182,24 +224,38 @@ export class EntityLayer extends Container {
       if (view === undefined) {
         continue;
       }
+      if (isBelt(entity.type)) {
+        const shape = getConveyorShape(entity, findConveyorAt);
+        view.setBeltState(shape, this.beltFrame);
+        this.ductGlass.get(entity.id)?.setShape(shape);
+        continue;
+      }
+      if (TURRET_STATS[entity.type] !== undefined) {
+        view.stepAim(deltaSeconds);
+        view.syncShotCount(entity.shotCount ?? 0);
+        view.stepRecoil(deltaSeconds);
+        continue;
+      }
+      const working = entity.working === true && !entity.constructing;
       switch (entity.type) {
-        case BUILDING_CONVEYOR:
-          view.setBeltState(getConveyorShape(entity, findConveyorAt), this.beltFrame);
-          break;
         case BUILDING_JUNCTION:
           view.setJunctionFlow(getJunctionFlow(entity, findConveyorAt), this.beltFrame);
           break;
-        case BUILDING_DRILL:
         case BUILDING_WINDMILL:
           if (!entity.constructing) {
             view.spinRotor(deltaSeconds);
           }
           break;
-        case BUILDING_TURRET:
-        case BUILDING_ELECTRIC_TURRET:
-          view.stepAim(deltaSeconds);
-          view.syncShotCount(entity.shotCount ?? 0);
-          view.stepRecoil(deltaSeconds);
+        case BUILDING_DRILL:
+        case BUILDING_WALL_DRILL:
+          view.stepDrill(working, deltaSeconds);
+          break;
+        case BUILDING_STEEL_FURNACE:
+        case BUILDING_GLASS_FURNACE:
+          view.stepWork(working, deltaSeconds * (entity.powerEfficiency ?? 0));
+          break;
+        case BUILDING_POWER_PLANT:
+          view.stepWork(working, deltaSeconds);
           break;
         default:
           view.animateDrone(entity, deltaSeconds);

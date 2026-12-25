@@ -2,8 +2,6 @@ import type { Graphics } from 'pixi.js';
 import {
   AMMO_BAR_BACKGROUND_COLOR,
   AMMO_BAR_COLOR,
-  BUILDING_ELECTRIC_TURRET,
-  BUILDING_TURRET,
   ENEMY_HEALTH_BAR_COLOR,
   HEALTH_BAR_BACKGROUND_COLOR,
   HEALTH_BAR_COLOR,
@@ -11,6 +9,7 @@ import {
   HEALTH_BAR_OFFSET,
   isEnemyType,
   TILE_SIZE,
+  TURRET_STATS,
 } from '../config';
 import type { Entity, Point } from '../types';
 import { shouldShowHealthBar } from './shouldShowHealthBar';
@@ -31,12 +30,12 @@ export function drawHealthBars(
     const x = entity.x * TILE_SIZE;
     const y = (entity.y + entity.height) * TILE_SIZE + HEALTH_BAR_OFFSET;
     const width = entity.width * TILE_SIZE;
-    const isTurret = entity.type === BUILDING_TURRET || entity.type === BUILDING_ELECTRIC_TURRET;
-    if (isTurret && !entity.constructing && !hpWorkIds.has(entity.id)) {
+    const turret = TURRET_STATS[entity.type];
+    if (turret !== undefined && !entity.constructing && !hpWorkIds.has(entity.id)) {
       const maxAmmo = entity.maxAmmo ?? 0;
       const ammo = entity.ammo ?? 0;
       const ratio =
-        entity.type === BUILDING_ELECTRIC_TURRET
+        turret.kind !== 'bullet'
           ? (entity.powerEfficiency ?? 0)
           : maxAmmo > 0
             ? Math.max(0, Math.min(1, ammo / maxAmmo))

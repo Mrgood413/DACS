@@ -1,6 +1,6 @@
 import { Graphics, Matrix } from 'pixi.js';
 import type { Texture } from 'pixi.js';
-import { BUILDING_CONVEYOR, BUILDING_JUNCTION, ITEM_SIZE } from '../config';
+import { BUILDING_JUNCTION, isBelt, ITEM_SIZE } from '../config';
 import type { ConveyorItem, ConveyorItems, Entity } from '../types';
 import { getItemPosition } from './getItemPosition';
 import { getItemCovers, subtractRects } from './itemCover';
@@ -32,7 +32,7 @@ export function drawConveyorItems(
     if (block.constructing) {
       continue;
     }
-    if (block.type === BUILDING_CONVEYOR) {
+    if (isBelt(block.type)) {
       for (const item of conveyorItems.get(block.id) ?? []) {
         draw(block, item, block.rotation);
       }

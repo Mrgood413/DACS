@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDING_CONVEYOR, BUILDING_CORE, BUILDING_TURRET, ITEM_COPPER, ITEM_IRON, TURRET_COPPER_PER_AMMO, TURRET_MAX_AMMO } from '../config';
+import { BUILDING_CONVEYOR, BUILDING_CORE, BUILDING_TURRET, ITEM_COPPER, ITEM_IRON, BUILDING_STEEL_FURNACE, getStorage, ITEM_COAL } from '../config';
 import { createEntity } from '../entity/createEntity';
 import type { ConveyorItems, CoreResources } from '../types';
 import { getConveyorTarget } from './getConveyorTarget';
 import { tryDeliverItem } from './tryDeliverItem';
 
 describe('tryDeliverItem', () => {
-  it('trụ súng nhận đồng: 2 đồng được 1 đạn, tối đa 5; từ chối sắt', () => {
+  it('trụ súng nhận đồng: mỗi đồng vào kho đạn, tối đa bằng storage; từ chối sắt', () => {
     const turret = createEntity(BUILDING_TURRET, 1, 0);
     turret.id = 11;
     const conveyor = createEntity(BUILDING_CONVEYOR, 0, 0, 1);
@@ -15,16 +15,25 @@ describe('tryDeliverItem', () => {
     const target = getConveyorTarget(conveyor, [conveyor, turret]);
 
     expect(tryDeliverItem(target, ITEM_COPPER, conveyor, items, resources)).toBe(true);
-    expect(turret.ammo).toBe(0);
-    expect(tryDeliverItem(target, ITEM_COPPER, conveyor, items, resources)).toBe(true);
     expect(turret.ammo).toBe(1);
     expect(tryDeliverItem(target, ITEM_IRON, conveyor, items, resources)).toBe(false);
     expect(turret.ammo).toBe(1);
-    for (let i = 0; i < TURRET_MAX_AMMO * TURRET_COPPER_PER_AMMO; i++) {
+    for (let i = 0; i < getStorage(BUILDING_TURRET); i++) {
       tryDeliverItem(target, ITEM_COPPER, conveyor, items, resources);
     }
-    expect(turret.ammo).toBe(TURRET_MAX_AMMO);
+    expect(turret.ammo).toBe(10);
     expect(tryDeliverItem(target, ITEM_COPPER, conveyor, items, resources)).toBe(false);
+  });
+
+  it('lò thép chỉ nhận than và sắt, mỗi loại tối đa 4', () => {
+    const furnace = { ...createEntity(BUILDING_STEEL_FURNACE, 1, 0), id: 11 };
+    const conveyor = createEntity(BUILDING_CONVEYOR, 0, 0, 1);
+    const target = getConveyorTarget(conveyor, [conveyor, furnace]);
+    const give = (item: number) => tryDeliverItem(target, item, conveyor, new Map(), new Map());
+    expect(give(ITEM_COPPER)).toBe(false);
+    expect([1, 2, 3, 4, 5].map(() => give(ITEM_COAL))).toEqual([true, true, true, true, false]);
+    expect(give(ITEM_IRON)).toBe(true);
+    expect(furnace.inventory).toEqual(new Map([[ITEM_COAL, 4], [ITEM_IRON, 1]]));
   });
 
   it('nhà chính nhận mọi loại vào kho', () => {

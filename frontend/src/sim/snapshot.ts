@@ -1,5 +1,5 @@
 import { TILE_SIZE } from '../config';
-import type { BuildPlan, Bullet, ConveyorItem, Entity, Rect } from '../types';
+import type { BuildPlan, Bullet, BulletStyle, ConveyorItem, Entity, Rect } from '../types';
 import type { GameState, SimEvents } from './gameState';
 
 export type WireEntity = Record<string, unknown> & { id: number };
@@ -25,9 +25,11 @@ export type Snapshot = {
 };
 
 const SERVER_ONLY_FIELDS = new Set([
-  'aimSettle',
-  'ammoCharge',
+  'craftProgress',
+  'burnSeconds',
+  'laserCharge',
   'routerExtra',
+  'routerCooldowns',
   'routerArrivals',
   'enemyPath',
   'enemyPathIndex',
@@ -80,8 +82,10 @@ export function fromWireEntity(wire: WireEntity): Entity {
       ]),
     );
   }
-  if (Array.isArray(wire.routerInventory)) {
-    entity.routerInventory = new Map(wire.routerInventory as Array<[number, number]>);
+  for (const key of ['routerInventory', 'inventory']) {
+    if (Array.isArray(wire[key])) {
+      entity[key] = new Map(wire[key] as Array<[number, number]>);
+    }
   }
   return entity as unknown as Entity;
 }
@@ -167,7 +171,7 @@ export function createSnapshotEncoder(): SnapshotEncoder {
             round(bullet.y),
             round(bullet.vx),
             round(bullet.vy),
-            bullet.color,
+            bullet.style,
             round(bullet.remainingDistance),
           ]);
         }
@@ -206,7 +210,7 @@ export function createSnapshotEncoder(): SnapshotEncoder {
 }
 
 export function bulletFromWire(row: Snapshot['bullets'][number], previous?: Bullet): Bullet {
-  const [id, x, y, vx, vy, color, remainingDistance] = row;
+  const [id, x, y, vx, vy, style, remainingDistance] = row;
   return {
     id,
     x,
@@ -218,6 +222,6 @@ export function bulletFromWire(row: Snapshot['bullets'][number], previous?: Bull
     targetId: 0,
     damage: 0,
     remainingDistance,
-    color,
+    style: style as BulletStyle,
   };
 }

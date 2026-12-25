@@ -18,7 +18,7 @@ function frontendModule(path) {
 
 export async function createGameServer({ server, matchStore, accounts, catalog, allowedOrigin }) {
   registerTypeScriptResolver();
-  const [{ stepGame }, progress, commands, snapshot, cheat] = await Promise.all([
+  const [{ createEmptyEvents, stepGame }, progress, commands, snapshot, cheat] = await Promise.all([
     import(frontendModule('sim/gameState')),
     import(frontendModule('match/matchProgress')),
     import(frontendModule('sim/commands')),
@@ -54,7 +54,7 @@ export async function createGameServer({ server, matchStore, accounts, catalog, 
       running: false,
       finished: false,
       view: null,
-      pendingEvents: { muzzles: [], chains: [], hits: [], sunk: [] },
+      pendingEvents: createEmptyEvents(),
       lastLoop: 0,
       accumulator: 0,
       timer: null,
@@ -65,7 +65,7 @@ export async function createGameServer({ server, matchStore, accounts, catalog, 
 
   function takeEvents(session) {
     const events = session.pendingEvents;
-    session.pendingEvents = { muzzles: [], chains: [], hits: [], sunk: [] };
+    session.pendingEvents = createEmptyEvents();
     return events;
   }
 
@@ -81,10 +81,9 @@ export async function createGameServer({ server, matchStore, accounts, catalog, 
 
   function collectEvents(session) {
     const events = session.match.state.events;
-    session.pendingEvents.muzzles.push(...events.muzzles);
-    session.pendingEvents.chains.push(...events.chains);
-    session.pendingEvents.hits.push(...events.hits);
-    session.pendingEvents.sunk.push(...events.sunk);
+    for (const [name, list] of Object.entries(events)) {
+      session.pendingEvents[name].push(...list);
+    }
   }
 
   function loop(session) {
@@ -171,6 +170,8 @@ export async function createGameServer({ server, matchStore, accounts, catalog, 
     let saveMessage = '';
     if (session.isCheat) {
       saveStatus = 'cheat';
+    } else if (session.user.name === GUEST_NAME) {
+      saveStatus = 'guest';
     } else {
       try {
         const match = validateMatch({ ...stats, playerName: session.user.name, outcome });

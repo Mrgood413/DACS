@@ -1,9 +1,14 @@
 import { Container, Sprite, Texture } from 'pixi.js';
 import { TILE_SIZE } from '../config';
 import type { EnvironmentMap } from '../types';
+import { isOreTerrain } from '../map/isOreTerrain';
 import { getEnvironmentWallAppearance } from '../map/getEnvironmentWallAppearance';
 
-export function drawEnvironmentWalls(map: EnvironmentMap, getWallTexture?: (wallId: number) => Texture | undefined): Container {
+export function drawEnvironmentWalls(
+  map: EnvironmentMap,
+  getWallTexture?: (wallId: number) => Texture | undefined,
+  getOreTexture?: (terrainId: number) => Texture | undefined,
+): Container {
   const container = new Container();
 
   for (let y = 0; y < map.height; y++) {
@@ -15,8 +20,12 @@ export function drawEnvironmentWalls(map: EnvironmentMap, getWallTexture?: (wall
       }
       const px = x * TILE_SIZE;
       const py = y * TILE_SIZE;
-      const texture = getWallTexture?.(wallId);
-      if (texture !== undefined) {
+      const terrainId = map.terrain[y * map.width + x];
+      const oreTexture = isOreTerrain(terrainId) ? getOreTexture?.(terrainId) : undefined;
+      for (const texture of [getWallTexture?.(wallId), oreTexture]) {
+        if (texture === undefined) {
+          continue;
+        }
         const sprite = new Sprite(texture);
         sprite.position.set(px, py);
         sprite.width = TILE_SIZE;

@@ -1,17 +1,13 @@
 import {
-  BUILDING_CONVEYOR,
   BUILDING_COPPER_WALL,
-  BUILDING_CORE,
-  BUILDING_DRILL,
-  BUILDING_ELECTRIC_TURRET,
   BUILDING_IRON_WALL,
-  BUILDING_JUNCTION,
   BUILDING_POWER_NODE,
   BUILDING_ROUTER,
-  BUILDING_TURRET,
-  BUILDING_WINDMILL,
+  BUILDING_STEEL_WALL,
+  STAT_BY_BUILDING,
   UNIT_DRONE,
 } from '../config';
+import { ENEMY_PART_KEYS } from '../entity/enemyArt';
 
 export const CONVEYOR_FRAME_COUNT = 4;
 
@@ -48,6 +44,14 @@ const ART_BY_SHAPE: Record<ConveyorShape, { name: ConveyorArtName; mirrored: boo
   cross: { name: 'cross', mirrored: false },
 };
 
+const SHAPE_BY_ART: Record<ConveyorArtName, ConveyorShape> = {
+  straight: 'straight',
+  curve: 'curve_left',
+  tee: 'tee_left',
+  tee_sides: 'tee_sides',
+  cross: 'cross',
+};
+
 export function getConveyorArt(shape: ConveyorShape): { name: ConveyorArtName; mirrored: boolean } {
   return ART_BY_SHAPE[shape];
 }
@@ -56,6 +60,10 @@ const frameFolder = (frame: number): string => String(frame).padStart(2, '0');
 
 export function getConveyorArtKey(shape: ConveyorShape, frame: number): string {
   return `buildings/conveyor/frames/${frameFolder(frame)}/${ART_BY_SHAPE[shape].name}`;
+}
+
+export function getDuctArtKey(shape: ConveyorShape, layer: 'frame' | 'glass'): string {
+  return `buildings/duct/parts/${ART_BY_SHAPE[shape].name}_${layer}.png`;
 }
 
 export function getJunctionArtKey(frame: number): string {
@@ -77,6 +85,23 @@ export const ART_KEYS = {
   drillRotor: 'buildings/drill/parts/rotor',
   windmillBase: 'buildings/windmill/parts/base',
   windmillRotor: 'buildings/windmill/parts/rotor',
+  steelWall: 'buildings/steel_wall/body',
+  steelFurnaceBase: 'buildings/steel_furnace/parts/base',
+  steelFurnaceGlow: 'buildings/steel_furnace/parts/glow.png',
+  glassFurnaceBase: 'buildings/glass_furnace/parts/base',
+  glassCoverSide: 'buildings/glass_furnace/parts/cover_side.png',
+  glassCoverEnd: 'buildings/glass_furnace/parts/cover_end.png',
+  powerPlantBase: 'buildings/power_plant/parts/base',
+  powerPlantFire: 'buildings/power_plant/parts/fire',
+  wallDrillBase: 'buildings/wall_drill/parts/base',
+  wallDrillGear: 'buildings/wall_drill/parts/gear',
+  wallDrillDust: 'buildings/wall_drill/parts/dust.png',
+  turret2Base: 'buildings/gun_turret_2/parts/base',
+  turret2Barrel: 'buildings/gun_turret_2/parts/barrel',
+  turret2Head: 'buildings/gun_turret_2/parts/head',
+  laserBase: 'buildings/laser_turret/parts/base',
+  laserHead: 'buildings/laser_turret/parts/head',
+  laserHotTip: 'buildings/laser_turret/parts/hot_tip',
   drone: 'units/drone/drone',
   spiderBody: 'enemies/spider/parts/body',
   spiderLeg: 'enemies/spider/parts/leg',
@@ -86,26 +111,18 @@ export const SINGLE_ART_KEY_BY_TYPE: Readonly<Record<number, string>> = {
   [BUILDING_ROUTER]: ART_KEYS.router,
   [BUILDING_COPPER_WALL]: ART_KEYS.copperWall,
   [BUILDING_IRON_WALL]: ART_KEYS.ironWall,
+  [BUILDING_STEEL_WALL]: ART_KEYS.steelWall,
   [BUILDING_POWER_NODE]: ART_KEYS.powerNode,
   [UNIT_DRONE]: ART_KEYS.drone,
 };
 
-export const BUILDING_TYPES_WITH_ART: readonly number[] = [
-  BUILDING_CORE,
-  BUILDING_CONVEYOR,
-  BUILDING_ROUTER,
-  BUILDING_JUNCTION,
-  BUILDING_DRILL,
-  BUILDING_WINDMILL,
-  BUILDING_POWER_NODE,
-  BUILDING_COPPER_WALL,
-  BUILDING_IRON_WALL,
-  BUILDING_TURRET,
-  BUILDING_ELECTRIC_TURRET,
-];
+export const BUILDING_TYPES_WITH_ART: readonly number[] = Object.keys(STAT_BY_BUILDING).map(Number);
 
 export function getAllArtKeys(): string[] {
-  const keys: string[] = Object.values(ART_KEYS);
+  const keys: string[] = [...Object.values(ART_KEYS), ...ENEMY_PART_KEYS];
+  for (const name of CONVEYOR_ART_NAMES) {
+    keys.push(getDuctArtKey(SHAPE_BY_ART[name], 'frame'), getDuctArtKey(SHAPE_BY_ART[name], 'glass'));
+  }
   for (let frame = 0; frame < CONVEYOR_FRAME_COUNT; frame++) {
     for (const name of CONVEYOR_ART_NAMES) {
       keys.push(`buildings/conveyor/frames/${frameFolder(frame)}/${name}`);
@@ -116,5 +133,5 @@ export function getAllArtKeys(): string[] {
 }
 
 export function getArtUrl(key: string): string {
-  return `./assets/${key}.svg`;
+  return key.endsWith('.png') ? `./assets/${key}` : `./assets/${key}.svg`;
 }

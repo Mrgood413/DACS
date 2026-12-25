@@ -5,7 +5,9 @@ import {
   GRID_LINE_ALPHA,
   GRID_LINE_COLOR,
   GRID_LINE_WIDTH,
+  TERRAIN_COAL_ORE,
   TERRAIN_COPPER_ORE,
+  TERRAIN_CRYSTAL_ORE,
   TERRAIN_GRASS,
   TERRAIN_IRON_ORE,
   TERRAIN_SAND,
@@ -19,6 +21,8 @@ export const TERRAIN_TEXTURE_URLS: Record<number, string> = {
   [TERRAIN_GRASS]: './assets/terrain/grass/grass.svg',
   [TERRAIN_IRON_ORE]: './assets/terrain/iron_ore/iron_ore.svg',
   [TERRAIN_COPPER_ORE]: './assets/terrain/copper_ore/copper_ore.svg',
+  [TERRAIN_COAL_ORE]: './assets/terrain/coal_ore/coal_ore.svg',
+  [TERRAIN_CRYSTAL_ORE]: './assets/terrain/crystal_ore/crystal_ore.svg',
   [TERRAIN_SAND]: './assets/terrain/sand/sand.svg',
   [TERRAIN_WATER]: './assets/terrain/water/water.svg',
 };

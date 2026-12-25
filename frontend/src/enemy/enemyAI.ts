@@ -1,18 +1,8 @@
-import {
-  BUILDING_CORE,
-  ENEMY_ATTACK_INTERVAL,
-  ENEMY_ATTACK_RANGE,
-  ENEMY_CORNER_RADIUS,
-  ENEMY_DAMAGE,
-  ENEMY_SPEED,
-  SMALL_SPIDER_DAMAGE,
-  SMALL_SPIDER_SPEED,
-  ENV_WALL_NONE,
-  TERRAIN_WATER,
-  UNIT_SMALL_SPIDER,
-} from '../config';
-import { findPath, findWeakestBreakPath, getBlockingBuildingAt } from '../pathfinding/findPath';
-import type { Entity, EnvironmentMap } from '../types';
+import { BUILDING_CORE, ENEMY_BULLET, ENEMY_CORNER_RADIUS, ENV_WALL_NONE, getEnemyStat, TERRAIN_WATER, TILE_SIZE } from '../config';
+import { getEntityCenter } from '../entity/getEntityCenter';
+import { hasClearShot } from '../logistics/hasClearShot';
+import { findPath, getBlockingBuildingAt } from '../pathfinding/findPath';
+import type { Bullet, Entity, EnvironmentMap } from '../types';
 
 function roundCorner(enemy: Entity, entities: Entity[], map: EnvironmentMap): void {
   const path = enemy.enemyPath ?? [];
@@ -39,7 +29,7 @@ function roundCorner(enemy: Entity, entities: Entity[], map: EnvironmentMap): vo
 }
 
 export function getEnemySpeed(enemy: Entity): number {
-  return enemy.type === UNIT_SMALL_SPIDER ? SMALL_SPIDER_SPEED : ENEMY_SPEED;
+  return getEnemyStat(enemy.type).speed;
 }
 
 export function getDistanceToEntityBounds(enemy: Entity, target: Entity): number {
@@ -50,39 +40,74 @@ export function getDistanceToEntityBounds(enemy: Entity, target: Entity): number
   return Math.hypot(enemyCenterX - nearestX, enemyCenterY - nearestY);
 }
 
-function seekPathToCoreOrBreak(enemy: Entity, core: Entity, entities: Entity[], map: EnvironmentMap): void {
+function canReach(enemy: Entity, target: Entity, map: EnvironmentMap): boolean {
+  const { attackrange, bulletspeed } = getEnemyStat(enemy.type);
+  return (
+    getDistanceToEntityBounds(enemy, target) <= attackrange &&
+    (bulletspeed === undefined || hasClearShot(map, getEntityCenter(enemy), getEntityCenter(target)))
+  );
+}
+
+function shootBullet(
+  enemy: Entity,
+  target: Entity,
+  damage: number,
+  speed: number,
+  bullets: Bullet[],
+  nextBulletId: { current: number },
+): void {
+  const from = getEntityCenter(enemy);
+  const to = getEntityCenter(target);
+  const angle = Math.atan2(to.y - from.y, to.x - from.x);
+  bullets.push({
+    id: nextBulletId.current++,
+    x: from.x,
+    y: from.y,
+    prevX: from.x,
+    prevY: from.y,
+    vx: Math.cos(angle) * speed * TILE_SIZE,
+    vy: Math.sin(angle) * speed * TILE_SIZE,
+    targetId: target.id,
+    damage,
+    remainingDistance: Math.hypot(to.x - from.x, to.y - from.y) + TILE_SIZE,
+    style: ENEMY_BULLET,
+  });
+}
+
+/** Thứ quái đánh được ngay lúc này: nhà chính, hoặc công trình đầu tiên chắn trên đường đi. */
+function findTarget(enemy: Entity, core: Entity, entities: Entity[], map: EnvironmentMap): Entity | undefined {
+  if (canReach(enemy, core, map)) {
+    return core;
+  }
+  const index = enemy.enemyPathIndex ?? 0;
+  const lookAhead = Math.ceil(getEnemyStat(enemy.type).attackrange) + 1;
+  for (const tile of (enemy.enemyPath ?? []).slice(index, index + lookAhead)) {
+    const blocker = getBlockingBuildingAt(entities, tile.x, tile.y, enemy.id);
+    if (blocker !== undefined) {
+      return canReach(enemy, blocker, map) ? blocker : undefined;
+    }
+  }
+  return undefined;
+}
+
+function startAttack(enemy: Entity, target: Entity): void {
+  enemy.enemyTargetId = target.id;
+  enemy.enemyState = 'attacking';
+  enemy.enemyLastAttackTime = 0;
+}
+
+function seekPathToCore(enemy: Entity, core: Entity, entities: Entity[], map: EnvironmentMap): void {
   enemy.enemyTargetId = core.id;
   enemy.enemyState = 'seeking';
-
-  if (getDistanceToEntityBounds(enemy, core) <= ENEMY_ATTACK_RANGE) {
-    enemy.enemyState = 'attacking';
-    enemy.enemyLastAttackTime = 0;
-    return;
-  }
-
-  const startTile = { x: Math.floor(enemy.x), y: Math.floor(enemy.y) };
-  const goalTile = { x: core.x, y: core.y };
-
-  const path = findPath(startTile, goalTile, map, entities, enemy.id);
-  if (path) {
+  const path = findPath({ x: Math.floor(enemy.x), y: Math.floor(enemy.y) }, { x: core.x, y: core.y }, map);
+  if (path !== null) {
     enemy.enemyPath = path;
     enemy.enemyPathIndex = 0;
     enemy.enemyState = 'moving';
-    return;
   }
-
-  const breakResult = findWeakestBreakPath(startTile, goalTile, map, entities, enemy.id);
-  if (breakResult) {
-    const target = breakResult.targetEntity ?? core;
-    enemy.enemyTargetId = target.id;
-    enemy.enemyPath = breakResult.path;
-    enemy.enemyPathIndex = 0;
-    if (getDistanceToEntityBounds(enemy, target) <= ENEMY_ATTACK_RANGE) {
-      enemy.enemyState = 'attacking';
-      enemy.enemyLastAttackTime = 0;
-    } else {
-      enemy.enemyState = 'moving';
-    }
+  const target = findTarget(enemy, core, entities, map);
+  if (target !== undefined) {
+    startAttack(enemy, target);
   }
 }
 
@@ -91,6 +116,8 @@ export function updateEnemyAI(
   entities: Entity[],
   map: EnvironmentMap,
   deltaSeconds: number,
+  bullets: Bullet[] = [],
+  nextBulletId: { current: number } = { current: 1 },
 ): number | null {
   const core = entities.find((e) => e.type === BUILDING_CORE);
   if (!core) {
@@ -118,68 +145,28 @@ export function updateEnemyAI(
       if (enemy.x >= 0 && enemy.x <= lastX && enemy.y >= 0 && enemy.y <= lastY) {
         enemy.x = dir.x < 0 ? lastX : enemy.x;
         enemy.y = dir.y < 0 ? lastY : enemy.y;
-        seekPathToCoreOrBreak(enemy, core, entities, map);
+        seekPathToCore(enemy, core, entities, map);
       }
       break;
     }
 
     case 'seeking': {
-      seekPathToCoreOrBreak(enemy, core, entities, map);
+      seekPathToCore(enemy, core, entities, map);
       break;
     }
 
     case 'moving': {
-      const targetId = enemy.enemyTargetId ?? core.id;
-      const targetEntity = entities.find((e) => e.id === targetId);
-      if (!targetEntity || (targetEntity.hp <= 0 && !targetEntity.constructing)) {
-        seekPathToCoreOrBreak(enemy, core, entities, map);
+      const target = findTarget(enemy, core, entities, map);
+      if (target !== undefined) {
+        startAttack(enemy, target);
         break;
       }
-
-      const path = enemy.enemyPath ?? [];
-      const index = enemy.enemyPathIndex ?? 0;
-
-      if (index >= path.length || getDistanceToEntityBounds(enemy, targetEntity) <= ENEMY_ATTACK_RANGE) {
-        enemy.enemyState = 'attacking';
-        enemy.enemyLastAttackTime = 0;
-        break;
-      }
-
-      if (targetEntity.id === core.id) {
-        let pathBlocked = false;
-        for (let k = index; k < path.length; k++) {
-          const stepTile = path[k];
-          if (stepTile.x === core.x && stepTile.y === core.y) {
-            continue;
-          }
-          if (getBlockingBuildingAt(entities, stepTile.x, stepTile.y, enemy.id) !== undefined) {
-            pathBlocked = true;
-            break;
-          }
-        }
-        if (pathBlocked) {
-          seekPathToCoreOrBreak(enemy, core, entities, map);
-          break;
-        }
-      }
-
-      if (targetEntity.id === core.id) {
-        roundCorner(enemy, entities, map);
-      }
+      roundCorner(enemy, entities, map);
       const waypoint = enemy.enemyPathIndex ?? 0;
-      const nextTile = path[waypoint];
-      const blocker = getBlockingBuildingAt(entities, nextTile.x, nextTile.y, enemy.id);
-      if (blocker !== undefined) {
-        if (blocker.id === targetEntity.id) {
-          if (getDistanceToEntityBounds(enemy, targetEntity) <= ENEMY_ATTACK_RANGE) {
-            enemy.enemyState = 'attacking';
-            enemy.enemyLastAttackTime = 0;
-            break;
-          }
-        } else {
-          seekPathToCoreOrBreak(enemy, core, entities, map);
-          break;
-        }
+      const nextTile = enemy.enemyPath?.[waypoint];
+      if (nextTile === undefined) {
+        seekPathToCore(enemy, core, entities, map);
+        break;
       }
 
       const dx = nextTile.x - enemy.x;
@@ -189,38 +176,13 @@ export function updateEnemyAI(
       if (distance > 1e-4) {
         enemy.enemyFacingAngle = Math.atan2(dy, dx);
       }
-
       if (distance <= step) {
         enemy.x = nextTile.x;
         enemy.y = nextTile.y;
         enemy.enemyPathIndex = waypoint + 1;
-
-        if (targetEntity.id !== core.id) {
-          const openPath = findPath(
-            { x: Math.floor(enemy.x), y: Math.floor(enemy.y) },
-            { x: core.x, y: core.y },
-            map,
-            entities,
-            enemy.id,
-          );
-          if (openPath) {
-            enemy.enemyTargetId = core.id;
-            enemy.enemyPath = openPath;
-            enemy.enemyPathIndex = 0;
-          }
-        }
       } else {
         enemy.x += (dx / distance) * step;
         enemy.y += (dy / distance) * step;
-      }
-
-      const activeTarget = enemy.enemyTargetId === core.id ? core : targetEntity;
-      if (
-        (enemy.enemyPathIndex ?? 0) >= (enemy.enemyPath?.length ?? 0) ||
-        getDistanceToEntityBounds(enemy, activeTarget) <= ENEMY_ATTACK_RANGE
-      ) {
-        enemy.enemyState = 'attacking';
-        enemy.enemyLastAttackTime = 0;
       }
       break;
     }
@@ -229,12 +191,12 @@ export function updateEnemyAI(
       const targetId = enemy.enemyTargetId ?? core.id;
       const target = entities.find((e) => e.id === targetId);
       if (!target || (target.hp <= 0 && !target.constructing)) {
-        seekPathToCoreOrBreak(enemy, core, entities, map);
+        seekPathToCore(enemy, core, entities, map);
         enemy.enemyLastAttackTime = 0;
         break;
       }
 
-      if (getDistanceToEntityBounds(enemy, target) <= ENEMY_ATTACK_RANGE) {
+      if (canReach(enemy, target, map)) {
         enemy.enemyFacingAngle = Math.atan2(
           target.y + target.height / 2 - (enemy.y + enemy.height / 2),
           target.x + target.width / 2 - (enemy.x + enemy.width / 2),
@@ -243,16 +205,21 @@ export function updateEnemyAI(
           break;
         }
         enemy.enemyLastAttackTime = (enemy.enemyLastAttackTime ?? 0) + deltaSeconds;
-        while (enemy.enemyLastAttackTime >= ENEMY_ATTACK_INTERVAL) {
-          enemy.enemyLastAttackTime -= ENEMY_ATTACK_INTERVAL;
-          const baseDamage = enemy.type === UNIT_SMALL_SPIDER ? SMALL_SPIDER_DAMAGE : ENEMY_DAMAGE;
-          target.hp = Math.max(0, target.hp - Math.round(baseDamage * (enemy.enemyDamageScale ?? 1)));
+        const stat = getEnemyStat(enemy.type);
+        while (enemy.enemyLastAttackTime >= stat.delayattack) {
+          enemy.enemyLastAttackTime -= stat.delayattack;
+          const damage = Math.round(stat.damage * (enemy.enemyDamageScale ?? 1));
+          if (stat.bulletspeed !== undefined) {
+            shootBullet(enemy, target, damage, stat.bulletspeed, bullets, nextBulletId);
+            continue;
+          }
+          target.hp = Math.max(0, target.hp - damage);
           if (target.type !== BUILDING_CORE && target.hp <= 0) {
             const idx = entities.indexOf(target);
             if (idx !== -1) {
               entities.splice(idx, 1);
             }
-            seekPathToCoreOrBreak(enemy, core, entities, map);
+            seekPathToCore(enemy, core, entities, map);
             enemy.enemyLastAttackTime = 0;
             return target.id;
           }
@@ -261,7 +228,7 @@ export function updateEnemyAI(
           }
         }
       } else {
-        seekPathToCoreOrBreak(enemy, core, entities, map);
+        seekPathToCore(enemy, core, entities, map);
       }
       break;
     }

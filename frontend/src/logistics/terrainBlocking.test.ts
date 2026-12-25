@@ -4,7 +4,6 @@ import {
   ENV_WALL_NONE,
   TERRAIN_WATER,
   TILE_SIZE,
-  TURRET_MAX_AMMO,
   UNIT_BUG,
 } from '../config';
 import { createEntity } from '../entity/createEntity';
@@ -24,8 +23,8 @@ describe('nước và tường địa hình', () => {
       map.terrain[y * 10 + 4] = TERRAIN_WATER;
       map.terrain[y * 10 + 5] = TERRAIN_WATER;
     }
-    expect(findPath({ x: 0, y: 2 }, { x: 9, y: 2 }, map, [], 1)).toBeNull();
-    expect(findPath({ x: 4, y: 2 }, { x: 9, y: 2 }, map, [], 1)).toBeNull();
+    expect(findPath({ x: 0, y: 2 }, { x: 9, y: 2 }, map)).toBeNull();
+    expect(findPath({ x: 4, y: 2 }, { x: 9, y: 2 }, map)).toBeNull();
   });
 
   it('tường chắn đạn, nước thì không', () => {
@@ -39,7 +38,7 @@ describe('nước và tường địa hình', () => {
   it('trụ súng bỏ qua con gần nhất bị tường chắn để bắn con bắn tới được; bị chắn hết thì giữ đạn', () => {
     const map = createEnvironmentMap(20, 20);
     map.wall[5 * 20 + 7] = ENV_WALL_NONE + 1;
-    const turret = { ...createEntity(BUILDING_TURRET, 5, 5), id: 1, ammo: TURRET_MAX_AMMO };
+    const turret = { ...createEntity(BUILDING_TURRET, 5, 5), id: 1, ammo: 10, turretAimAngle: Math.PI / 2 };
     const behindWall = { ...createEntity(UNIT_BUG, 9, 5), id: 2 };
     const open = { ...createEntity(UNIT_BUG, 5, 11), id: 3 };
     const bullets: Bullet[] = [];
@@ -48,7 +47,7 @@ describe('nước và tường địa hình', () => {
 
     turret.cooldown = 0;
     updateTurrets([turret, behindWall], 0.1, bullets, { current: 2 }, map);
-    expect(turret.ammo).toBe(TURRET_MAX_AMMO - 1);
+    expect(turret.ammo).toBe(8);
   });
 
   it('đạn đang bay chạm tường thì mất, địch phía sau không bị thương', () => {
@@ -57,7 +56,7 @@ describe('nước và tường địa hình', () => {
     const bug = { ...createEntity(UNIT_BUG, 6, 2), id: 2 };
     const from = center(1, 2);
     const bullets: Bullet[] = [
-      { id: 1, ...from, prevX: from.x, prevY: from.y, vx: 640, vy: 0, targetId: 2, damage: 10, remainingDistance: 500, color: 0 },
+      { id: 1, ...from, prevX: from.x, prevY: from.y, vx: 640, vy: 0, targetId: 2, damage: 10, remainingDistance: 500, style: 0 },
     ];
     for (let i = 0; i < 30; i++) {
       updateBullets(bullets, [bug], 0.05, [], map);

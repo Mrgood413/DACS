@@ -160,6 +160,35 @@
   font-size: 14px;
   font-weight: 600;
 }
+.player-best {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #ffd37f;
+  font-size: 13px;
+  font-weight: 600;
+}
+.player-best[hidden] {
+  display: none;
+}
+.player-best > div {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  padding: 10px 14px;
+  border: 2px solid #ffd37f;
+  background: rgba(255, 211, 127, 0.12);
+}
+.player-best strong {
+  color: #fff;
+  font-size: 22px;
+}
+.leaderboard-table .is-current-player td {
+  background: rgba(255, 211, 127, 0.16);
+}
 .lobby-status {
   min-height: 1.5em;
   margin: 8px 0;

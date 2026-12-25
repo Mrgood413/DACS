@@ -3,6 +3,7 @@ import { isGameMode } from './leaderboard.js';
 import { listMaps } from './loadCatalog.js';
 
 const BODY_LIMIT_BYTES = 16 * 1024;
+const LEADERBOARD_SIZE = 20;
 
 function sendJson(response, statusCode, body) {
   response.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -88,7 +89,7 @@ export function createApiServer(matchStore, options = {}) {
         }
         if (request.method === 'GET' && url.pathname === '/api/me') {
           const user = await accounts.requireUser(readBearerToken(request));
-          sendJson(response, 200, { name: user.name });
+          sendJson(response, 200, { name: user.name, standings: await matchStore.getStandings(user.name) });
           return;
         }
       }
@@ -111,9 +112,7 @@ export function createApiServer(matchStore, options = {}) {
           sendJson(response, 400, { error: 'Chế độ chơi không hợp lệ.' });
           return;
         }
-        const requestedLimit = Number(url.searchParams.get('limit') ?? 10);
-        const limit = Number.isInteger(requestedLimit) ? Math.min(50, Math.max(1, requestedLimit)) : 10;
-        const entries = await matchStore.listTop(mode, limit);
+        const entries = await matchStore.listTop(mode, LEADERBOARD_SIZE);
         sendJson(
           response,
           200,

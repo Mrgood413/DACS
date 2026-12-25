@@ -1,18 +1,10 @@
-import { BUILDING_COSTS, ITEM_COPPER, ITEM_IRON } from '../config';
+import { STAT_BY_BUILDING, toItemAmounts } from '../config';
 import type { BuildGhost, BuildPlan, CoreResources, EntityType, ItemType } from '../types';
 
 export type CostEntry = { item: ItemType; amount: number };
 
 export function getBuildCost(type: EntityType, count = 1): CostEntry[] {
-  const cost = BUILDING_COSTS[type];
-  const entries: CostEntry[] = [];
-  if (cost?.copper) {
-    entries.push({ item: ITEM_COPPER, amount: cost.copper * count });
-  }
-  if (cost?.iron) {
-    entries.push({ item: ITEM_IRON, amount: cost.iron * count });
-  }
-  return entries;
+  return [...toItemAmounts(STAT_BY_BUILDING[type]?.cost)].map(([item, amount]) => ({ item, amount: amount * count }));
 }
 
 export function canPay(resources: CoreResources, type: EntityType): boolean {

@@ -1,7 +1,9 @@
 import {
   ENV_WALL_NONE,
   ENV_WALL_STONE,
+  TERRAIN_COAL_ORE,
   TERRAIN_COPPER_ORE,
+  TERRAIN_CRYSTAL_ORE,
   TERRAIN_GRASS,
   TERRAIN_IRON_ORE,
   TERRAIN_SAND,
@@ -18,10 +20,11 @@ const TERRAIN_GIDS: Record<number, number> = {
   12: TERRAIN_WATER,
   13: TERRAIN_COPPER_ORE,
   14: TERRAIN_IRON_ORE,
+  16: TERRAIN_COAL_ORE,
 };
 const STONE_WALL_GID = 15;
+const CRYSTAL_ORE_GID = 17;
 const BASE_GID = 17;
-const PENDING_ORE_GIDS = new Set([16, 17]);
 const BASE_HEIGHT_IN_TILES = 3;
 
 export type ParsedTiledMap = {
@@ -318,6 +321,7 @@ export function parseTiledMap(data: unknown): ParsedTiledMap {
     environment.terrain[index] = terrainId;
   }
 
+  const spawnBase = readSpawnBase(source);
   let baseIndex = -1;
   for (let index = 0; index < tileCount; index++) {
     const gid = onGround[index];
@@ -329,25 +333,27 @@ export function parseTiledMap(data: unknown): ParsedTiledMap {
       environment.terrain[index] = terrainId;
     } else if (gid === STONE_WALL_GID) {
       environment.wall[index] = ENV_WALL_STONE;
+    } else if (gid === CRYSTAL_ORE_GID && spawnBase !== undefined) {
+      environment.terrain[index] = TERRAIN_CRYSTAL_ORE;
     } else if (gid === BASE_GID) {
       if (baseIndex !== -1) {
         throw new Error('Map chỉ được chứa một ô đánh dấu nhà chính.');
       }
       baseIndex = index;
-    } else if (!PENDING_ORE_GIDS.has(gid)) {
+    } else {
       throw new Error(`GID ${gid} không được hỗ trợ trong layer "On ground" tại ô ${index}.`);
     }
   }
 
   if (hasLayer(source, 'on wall')) {
     readTileLayer(source, 'on wall', tileCount).forEach((gid, index) => {
-      if (environment.wall[index] === ENV_WALL_NONE && TERRAIN_GIDS[gid] !== undefined) {
-        environment.terrain[index] = TERRAIN_GIDS[gid];
+      const terrainId = gid === CRYSTAL_ORE_GID ? TERRAIN_CRYSTAL_ORE : TERRAIN_GIDS[gid];
+      if (terrainId !== undefined) {
+        environment.terrain[index] = terrainId;
       }
     });
   }
 
-  const spawnBase = readSpawnBase(source);
   if (spawnBase === undefined && baseIndex === -1) {
     throw new Error('Map thiếu layer "spawnbase" hoặc ô đánh dấu nhà chính (GID 17).');
   }

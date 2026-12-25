@@ -18,7 +18,7 @@ function snapshot(partial: Partial<Snapshot>): Snapshot {
     removed: [],
     items: [],
     bullets: [],
-    events: { muzzles: [], chains: [], hits: [], sunk: [] },
+    events: { muzzles: [], chains: [], hits: [], charges: [], beams: [], destroyed: [], sunk: [] },
     ...partial,
   };
 }

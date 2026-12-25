@@ -1,4 +1,4 @@
-import { BUILDING_CONVEYOR, BUILDING_ROUTER } from '../config';
+import { BUILDING_ROUTER, isBelt } from '../config';
 import { getConveyorDirection } from '../logistics/getConveyorDirection';
 import type { Entity } from '../types';
 
@@ -15,7 +15,7 @@ export function getJunctionFlow(
 ): number | null {
   for (const [dx, dy] of NEIGHBOURS) {
     const source = findConveyorAt(junction.x + dx, junction.y + dy);
-    if (source === undefined || source.type !== BUILDING_CONVEYOR || source.constructing) {
+    if (source === undefined || !isBelt(source.type) || source.constructing) {
       continue;
     }
     const dir = getConveyorDirection(source.rotation);

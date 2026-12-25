@@ -1,4 +1,4 @@
-import { ENEMY_MAX_HP, SMALL_SPIDER_MAX_HP, UNIT_BUG, UNIT_SMALL_SPIDER } from '../config';
+import { getEnemyStat, UNIT_BUG } from '../config';
 import type { Entity, EntityType } from '../types';
 import { getEntityDefinition } from './getEntityDefinition';
 import { getNextEntityId } from './getNextEntityId';
@@ -11,7 +11,7 @@ export function createEnemy(
   enemyEntityType: EntityType = UNIT_BUG,
 ): Entity {
   const definition = getEntityDefinition(enemyEntityType);
-  const maxHp = enemyEntityType === UNIT_SMALL_SPIDER ? SMALL_SPIDER_MAX_HP : ENEMY_MAX_HP;
+  const maxHp = getEnemyStat(enemyEntityType).health;
   const entity: Entity = {
     id: getNextEntityId(entities),
     type: enemyEntityType,

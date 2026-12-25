@@ -6,7 +6,6 @@ import {
   BUILDING_TURRET,
   ITEM_COPPER,
   ITEM_IRON,
-  TURRET_MAX_AMMO,
 } from '../config';
 import { createEntity } from '../entity/createEntity';
 import type { ConveyorItems, CoreResources } from '../types';
@@ -131,7 +130,7 @@ describe('updateRouters', () => {
     expect(items.get(conveyor.id)).toEqual([{ type: ITEM_IRON, progress: -0.5 }]);
   });
 
-  it('router dump đồng lên trụ súng thường và trụ súng điện → tăng đạn, trừ kho, xoay hướng', () => {
+  it('trong một tick router chia cho mọi hướng nhận được, mỗi hướng một item', () => {
     const router = createEntity(BUILDING_ROUTER, 5, 5, 0);
     router.id = 1;
     router.routerInventory = new Map([[ITEM_COPPER, 2]]);
@@ -139,22 +138,15 @@ describe('updateRouters', () => {
 
     const turret = createEntity(BUILDING_TURRET, 5, 4);
     turret.id = 2;
-    turret.ammoCharge = 1;
     const secondTurret = createEntity(BUILDING_TURRET, 6, 5);
     secondTurret.id = 3;
-    secondTurret.ammoCharge = 1;
 
     const items: ConveyorItems = new Map();
 
     updateRouters([router, turret, secondTurret], items, 0);
-    expect(turret.ammo).toBe(1);
-    expect(router.routerInventory.get(ITEM_COPPER)).toBe(1);
-    expect(router.rotation).toBe(1);
-
-    updateRouters([router, turret, secondTurret], items, 0);
-    expect(secondTurret.ammo).toBe(1);
+    expect([turret.ammo, secondTurret.ammo]).toEqual([1, 1]);
     expect(router.routerInventory.size).toBe(0);
-    expect(router.rotation).toBe(2);
+    expect(router.rotation).toBe(1);
   });
 
   it('router có sắt và đồng hướng vào trụ súng → bỏ qua sắt, dump đồng lên trụ súng', () => {
@@ -168,7 +160,6 @@ describe('updateRouters', () => {
 
     const turret = createEntity(BUILDING_TURRET, 6, 5);
     turret.id = 2;
-    turret.ammoCharge = 1;
 
     updateRouters([router, turret], new Map(), 0);
 
@@ -186,10 +177,10 @@ describe('updateRouters', () => {
 
     const fullTurret = createEntity(BUILDING_TURRET, 6, 5);
     fullTurret.id = 2;
-    fullTurret.ammo = TURRET_MAX_AMMO;
+    fullTurret.ammo = 10;
 
     updateRouters([router, fullTurret], new Map(), 0);
-    expect(fullTurret.ammo).toBe(TURRET_MAX_AMMO);
+    expect(fullTurret.ammo).toBe(10);
     expect(router.routerInventory.get(ITEM_COPPER)).toBe(1);
     expect(router.rotation).toBe(2);
   });
@@ -210,10 +201,6 @@ describe('updateRouters', () => {
 
     updateRouters([routerA, core, routerB], items, 0, resources);
     expect(resources.get(ITEM_IRON)).toBe(1);
-    expect(routerA.routerInventory.get(ITEM_IRON)).toBe(1);
-    expect(routerA.rotation).toBe(1);
-
-    updateRouters([routerA, core, routerB], items, 0, resources);
     expect(routerA.routerInventory.size).toBe(0);
     expect(routerB.routerInventory?.get(ITEM_IRON)).toBe(1);
     expect(routerB.routerExtra).toBe(3);

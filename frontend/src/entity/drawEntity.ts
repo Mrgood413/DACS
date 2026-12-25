@@ -6,37 +6,43 @@ import {
   BUILD_HOT_CELLS,
   BUILDING_CONVEYOR,
   BUILDING_CORE,
-  BUILDING_DRILL,
+  BUILDING_DUCT,
   BUILDING_ELECTRIC_TURRET,
   BUILDING_JUNCTION,
+  BUILDING_LASER_TURRET,
   BUILDING_TURRET,
+  BUILDING_TURRET_2,
   BUILDING_WINDMILL,
   CORE_DOOR_SLIDE,
-  DRILL_ROTOR_SPEED,
+  ENEMY_TURN_SPEED,
+  getEnemyStat,
   isEnemyType,
   TILE_SIZE,
   TURRET_RECOIL_DISTANCE,
   TURRET_RECOIL_SECONDS,
-  TURRET_RETARGET_ANGLE,
-  ENEMY_TURN_SPEED,
-  TURRET_TURN_SECONDS,
-  SMALL_SPIDER_SIZE_TILES,
-  SPIDER_SIZE_TILES,
-  UNIT_SMALL_SPIDER,
+  TURRET_STATS,
+  UNIT_ANT,
   UNIT_DRONE,
+  UNIT_SNAIL,
   WINDMILL_BLADE_SPEED,
 } from '../config';
 import {
   ART_KEYS,
   getConveyorArt,
   getConveyorArtKey,
+  getDuctArtKey,
   getJunctionArtKey,
   SINGLE_ART_KEY_BY_TYPE,
 } from '../render/buildingArt';
 import type { ConveyorShape } from '../render/buildingArt';
 import { getBuildCells } from '../render/getBuildCells';
 import type { Entity } from '../types';
+import { clamp01 } from '../render/fxMath';
+import { MOTIONS } from './buildingMotions';
+import type { Motion } from './buildingMotions';
 import { DroneRig } from './droneRig';
+import { AntRig, SnailRig } from './enemyRigs';
+import type { EnemyRig } from './enemyRigs';
 import { SpiderRig } from './spiderRig';
 
 export type ArtLookup = (key: string) => Texture | undefined;
@@ -44,25 +50,44 @@ export type ArtLookup = (key: string) => Texture | undefined;
 export const ART_SCALE = 1;
 
 const TURRET_HEAD_ANCHOR_Y = 23 / 34;
+const DEFAULT_TURN_SPEED = Math.PI * 2;
+const IDLE_DELAY_SECONDS = 0.5;
+
+/** Trụ laser tính theo tick của lancer: 60 tick = 1 giây, nạp 40 tick rồi bắn. */
+const LASER_TICKS = 60;
+const LASER_SHOT_TICK = 40;
+const LASER_BEAM_TICKS = 16;
+const LASER_COOL_TICKS = 75;
+const LASER_KICK_PIXELS = 8;
+const LASER_KICK_TICKS = 80;
+const LASER_TIP = { x: -6, y: -25.5, width: 12, height: 11 };
+
+type LaserHead = { body: Container; hotTip: Sprite; hotMask: Graphics };
+
+type BeltKind = 'conveyor' | 'duct' | 'junction';
 
 export class EntityView extends Container {
   private art: ArtLookup | undefined;
   private turretHead: Container | undefined;
-  private turretBarrel: Sprite | undefined;
-  private recoilSecondsLeft = 0;
+  private turretBarrels: { sprite: Sprite; restY: number; secondsLeft: number }[] = [];
+  private turnSpeed = DEFAULT_TURN_SPEED;
+  private laser: LaserHead | undefined;
+  private laserTick = Infinity;
   private lastShotCount = 0;
   private aimTarget: number | undefined;
-  private aimFrom = 0;
-  private aimElapsed = TURRET_TURN_SECONDS;
   private hitFlashSecondsLeft = 0;
-  private spider: SpiderRig | undefined;
+  private enemy: EnemyRig | undefined;
   private drone: DroneRig | undefined;
   private lastX: number | undefined;
   private lastY = 0;
   private rotor: Sprite | undefined;
   private rotorSpeed = 0;
   private beltSprite: Sprite | undefined;
-  private beltKind: 'conveyor' | 'junction' | undefined;
+  private beltKind: BeltKind | undefined;
+  private glassSprite: Sprite | undefined;
+  private motion: Motion | undefined;
+  private workSeconds: number | null = null;
+  private idleSeconds = 0;
   private junctionRotator: Container | undefined;
   private conveyorShape: ConveyorShape = 'straight';
   private beltFrame = 0;
@@ -141,10 +166,6 @@ export class EntityView extends Container {
     this.rotorSpeed = speed;
   }
 
-  hasRotor(): boolean {
-    return this.rotor !== undefined;
-  }
-
   spinRotor(deltaSeconds: number): void {
     if (this.rotor === undefined) {
       return;
@@ -152,9 +173,40 @@ export class EntityView extends Container {
     this.rotor.rotation = (this.rotor.rotation + this.rotorSpeed * deltaSeconds) % (Math.PI * 2);
   }
 
-  setBelt(sprite: Sprite, kind: 'conveyor' | 'junction'): void {
+  setMotion(motion: Motion): void {
+    this.motion = motion;
+  }
+
+  /** Khối chỉ cử động khi `working`; `idleDelay` giữ cử động thêm một lúc để không bị giật khi nghỉ rất ngắn. */
+  stepWork(working: boolean, deltaSeconds: number, idleDelay = 0): void {
+    if (this.motion === undefined) {
+      return;
+    }
+    this.idleSeconds = working ? 0 : this.idleSeconds + deltaSeconds;
+    if (working || (this.workSeconds !== null && this.idleSeconds < idleDelay)) {
+      this.workSeconds = (this.workSeconds ?? 0) + deltaSeconds;
+    } else if (this.workSeconds === null) {
+      return;
+    } else {
+      this.workSeconds = null;
+    }
+    this.motion(this.workSeconds);
+  }
+
+  stepDrill(working: boolean, deltaSeconds: number): void {
+    this.stepWork(working, deltaSeconds, IDLE_DELAY_SECONDS);
+  }
+
+  setBelt(sprite: Sprite, kind: BeltKind, glass?: Sprite): void {
+    this.glassSprite = glass;
     this.beltSprite = sprite;
     this.beltKind = kind;
+  }
+
+  hideGlass(): void {
+    if (this.glassSprite !== undefined) {
+      this.glassSprite.visible = false;
+    }
   }
 
   setBeltState(shape: ConveyorShape, frame: number): void {
@@ -164,13 +216,17 @@ export class EntityView extends Container {
     }
     this.conveyorShape = shape;
     this.beltFrame = frame;
-    const key = this.beltKind === 'junction' ? getJunctionArtKey(frame) : getConveyorArtKey(shape, frame);
-    const texture = this.art?.(key);
+    const texture = this.art?.(getBeltArtKey(this.beltKind, shape, frame));
     if (texture !== undefined) {
       this.beltSprite.texture = texture;
     }
-    const mirrored = this.beltKind === 'conveyor' && getConveyorArt(shape).mirrored;
+    const mirrored = this.beltKind !== 'junction' && getConveyorArt(shape).mirrored;
     this.beltSprite.scale.y = mirrored ? -ART_SCALE : ART_SCALE;
+    const glass = this.glassSprite === undefined ? undefined : this.art?.(getDuctArtKey(shape, 'glass'));
+    if (this.glassSprite !== undefined && glass !== undefined) {
+      this.glassSprite.texture = glass;
+      this.glassSprite.scale.y = this.beltSprite.scale.y;
+    }
   }
 
   setJunctionRotator(rotator: Container): void {
@@ -204,30 +260,56 @@ export class EntityView extends Container {
     this.doorRight.x = this.doorRestX + CORE_DOOR_SLIDE * eased;
   }
 
-  setTurretHead(head: Container, barrel: Sprite | undefined, shotCount: number): void {
+  setTurretHead(head: Container, barrels: Sprite[], shotCount: number, turnSpeed: number, laser?: LaserHead): void {
     this.turretHead = head;
-    this.turretBarrel = barrel;
+    this.turretBarrels = barrels.map((sprite) => ({ sprite, restY: sprite.y, secondsLeft: 0 }));
     this.lastShotCount = shotCount;
+    this.turnSpeed = turnSpeed;
+    this.laser = laser;
   }
 
   syncShotCount(shotCount: number): void {
-    if (shotCount > this.lastShotCount && this.turretBarrel !== undefined) {
-      this.recoilSecondsLeft = TURRET_RECOIL_SECONDS;
+    if (shotCount > this.lastShotCount) {
+      const barrel = this.turretBarrels[(shotCount - 1) % this.turretBarrels.length];
+      if (barrel !== undefined) {
+        barrel.secondsLeft = TURRET_RECOIL_SECONDS;
+      }
+      this.laserTick = 0;
     }
     this.lastShotCount = shotCount;
   }
 
   stepRecoil(deltaSeconds: number): void {
-    if (this.turretBarrel === undefined || this.recoilSecondsLeft <= 0) {
-      return;
+    for (const barrel of this.turretBarrels) {
+      if (barrel.secondsLeft > 0) {
+        barrel.secondsLeft = Math.max(0, barrel.secondsLeft - deltaSeconds);
+        const remaining = barrel.secondsLeft / TURRET_RECOIL_SECONDS;
+        barrel.sprite.y = barrel.restY + TURRET_RECOIL_DISTANCE * remaining * remaining;
+      }
     }
-    this.recoilSecondsLeft = Math.max(0, this.recoilSecondsLeft - deltaSeconds);
-    const remaining = this.recoilSecondsLeft / TURRET_RECOIL_SECONDS;
-    this.turretBarrel.y = TURRET_RECOIL_DISTANCE * remaining * remaining;
+    this.stepLaser(deltaSeconds);
   }
 
-  setSpider(spider: SpiderRig): void {
-    this.spider = spider;
+  /** Mũi trụ laser nóng dần lúc nạp, giật lùi khi bắn, rồi nguội từ dưới lên trên. */
+  private stepLaser(deltaSeconds: number): void {
+    if (this.laser === undefined || this.laserTick === Infinity) {
+      return;
+    }
+    this.laserTick += deltaSeconds * LASER_TICKS;
+    const { body, hotTip, hotMask } = this.laser;
+    const shot = this.laserTick - LASER_SHOT_TICK;
+    const cool = clamp01((shot - LASER_BEAM_TICKS) / LASER_COOL_TICKS);
+    body.y = shot < 0 ? 0 : LASER_KICK_PIXELS * clamp01(1 - shot / LASER_KICK_TICKS) ** 1.8;
+    hotTip.visible = cool < 1;
+    hotTip.alpha = clamp01(this.laserTick / LASER_SHOT_TICK);
+    hotMask.scale.y = 1 - cool;
+    if (cool >= 1) {
+      this.laserTick = Infinity;
+    }
+  }
+
+  setEnemy(enemy: EnemyRig): void {
+    this.enemy = enemy;
   }
 
   setDrone(drone: DroneRig): void {
@@ -245,15 +327,15 @@ export class EntityView extends Container {
   }
 
   animateEnemy(entity: Entity): void {
-    if (this.spider === undefined) {
+    if (this.enemy === undefined) {
       return;
     }
     if (this.lastX !== undefined) {
-      this.spider.walk(Math.hypot(entity.x - this.lastX, entity.y - this.lastY));
+      this.enemy.walk(Math.hypot(entity.x - this.lastX, entity.y - this.lastY));
     }
     this.lastX = entity.x;
     this.lastY = entity.y;
-    this.spider.lunge(entity.enemyState === 'attacking' ? entity.enemyLastAttackTime : undefined);
+    this.enemy.attack(entity.enemyState === 'attacking' ? entity.enemyLastAttackTime : undefined);
   }
 
   updateTurretAim(angle: number | undefined): void {
@@ -261,34 +343,24 @@ export class EntityView extends Container {
       return;
     }
     const next = angle + Math.PI / 2;
-    if (this.aimTarget !== undefined && Math.abs(shortestTurn(this.aimTarget, next)) > TURRET_RETARGET_ANGLE) {
-      this.aimFrom = this.turretHead.rotation;
-      this.aimElapsed = 0;
+    if (this.aimTarget === undefined) {
+      this.turretHead.rotation = next;
     }
     this.aimTarget = next;
-    this.applyAim();
   }
 
   stepAim(deltaSeconds: number): void {
-    if (this.aimElapsed >= TURRET_TURN_SECONDS) {
-      return;
-    }
-    this.aimElapsed = Math.min(TURRET_TURN_SECONDS, this.aimElapsed + deltaSeconds);
-    this.applyAim();
-  }
-
-  private applyAim(): void {
     if (this.turretHead === undefined || this.aimTarget === undefined) {
       return;
     }
-    const p = this.aimElapsed / TURRET_TURN_SECONDS;
-    this.turretHead.rotation =
-      p >= 1 ? this.aimTarget : this.aimFrom + shortestTurn(this.aimFrom, this.aimTarget) * p * p * (3 - 2 * p);
+    const turn = shortestTurn(this.turretHead.rotation, this.aimTarget);
+    const limit = this.turnSpeed * deltaSeconds;
+    this.turretHead.rotation += Math.max(-limit, Math.min(limit, turn));
   }
 
   flashHit(seconds: number): void {
     this.hitFlashSecondsLeft = seconds;
-    this.spider?.setFlash(true);
+    this.enemy?.setFlash(true);
   }
 
   stepHitFlash(deltaSeconds: number): void {
@@ -296,31 +368,59 @@ export class EntityView extends Container {
       return;
     }
     this.hitFlashSecondsLeft = Math.max(0, this.hitFlashSecondsLeft - deltaSeconds);
-    this.spider?.setFlash(this.hitFlashSecondsLeft > 0);
+    this.enemy?.setFlash(this.hitFlashSecondsLeft > 0);
   }
 
   updateEnemyFacing(angle: number | undefined): void {
-    if (this.spider !== undefined && angle !== undefined) {
+    if (this.enemy !== undefined && angle !== undefined) {
       const next = angle + Math.PI / 2;
       if (this.facingTarget === undefined) {
-        this.spider.rotation = next;
+        this.enemy.rotation = next;
       }
       this.facingTarget = next;
     }
   }
 
   stepEnemyFacing(deltaSeconds: number): void {
-    if (this.spider === undefined || this.facingTarget === undefined) {
+    if (this.enemy === undefined || this.facingTarget === undefined) {
       return;
     }
-    const turn = shortestTurn(this.spider.rotation, this.facingTarget);
+    const turn = shortestTurn(this.enemy.rotation, this.facingTarget);
     const limit = ENEMY_TURN_SPEED * deltaSeconds;
-    this.spider.rotation += Math.max(-limit, Math.min(limit, turn));
+    this.enemy.rotation += Math.max(-limit, Math.min(limit, turn));
   }
 }
 
 function shortestTurn(from: number, to: number): number {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from));
+}
+
+function getBeltArtKey(kind: BeltKind | undefined, shape: ConveyorShape, frame: number): string {
+  if (kind === 'junction') {
+    return getJunctionArtKey(frame);
+  }
+  return kind === 'duct' ? getDuctArtKey(shape, 'frame') : getConveyorArtKey(shape, frame);
+}
+
+function createEnemyRig(entity: Entity, getArt: ArtLookup): EnemyRig | undefined {
+  if (entity.type === UNIT_ANT) {
+    return new AntRig(getArt);
+  }
+  if (entity.type === UNIT_SNAIL) {
+    return new SnailRig(getArt);
+  }
+  const body = getArt(ART_KEYS.spiderBody);
+  const leg = getArt(ART_KEYS.spiderLeg);
+  return body === undefined || leg === undefined ? undefined : new SpiderRig(body, leg, getEnemyStat(entity.type).size);
+}
+
+/** Lớp kính của ống dẫn, đặt trên item đang chạy trong ống. */
+export function createDuctGlass(entity: Pick<Entity, 'rotation'>, texture: Texture): { view: Container; sprite: Sprite } {
+  const view = new Container();
+  const sprite = createPart(texture, 0, 0);
+  view.rotation = (entity.rotation - 1) * (Math.PI / 2);
+  view.addChild(sprite);
+  return { view, sprite };
 }
 
 function createPart(texture: Texture, x: number, y: number, anchorY = 0.5): Sprite {
@@ -329,6 +429,20 @@ function createPart(texture: Texture, x: number, y: number, anchorY = 0.5): Spri
   sprite.scale.set(ART_SCALE);
   sprite.position.set(x, y);
   return sprite;
+}
+
+function createCorner(texture: Texture, x: number, y: number): Sprite {
+  const sprite = new Sprite(texture);
+  sprite.position.set(x, y);
+  return sprite;
+}
+
+const TURRET_2_BARREL_X = [-13.5, -1.5];
+
+/** Nhanh hơn trên server một chút để đầu trụ không bị trễ so với góc nhận được. */
+function getTurnSpeed(type: number): number {
+  const stat = TURRET_STATS[type];
+  return 'turnSpeed' in stat ? stat.turnSpeed * 1.5 : DEFAULT_TURN_SPEED;
 }
 
 export function drawEntity(entity: Entity, getArt?: ArtLookup): EntityView {
@@ -344,15 +458,31 @@ export function drawEntity(entity: Entity, getArt?: ArtLookup): EntityView {
   const centerY = height / 2;
 
   if (isEnemyType(entity.type)) {
-    const body = getArt(ART_KEYS.spiderBody);
-    const leg = getArt(ART_KEYS.spiderLeg);
-    if (body !== undefined && leg !== undefined) {
-      const size = entity.type === UNIT_SMALL_SPIDER ? SMALL_SPIDER_SIZE_TILES : SPIDER_SIZE_TILES;
-      const spider = new SpiderRig(body, leg, size);
-      spider.position.set(centerX, centerY);
-      container.addChild(spider);
-      container.setSpider(spider);
+    const enemy = createEnemyRig(entity, getArt);
+    if (enemy !== undefined) {
+      enemy.position.set(centerX, centerY);
+      container.addChild(enemy);
+      container.setEnemy(enemy);
       container.updateEnemyFacing(entity.enemyFacingAngle);
+    }
+    return container;
+  }
+
+  const createMotion = MOTIONS[entity.type];
+  if (createMotion !== undefined) {
+    const body = new Container();
+    body.pivot.set(centerX, centerY);
+    body.position.set(centerX, centerY);
+    body.rotation = entity.rotation * (Math.PI / 2);
+    let complete = true;
+    const motion = createMotion(body, (key) => {
+      const texture = getArt(key);
+      complete &&= texture !== undefined;
+      return texture;
+    });
+    if (complete) {
+      container.addChild(body);
+      container.setMotion(motion);
     }
     return container;
   }
@@ -376,8 +506,11 @@ export function drawEntity(entity: Entity, getArt?: ArtLookup): EntityView {
       return container;
     }
 
+    case BUILDING_DUCT:
     case BUILDING_CONVEYOR: {
-      const texture = getArt(getConveyorArtKey('straight', 0));
+      const kind = entity.type === BUILDING_DUCT ? 'duct' : 'conveyor';
+      const texture = getArt(getBeltArtKey(kind, 'straight', 0));
+      const glassTexture = kind === 'duct' ? getArt(getDuctArtKey('straight', 'glass')) : undefined;
       if (texture !== undefined) {
         const rotator = new Container();
         rotator.pivot.set(centerX, centerY);
@@ -385,8 +518,12 @@ export function drawEntity(entity: Entity, getArt?: ArtLookup): EntityView {
         rotator.rotation = (entity.rotation - 1) * (Math.PI / 2);
         const sprite = createPart(texture, centerX, centerY);
         rotator.addChild(sprite);
+        const glass = glassTexture === undefined ? undefined : createPart(glassTexture, centerX, centerY);
+        if (glass !== undefined) {
+          rotator.addChild(glass);
+        }
         container.addChild(rotator);
-        container.setBelt(sprite, 'conveyor');
+        container.setBelt(sprite, kind, glass);
       }
       return container;
     }
@@ -406,16 +543,54 @@ export function drawEntity(entity: Entity, getArt?: ArtLookup): EntityView {
       return container;
     }
 
-    case BUILDING_DRILL:
     case BUILDING_WINDMILL: {
-      const isDrill = entity.type === BUILDING_DRILL;
-      const baseTexture = getArt(isDrill ? ART_KEYS.drillBase : ART_KEYS.windmillBase);
-      const rotorTexture = getArt(isDrill ? ART_KEYS.drillRotor : ART_KEYS.windmillRotor);
+      const baseTexture = getArt(ART_KEYS.windmillBase);
+      const rotorTexture = getArt(ART_KEYS.windmillRotor);
       if (baseTexture !== undefined && rotorTexture !== undefined) {
         const rotor = createPart(rotorTexture, centerX, centerY);
         container.addChild(createPart(baseTexture, centerX, centerY), rotor);
-        container.setRotor(rotor, isDrill ? DRILL_ROTOR_SPEED : WINDMILL_BLADE_SPEED);
+        container.setRotor(rotor, WINDMILL_BLADE_SPEED);
       }
+      return container;
+    }
+
+    case BUILDING_TURRET_2: {
+      const base = getArt(ART_KEYS.turret2Base);
+      const barrel = getArt(ART_KEYS.turret2Barrel);
+      const headTexture = getArt(ART_KEYS.turret2Head);
+      if (base === undefined || barrel === undefined || headTexture === undefined) {
+        return container;
+      }
+      const head = new Container();
+      head.position.set(centerX, centerY);
+      const barrels = TURRET_2_BARREL_X.map((x) => createCorner(barrel, x, -44));
+      head.addChild(...barrels, createCorner(headTexture, -22, -22));
+      container.addChild(createPart(base, centerX, centerY), head);
+      container.setTurretHead(head, barrels, entity.shotCount ?? 0, getTurnSpeed(entity.type));
+      container.updateTurretAim(entity.turretAimAngle);
+      return container;
+    }
+
+    case BUILDING_LASER_TURRET: {
+      const base = getArt(ART_KEYS.laserBase);
+      const headTexture = getArt(ART_KEYS.laserHead);
+      const hotTexture = getArt(ART_KEYS.laserHotTip);
+      if (base === undefined || headTexture === undefined || hotTexture === undefined) {
+        return container;
+      }
+      const head = new Container();
+      head.position.set(centerX, centerY);
+      const body = new Container();
+      const hotTip = createCorner(hotTexture, -26, -28);
+      hotTip.visible = false;
+      const hotMask = new Graphics().rect(0, 0, LASER_TIP.width, LASER_TIP.height).fill(0xffffff);
+      hotMask.position.set(LASER_TIP.x, LASER_TIP.y);
+      hotTip.mask = hotMask;
+      body.addChild(createCorner(headTexture, -26, -28), hotTip, hotMask);
+      head.addChild(body);
+      container.addChild(createPart(base, centerX, centerY), head);
+      container.setTurretHead(head, [], entity.shotCount ?? 0, getTurnSpeed(entity.type), { body, hotTip, hotMask });
+      container.updateTurretAim(entity.turretAimAngle);
       return container;
     }
 
@@ -437,7 +612,7 @@ export function drawEntity(entity: Entity, getArt?: ArtLookup): EntityView {
       }
       head.addChild(createPart(headTexture, 0, 0, isGun ? TURRET_HEAD_ANCHOR_Y : 0.5));
       container.addChild(createPart(baseTexture, centerX, centerY), head);
-      container.setTurretHead(head, barrel, entity.shotCount ?? 0);
+      container.setTurretHead(head, barrel === undefined ? [] : [barrel], entity.shotCount ?? 0, getTurnSpeed(entity.type));
       container.updateTurretAim(entity.turretAimAngle);
       return container;
     }

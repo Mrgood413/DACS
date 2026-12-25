@@ -8,6 +8,7 @@ export function canPlaceBuilding(
   type: EntityType,
   x: number,
   y: number,
+  rotation = 0,
 ): boolean {
-  return getBlockedTiles(map, entities, plans, type, x, y).length === 0;
+  return getBlockedTiles(map, entities, plans, type, x, y, rotation).length === 0;
 }

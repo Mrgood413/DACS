@@ -1,0 +1,312 @@
+{
+  "building": {
+    "Main_base": {
+      "name": "Nhà chính",
+      "size": "3x3",
+      "health": 2000,
+      "storage": -1,
+      "powerusage": 0,
+      "cost": null,
+      "buildtime": null,
+      "tag": {
+        "NoDelete": true,
+        "NoBuild": true,
+        "item": { "in": "all" }
+      }
+    },
+    "Gun_turret": {
+      "name": "Trụ súng",
+      "size": "1x1",
+      "health": 200,
+      "cost": { "copper": 20, "iron": 20 },
+      "storage": 10,
+      "powerusage": 0,
+      "buildtime": 5,
+      "tag": {
+        "ShootBullet": {
+          "range": 8,
+          "damage": 10,
+          "delayshot": 4,
+          "bulletspeed": 18,
+          "ammo": { "copper": 2 },
+          "rotatespeed": 180
+        }
+      }
+    },
+    "Drill": {
+      "name": "Máy đào",
+      "size": "2x2",
+      "health": 50,
+      "cost": { "iron": 15 },
+      "storage": 60,
+      "powerusage": 0,
+      "buildtime": 2,
+      "tag": {
+        "item": { "out": "all", "produce": "Drill", "delayout": 2 }
+      }
+    },
+    "Conveyor": {
+      "name": "Băng chuyền",
+      "size": "1x1",
+      "health": 5,
+      "cost": { "iron": 1 },
+      "storage": 4,
+      "powerusage": 0,
+      "buildtime": 0.8,
+      "tag": {
+        "item": { "in": 0, "out": 2, "delayout": 0.2 }
+      }
+    },
+    "Router": {
+      "name": "Bộ chia",
+      "size": "1x1",
+      "health": 5,
+      "cost": { "iron": 5 },
+      "storage": 20,
+      "powerusage": 0,
+      "buildtime": 1.2,
+      "tag": {
+        "item": { "in": "all", "out": "split", "delayout": "depend" }
+      }
+    },
+    "Junction": {
+      "name": "Giao lộ",
+      "size": "1x1",
+      "health": 5,
+      "cost": { "iron": 5 },
+      "storage": 6,
+      "powerusage": 0,
+      "buildtime": 1.2,
+      "tag": {
+        "item": {
+          "in": "opposite",
+          "out": "opposite",
+          "delayout": "depend"
+        }
+      }
+    },
+    "Windmill": {
+      "name": "Cối xay gió",
+      "size": "1x1",
+      "health": 20,
+      "cost": { "copper": 10, "iron": 30 },
+      "powerusage": 10,
+      "buildtime": 5
+    },
+    "Power_node": {
+      "name": "Nút điện",
+      "size": "1x1",
+      "health": 10,
+      "cost": { "copper": 5, "iron": 5 },
+      "powerusage": 0,
+      "buildtime": 1.7,
+      "tag": {
+        "power": { "range": 8 }
+      }
+    },
+    "Electric_turret": {
+      "name": "Trụ điện",
+      "size": "1x1",
+      "health": 100,
+      "cost": { "copper": 30, "iron": 30 },
+      "powerusage": -50,
+      "buildtime": 7,
+      "tag": {
+        "ShootElectric": {
+          "range": 6,
+          "damage": 3,
+          "delayshot": 2,
+          "target": 3,
+          "chainrange": 4
+        }
+      }
+    },
+    "Copper_wall": {
+      "name": "Tường đồng",
+      "size": "1x1",
+      "health": 1800,
+      "cost": { "copper": 20 },
+      "powerusage": 0,
+      "buildtime": 5
+    },
+    "Iron_wall": {
+      "name": "Tường sắt",
+      "size": "1x1",
+      "health": 1800,
+      "cost": { "iron": 20 },
+      "powerusage": 0,
+      "buildtime": 5
+    },
+    "Steel_furnace": {
+      "name": "Lò thép",
+      "size": "2x2",
+      "health": 50,
+      "cost": { "copper": 100, "iron": 100 },
+      "storage": 8,
+      "powerusage": -40,
+      "buildtime": 20,
+      "tag": {
+        "item": {
+          "in": "all",
+          "out": "all",
+          "onlytake": { "coal": 4, "iron": 4 },
+          "produce": "Steel",
+          "delayout": 1
+        }
+      }
+    },
+    "Glass_furnace": {
+      "name": "Lò kính",
+      "size": "2x2",
+      "health": 50,
+      "cost": { "steel": 30, "iron": 150 },
+      "storage": 8,
+      "powerusage": -40,
+      "buildtime": 20,
+      "tag": {
+        "item": {
+          "in": "all",
+          "out": "all",
+          "onlytake": { "crystal": 8 },
+          "produce": "Glass",
+          "delayout": 1
+        }
+      }
+    },
+    "Power_plant": {
+      "name": "Nhà máy điện",
+      "size": "2x2",
+      "health": 50,
+      "cost": { "copper": 50, "iron": 80, "steel": 40 },
+      "storage": 6,
+      "powerusage": 200,
+      "buildtime": 20,
+      "tag": {
+        "item": {
+          "in": "all",
+          "onlytake": { "coal": 6 }
+        },
+        "power": { "ontime": 5, "useitem": true }
+      }
+    },
+    "Wall_drill": {
+      "name": "Máy khoan tường",
+      "size": "1x1",
+      "health": 50,
+      "cost": { "copper": 10, "steel": 10 },
+      "storage": 20,
+      "powerusage": 0,
+      "buildtime": 3,
+      "tag": {
+        "FaceOreWall": true,
+        "item": { "out": "all", "produce": "Wall_drill", "delayout": 0.2 }
+      }
+    },
+    "Duct": {
+      "name": "Ống dẫn",
+      "size": "1x1",
+      "health": 10,
+      "cost": { "steel": 1, "glass": 1 },
+      "storage": 4,
+      "powerusage": 0,
+      "buildtime": 1,
+      "tag": {
+        "item": { "in": 0, "out": 2, "delayout": 0.04 }
+      }
+    },
+    "Gun_turret_2": {
+      "name": "Trụ súng 2",
+      "size": "2x2",
+      "health": 200,
+      "cost": { "copper": 100, "steel": 50 },
+      "storage": 30,
+      "powerusage": 0,
+      "buildtime": 18,
+      "tag": {
+        "ShootBullet": {
+          "range": 14,
+          "damage": 30,
+          "delayshot": 1,
+          "bulletspeed": 18,
+          "ammo": { "copper": 5 },
+          "rotatespeed": 180
+        }
+      }
+    },
+    "Laser_turret": {
+      "name": "Trụ laser",
+      "size": "2x2",
+      "health": 200,
+      "cost": { "steel": 50, "glass": 50 },
+      "powerusage": -100,
+      "buildtime": 18,
+      "tag": {
+        "ShootLaser": {
+          "range": 12,
+          "damage": 20,
+          "delayshot": 4,
+          "rotatespeed": 90
+        }
+      }
+    },
+    "Steel_wall": {
+      "name": "Tường thép",
+      "size": "1x1",
+      "health": 10000,
+      "cost": { "steel": 40 },
+      "powerusage": 0,
+      "buildtime": 7
+    }
+  },
+  "entity": {
+    "drone": {
+      "name": "Drone",
+      "size": 1,
+      "health": 100,
+      "speed": 6,
+      "storage": 40,
+      "delaymine": 0.2,
+      "buildrange": 5,
+      "buildspeed": 1,
+      "repairspeed": 10,
+      "depositrange": 4
+    },
+    "spider": {
+      "name": "Nhện",
+      "size": 1.25,
+      "health": 30,
+      "speed": 2,
+      "damage": 30,
+      "delayattack": 1,
+      "attackrange": 0.5
+    },
+    "small_spider": {
+      "name": "Nhện nhỏ",
+      "size": 0.5,
+      "health": 5,
+      "speed": 2.6,
+      "damage": 20,
+      "delayattack": 1,
+      "attackrange": 0.5
+    },
+    "ant": {
+      "name": "Kiến lửa",
+      "size": 1.5,
+      "health": 20,
+      "speed": 2.2,
+      "damage": 20,
+      "delayattack": 2,
+      "attackrange": 8,
+      "bulletspeed": 10
+    },
+    "snail": {
+      "name": "Ốc sên",
+      "size": 1.75,
+      "health": 300,
+      "speed": 0.8,
+      "damage": 100,
+      "delayattack": 2,
+      "attackrange": 0.5
+    }
+  }
+}

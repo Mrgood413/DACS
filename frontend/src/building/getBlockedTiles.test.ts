@@ -12,11 +12,13 @@ function mapWithOre(...tiles: Array<[number, number]>) {
   return map;
 }
 
-describe('getBlockedTiles — quái đứng trên ô', () => {
-  it('chặn mọi ô quái đang lấn vào, ô khác vẫn xây được', () => {
-    const bug = { ...createEntity(UNIT_BUG, 2, 2), x: 2.4 };
-    const at = (x: number, y: number) => getBlockedTiles(mapWithOre(), [bug], [], BUILDING_IRON_WALL, x, y).length;
-    expect([at(2, 2), at(3, 2), at(1, 2), at(4, 2), at(2, 3)]).toEqual([1, 1, 0, 0, 0]);
+describe('getBlockedTiles — vùng cấm xây quanh quái', () => {
+  it('không xây được trong 4 ô quanh quái, xa hơn thì được', () => {
+    const map = createEnvironmentMap(20, 20);
+    const bug = createEntity(UNIT_BUG, 10, 10);
+    const at = (x: number, y: number) => getBlockedTiles(map, [bug], [], BUILDING_IRON_WALL, x, y).length;
+    expect([at(10, 10), at(14, 10), at(6, 10), at(10, 14), at(13, 12)]).toEqual([1, 1, 1, 1, 1]);
+    expect([at(15, 10), at(5, 10), at(10, 15), at(14, 14)]).toEqual([0, 0, 0, 0]);
   });
 });
 

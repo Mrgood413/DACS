@@ -1,17 +1,13 @@
 import { Graphics } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import {
-  BUILDING_CONVEYOR,
-  BUILDING_ELECTRIC_TURRET,
   BUILDING_POWER_NODE,
-  BUILDING_TURRET,
-  BUILDING_WINDMILL,
   DEFAULT_MAX_HP,
-  ELECTRIC_TURRET_RANGE,
+  isBelt,
   POWER_LINE_COLOR_ACTIVE,
   POWER_NODE_RANGE,
   TILE_SIZE,
-  TURRET_RANGE,
+  TURRET_STATS,
   UNBUILDABLE_TILE_ALPHA,
   UNBUILDABLE_TILE_COLOR,
 } from '../config';
@@ -22,7 +18,7 @@ import { getEntityDefinition } from '../entity/getEntityDefinition';
 import { getNextEntityId } from '../entity/getNextEntityId';
 import { getConveyorDirection } from '../logistics/getConveyorDirection';
 import { getLinkPath } from '../logistics/drawPowerLines';
-import { computePowerGrid } from '../logistics/updatePowerGrid';
+import { computePowerGrid, isPowerBuilding } from '../logistics/updatePowerGrid';
 import type { BuildGhost, Entity, EntityType, EnvironmentMap } from '../types';
 
 export function drawBuildGhosts(
@@ -89,16 +85,17 @@ export function drawBuildGhosts(
     view.alpha = alpha;
     container.addChild(view);
 
-    if (ghost.type === BUILDING_CONVEYOR) {
+    if (isBelt(ghost.type)) {
       drawDirectionArrow(directionArrows, (ghost.x + 0.5) * TILE_SIZE, (ghost.y + 0.5) * TILE_SIZE, ghost.rotation);
       hasDirectionArrow = true;
     }
 
-    if (rangeRings !== null && (ghost.type === BUILDING_TURRET || ghost.type === BUILDING_ELECTRIC_TURRET)) {
+    const turret = TURRET_STATS[ghost.type];
+    if (rangeRings !== null && turret !== undefined) {
       const cx = (ghost.x + entity.width / 2) * TILE_SIZE;
       const cy = (ghost.y + entity.height / 2) * TILE_SIZE;
-      const radius = (ghost.type === BUILDING_ELECTRIC_TURRET ? ELECTRIC_TURRET_RANGE : TURRET_RANGE) * TILE_SIZE;
-      const color = ghost.type === BUILDING_ELECTRIC_TURRET ? 0x35d2e0 : 0xffd37f;
+      const radius = turret.range * TILE_SIZE;
+      const color = { bullet: 0xffd37f, electric: 0x35d2e0, laser: 0xa9d8ff }[turret.kind];
       rangeRings.circle(cx, cy, radius).fill({ color, alpha: 0.06 });
       rangeRings.circle(cx, cy, radius).stroke({ width: 1.5, color, alpha: 0.55 });
       hasRangeRing = true;
@@ -117,9 +114,7 @@ export function drawBuildGhosts(
       rangeRings !== null &&
       ghost.valid &&
       powerEntities !== undefined &&
-      (ghost.type === BUILDING_POWER_NODE ||
-        ghost.type === BUILDING_WINDMILL ||
-        ghost.type === BUILDING_ELECTRIC_TURRET)
+      isPowerBuilding(ghost.type)
     ) {
       const ghostEntity: Entity = { ...entity };
       ghostEntity.id = getNextEntityId(powerEntities);

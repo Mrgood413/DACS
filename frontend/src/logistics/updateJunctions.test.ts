@@ -6,7 +6,7 @@ import {
   BUILDING_TURRET,
   ITEM_COPPER,
   ITEM_IRON,
-  CONVEYOR_ITEM_SPACING, JUNCTION_CAPACITY,
+  CONVEYOR_ITEM_SPACING, getStorage,
 } from '../config';
 import { createConstructionSite } from '../entity/createConstructionSite';
 import { createEntity } from '../entity/createEntity';
@@ -76,7 +76,7 @@ describe('updateJunctions', () => {
     expect(junction.junctionBuffers?.has(2)).toBe(false);
   });
 
-  it('giới hạn sức chứa mỗi làn là JUNCTION_CAPACITY', () => {
+  it('giới hạn sức chứa mỗi làn là storage', () => {
     const leftConv = createEntity(BUILDING_CONVEYOR, 4, 5, 1);
     leftConv.id = 1;
     const junction = createEntity(BUILDING_JUNCTION, 5, 5);
@@ -86,14 +86,14 @@ describe('updateJunctions', () => {
     const resources: CoreResources = new Map();
     const target = getConveyorTarget(leftConv, [leftConv, junction]);
 
-    for (let i = 0; i < JUNCTION_CAPACITY; i++) {
+    for (let i = 0; i < getStorage(BUILDING_JUNCTION); i++) {
       const lane = junction.junctionBuffers?.get(1) ?? [];
       for (const item of lane) {
         item.progress = Math.min(1, item.progress + CONVEYOR_ITEM_SPACING);
       }
       expect(tryDeliverItem(target, ITEM_COPPER, leftConv, items, resources)).toBe(true);
     }
-    expect(junction.junctionBuffers?.get(1)).toHaveLength(JUNCTION_CAPACITY);
+    expect(junction.junctionBuffers?.get(1)).toHaveLength(getStorage(BUILDING_JUNCTION));
     expect(tryDeliverItem(target, ITEM_COPPER, leftConv, items, resources)).toBe(false);
   });
 
@@ -116,7 +116,6 @@ describe('updateJunctions', () => {
       [topConv.id, [{ type: ITEM_IRON, progress: 1 }]],
     ]);
     const resources: CoreResources = new Map();
-    turret.ammoCharge = 1;
 
     updateConveyors(entities, items, resources, 0);
     updateJunctions(entities, items, resources, 1);

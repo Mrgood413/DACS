@@ -6,5 +6,11 @@
   },
   "small_spider": {
     "hp": { "begin": 3, "space": 1, "add": 5 }
+  },
+  "ant": {
+    "hp": { "begin": 14, "space": 1, "add": 15 }
+  },
+  "snail": {
+    "hp": { "begin": 17, "space": 1, "add": 40 }
   }
 }

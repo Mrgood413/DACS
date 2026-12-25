@@ -1,7 +1,9 @@
-import { BUILDING_DRILL, isEnemyType } from '../config';
+import { BUILDING_DRILL, BUILDING_WALL_DRILL, isEnemyType, NO_BUILD_RANGE } from '../config';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
 import { isOreTerrain } from '../map/isOreTerrain';
+import { getWallOreItem } from '../map/getOreAt';
 import type { BuildPlan, Entity, EntityType, EnvironmentMap, Point } from '../types';
+import { getConveyorDirection } from '../logistics/getConveyorDirection';
 import { isTerrainBuildable } from './isTerrainBuildable';
 
 export function getBlockedTiles(
@@ -11,6 +13,7 @@ export function getBlockedTiles(
   type: EntityType,
   x: number,
   y: number,
+  rotation = 0,
 ): Point[] {
   const { width, height } = getEntityDefinition(type);
   const isDrill = type === BUILDING_DRILL;
@@ -29,7 +32,7 @@ export function getBlockedTiles(
         !isTerrainBuildable(map, tileX, tileY) ||
         (onOre && !isDrill) ||
         isCoveredByBuilding(entities, plans, tileX, tileY) ||
-        isEnemyOnTile(entities, tileX, tileY)
+        isEnemyNearTile(entities, tileX, tileY)
       ) {
         blocked.push({ x: tileX, y: tileY });
       }
@@ -39,21 +42,27 @@ export function getBlockedTiles(
   if (isDrill && oreCount === 0) {
     return footprint;
   }
+  if (type === BUILDING_WALL_DRILL) {
+    const front = getConveyorDirection(rotation);
+    if (getWallOreItem(map, x + front.x, y + front.y) === null) {
+      return footprint;
+    }
+  }
   return blocked;
 }
 
-const ENEMY_OVERLAP_TOLERANCE = 0.05;
-
-export function isEnemyOnTile(entities: Entity[], x: number, y: number): boolean {
-  const limit = 1 - ENEMY_OVERLAP_TOLERANCE;
-  return entities.some(
-    (entity) =>
-      isEnemyType(entity.type) &&
-      entity.x - x < limit &&
-      x - entity.x < entity.width - ENEMY_OVERLAP_TOLERANCE &&
-      entity.y - y < limit &&
-      y - entity.y < entity.height - ENEMY_OVERLAP_TOLERANCE,
-  );
+/** Ô nằm trong vùng cấm xây quanh quái, đo từ tâm quái tới mép ô. */
+export function isEnemyNearTile(entities: Entity[], x: number, y: number): boolean {
+  return entities.some((entity) => {
+    if (!isEnemyType(entity.type)) {
+      return false;
+    }
+    const centerX = entity.x + entity.width / 2;
+    const centerY = entity.y + entity.height / 2;
+    const dx = centerX - Math.max(x, Math.min(centerX, x + 1));
+    const dy = centerY - Math.max(y, Math.min(centerY, y + 1));
+    return Math.hypot(dx, dy) < NO_BUILD_RANGE;
+  });
 }
 
 function isCoveredByBuilding(entities: Entity[], plans: BuildPlan[], x: number, y: number): boolean {

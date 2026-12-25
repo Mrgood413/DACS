@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BUILDING_CONVEYOR, isEnemyType, ITEM_COPPER, UNIT_DRONE } from '../config';
+import { BUILDING_CONVEYOR, getEnemyStat, isEnemyType, ITEM_COPPER, UNIT_DRONE } from '../config';
 import { parseTiledMap } from '../map/parseTiledMap';
+import { getUnitCount } from '../spawn/waveMath';
 import { parseDifficulty, parseScriptMap } from '../spawn/parseScriptMap';
 import { applyCommand } from './commands';
 import { createGameState, stepGame } from './gameState';
@@ -93,7 +94,8 @@ describe('mô phỏng phía server', () => {
         startedAt.push(Math.round(state.elapsedSeconds));
       }
     }
-    expect(startedAt).toEqual([120, 180, 240]);
+    const { firstWaveSeconds, waveSpaceSeconds } = state.script;
+    expect(startedAt).toEqual([0, 1, 2].map((wave) => firstWaveSeconds + wave * waveSpaceSeconds));
     expect(state.entities.some((entity) => isEnemyType(entity.type))).toBe(true);
   });
 
@@ -127,7 +129,9 @@ describe('mô phỏng phía server', () => {
     state.waveCountdown = 0.01;
     stepGame(state, 1 / 30);
     const enemies = state.entities.filter((entity) => isEnemyType(entity.type));
-    expect(enemies.map((enemy) => enemy.maxHp)).toEqual([45, 45]);
+    const expected = state.script.groups.reduce((sum, group) => sum + getUnitCount(group, state.difficulty, 1), 0);
+    expect(enemies).toHaveLength(expected);
+    expect(enemies.every((enemy) => enemy.maxHp > getEnemyStat(enemy.type).health)).toBe(true);
   });
 
   it('đếm tài nguyên đưa vào core, không tính tiền hoàn khi phá công trình', () => {
@@ -151,7 +155,8 @@ describe('mô phỏng phía server', () => {
       stepGame(state, 0.1);
     }
     const enemies = state.entities.filter((entity) => isEnemyType(entity.type));
-    expect(enemies).toHaveLength(mapId === 'map-1' ? 5 : 6);
+    const expected = state.script.groups.reduce((sum, group) => sum + getUnitCount(group, state.difficulty, 10), 0);
+    expect(enemies).toHaveLength(expected);
     expect(state.spawnQueues.every((queue) => queue.enemies.length === 0)).toBe(true);
     expect(enemies.every((enemy) => enemy.enemyState === 'attacking')).toBe(true);
   }, 60_000);

@@ -16,11 +16,11 @@ const map = createEnvironmentMap(20, 20);
 
 describe('thông tin khi trỏ vào công trình', () => {
   it('ô trống → null; trụ súng → máu và đạn', () => {
-    const turret = { ...createEntity(BUILDING_TURRET, 3, 3), id: 1, ammo: 2 };
+    const turret = { ...createEntity(BUILDING_TURRET, 3, 3), id: 1, ammo: 4 };
     expect(getHoverInfo({ x: 0, y: 0 }, [turret], map, new Map(), new Map())).toBeNull();
     expect(getHoverInfo({ x: 3, y: 3 }, [turret], map, new Map(), new Map())).toEqual({
       title: 'Trụ súng',
-      lines: ['Máu: 100/100', 'Đạn: 2/5'],
+      lines: ['Máu: 200/200', 'Đạn: 4/10 Đồng'],
     });
   });
 

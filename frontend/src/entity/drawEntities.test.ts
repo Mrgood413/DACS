@@ -111,13 +111,16 @@ describe('drawEntities', () => {
     expect(layer.children[1].x).toBe(1 * TILE_SIZE);
   });
 
-  it('updateAnimations: máy đào và cối xay gió đã xây quay cánh, công trình đang xây và id lạ thì đứng yên', () => {
+  it('updateAnimations: máy đào đang chạy và cối xay gió đã xây quay cánh, công trình đang xây và id lạ thì đứng yên', () => {
     const art = fullArt();
-    const drill = { ...createEntity(BUILDING_DRILL, 0, 0), id: 1 };
+    const drill = { ...createEntity(BUILDING_DRILL, 0, 0), id: 1, working: true };
     const windmill = { ...createEntity(BUILDING_WINDMILL, 4, 0), id: 2 };
     const building = { ...createConstructionSite(3, BUILDING_DRILL, 8, 0) };
     const layer = drawEntities([drill, windmill, building], art);
-    const rotorOf = (index: number): number => (layer.children[index] as Container).children[1].rotation;
+    const rotorOf = (index: number): number => {
+      const { children } = layer.children[index];
+      return (children[1] ?? children[0].children[1]).rotation;
+    };
 
     layer.updateAnimations([drill, windmill, building, { ...drill, id: 99 }], 0.5);
     expect(rotorOf(0)).toBeCloseTo(DRILL_ROTOR_SPEED * 0.5);

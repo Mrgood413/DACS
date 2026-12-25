@@ -6,7 +6,11 @@ import { createApiServer } from '../src/createApiServer.js';
 import { createGameServer } from '../src/gameServer.js';
 import { loadCatalog } from '../src/loadCatalog.js';
 
-async function startServer(context, accounts, changeCatalog = (catalog) => catalog) {
+/** Đăng nhập sẵn bằng token `pilot`, vì trận của khách không được lưu. */
+const PILOT = 'pilot';
+const ACCOUNTS = { requireUser: async () => ({ name: 'Pilot' }) };
+
+async function startServer(context, accounts = ACCOUNTS, changeCatalog = (catalog) => catalog) {
   const saved = [];
   const matchStore = {
     async listTop() {
@@ -66,7 +70,7 @@ test('thoát giữa trận được tính là thua và server tự lưu kết qu
   const { saved, port } = await startServer(context);
   const client = connect(port);
   await client.opened;
-  client.ws.send(JSON.stringify({ t: 'start' }));
+  client.ws.send(JSON.stringify({ t: 'start', token: PILOT }));
   const first = await client.waitFor((message) => message.t === 'snap');
   assert.equal(first.full, true);
   assert.ok(first.entities.length >= 2);
@@ -78,7 +82,7 @@ test('thoát giữa trận được tính là thua và server tự lưu kết qu
   assert.equal(over.save, 'saved');
   assert.equal(saved.length, 1);
   assert.equal(saved[0].outcome, 'defeat');
-  assert.equal(saved[0].playerName, 'noname');
+  assert.equal(saved[0].playerName, 'Pilot');
   client.ws.close();
 });
 
@@ -86,7 +90,7 @@ test('ngắt kết nối giữa trận cũng được tính là thua', async (co
   const { saved, port } = await startServer(context);
   const client = connect(port);
   await client.opened;
-  client.ws.send(JSON.stringify({ t: 'start' }));
+  client.ws.send(JSON.stringify({ t: 'start', token: PILOT }));
   await client.waitFor((message) => message.t === 'snap');
   client.ws.send(JSON.stringify({ t: 'begin' }));
   await client.waitFor((message) => message.t === 'snap' && message.tick > 2);
@@ -98,11 +102,25 @@ test('ngắt kết nối giữa trận cũng được tính là thua', async (co
   assert.equal(saved[0].outcome, 'defeat');
 });
 
-test('chưa bắt đầu (đang intro) rồi ngắt thì không tạo bản ghi', async (context) => {
+test('khách chưa đăng nhập: trận không được lưu vào bảng điểm', async (context) => {
   const { saved, port } = await startServer(context);
   const client = connect(port);
   await client.opened;
   client.ws.send(JSON.stringify({ t: 'start' }));
+  await client.waitFor((message) => message.t === 'snap');
+  client.ws.send(JSON.stringify({ t: 'begin' }));
+  await client.waitFor((message) => message.t === 'snap' && message.tick > 2);
+  client.ws.send(JSON.stringify({ t: 'quit' }));
+  assert.equal((await client.waitFor((message) => message.t === 'over')).save, 'guest');
+  assert.equal(saved.length, 0);
+  client.ws.close();
+});
+
+test('chưa bắt đầu (đang intro) rồi ngắt thì không tạo bản ghi', async (context) => {
+  const { saved, port } = await startServer(context);
+  const client = connect(port);
+  await client.opened;
+  client.ws.send(JSON.stringify({ t: 'start', token: PILOT }));
   await client.waitFor((message) => message.t === 'snap');
   client.ws.terminate();
   await new Promise((resolve) => setTimeout(resolve, 300));
@@ -113,7 +131,7 @@ test('lệnh xây hợp lệ được server áp dụng và trả lại trong sn
   const { port } = await startServer(context);
   const client = connect(port);
   await client.opened;
-  client.ws.send(JSON.stringify({ t: 'start' }));
+  client.ws.send(JSON.stringify({ t: 'start', token: PILOT }));
   const first = await client.waitFor((message) => message.t === 'snap');
   const core = first.entities.find((entity) => entity.type === 1);
   const drone = first.entities.find((entity) => entity.type === 2 || entity.id === 2);
@@ -152,7 +170,7 @@ test('sinh tồn: xong map 1 thì chờ client sẵn sàng rồi sang map 2, xon
   const { saved, port } = await startServer(context, undefined, withoutWaves('map-1', 'map-2'));
   const client = connect(port);
   await client.opened;
-  client.ws.send(JSON.stringify({ t: 'start', mode: 'survival' }));
+  client.ws.send(JSON.stringify({ t: 'start', token: PILOT, mode: 'survival' }));
   await client.waitFor((message) => message.t === 'snap');
   client.ws.send(JSON.stringify({ t: 'begin' }));
   const change = await client.waitFor((message) => message.t === 'map');
@@ -183,7 +201,7 @@ test('sinh tồn: mất kết nối lúc chờ sang map 2 là thua nhưng giữ 
   const { saved, port } = await startServer(context, undefined, withoutWaves('map-1'));
   const client = connect(port);
   await client.opened;
-  client.ws.send(JSON.stringify({ t: 'start', mode: 'survival' }));
+  client.ws.send(JSON.stringify({ t: 'start', token: PILOT, mode: 'survival' }));
   await client.waitFor((message) => message.t === 'snap');
   client.ws.send(JSON.stringify({ t: 'begin' }));
   await client.waitFor((message) => message.t === 'map');

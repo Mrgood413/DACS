@@ -6,7 +6,6 @@ import {
   BUILDING_TURRET,
   ITEM_COPPER,
   TILE_SIZE,
-  TURRET_COPPER_PER_AMMO,
 } from '../config';
 import { createEntity } from '../entity/createEntity';
 import type { ConveyorItems } from '../types';
@@ -25,7 +24,7 @@ describe('vật phẩm chui xuống dưới công trình', () => {
       createEntity(BUILDING_CORE, 3, 0),
     ]);
     expect(covers).toEqual([
-      { x: TILE_SIZE + 3, y: 3, width: TILE_SIZE - 6, height: TILE_SIZE - 6 },
+      { x: TILE_SIZE, y: 0, width: TILE_SIZE, height: TILE_SIZE },
       { x: 3 * TILE_SIZE + 4, y: 4, width: 3 * TILE_SIZE - 8, height: 3 * TILE_SIZE - 8 },
     ]);
   });
@@ -41,7 +40,6 @@ describe('vật phẩm chui xuống dưới công trình', () => {
     const conveyor = createEntity(BUILDING_CONVEYOR, 0, 0, 1);
     const turret = createEntity(BUILDING_TURRET, 1, 0);
     turret.id = 1;
-    turret.ammoCharge = TURRET_COPPER_PER_AMMO - 1;
     const items: ConveyorItems = new Map([[conveyor.id, [{ type: ITEM_COPPER, progress: 1 }]]]);
     const sinking: SinkingItem[] = [];
 

@@ -2,9 +2,14 @@ import {
   BUILDING_CORE,
   BUILDING_DRILL,
   BUILDING_ELECTRIC_TURRET,
+  BUILDING_GLASS_FURNACE,
   BUILDING_JUNCTION,
+  BUILDING_POWER_PLANT,
   BUILDING_ROUTER,
+  BUILDING_STEEL_FURNACE,
   BUILDING_TURRET,
+  BUILDING_TURRET_2,
+  BUILDING_WALL_DRILL,
   TILE_SIZE,
 } from '../config';
 import type { Entity } from '../types';
@@ -12,11 +17,16 @@ import type { Entity } from '../types';
 export type Rect = { x: number; y: number; width: number; height: number };
 
 const COVER_INSET: Record<number, number> = {
-  [BUILDING_JUNCTION]: 3,
+  [BUILDING_JUNCTION]: 0,
   [BUILDING_ROUTER]: 3,
   [BUILDING_TURRET]: 3,
   [BUILDING_ELECTRIC_TURRET]: 3,
   [BUILDING_DRILL]: 3,
+  [BUILDING_TURRET_2]: 3,
+  [BUILDING_STEEL_FURNACE]: 3,
+  [BUILDING_GLASS_FURNACE]: 3,
+  [BUILDING_POWER_PLANT]: 3,
+  [BUILDING_WALL_DRILL]: 3,
   [BUILDING_CORE]: 4,
 };
 

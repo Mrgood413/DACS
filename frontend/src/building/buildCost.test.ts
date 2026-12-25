@@ -10,18 +10,18 @@ import { getBuildCost, getUnaffordableTypes, limitByResources } from './buildCos
 const map = createEnvironmentMap(20, 20);
 const ghost = (x: number): BuildGhost => ({ type: BUILDING_CONVEYOR, x, y: 0, rotation: 1, valid: true, blockedTiles: [] });
 const plan = (): BuildPlan => ({ type: BUILDING_TURRET, x: 5, y: 6, rotation: 0, entityId: null });
-const rich = (): CoreResources => new Map([[ITEM_COPPER, 25], [ITEM_IRON, 10]]);
+const rich = (): CoreResources => new Map([[ITEM_COPPER, 25], [ITEM_IRON, 20]]);
 
 describe('tài nguyên để xây', () => {
   it('giá nhân theo số công trình khi kéo cả hàng', () => {
     expect(getBuildCost(BUILDING_TURRET, 2)).toEqual([
       { item: ITEM_COPPER, amount: 40 },
-      { item: ITEM_IRON, amount: 20 },
+      { item: ITEM_IRON, amount: 40 },
     ]);
   });
 
   it('chỉ đặt được trong phạm vi kho, đã trừ phần dành cho công trình đang chờ', () => {
-    const resources: CoreResources = new Map([[ITEM_COPPER, 20], [ITEM_IRON, 12]]);
+    const resources: CoreResources = new Map([[ITEM_COPPER, 20], [ITEM_IRON, 22]]);
     const ghosts = [ghost(0), ghost(1), ghost(2)];
     expect(limitByResources(ghosts, resources, []).map((g) => g.valid)).toEqual([true, true, true]);
     expect(limitByResources(ghosts, resources, [plan()]).map((g) => g.valid)).toEqual([true, true, false]);
@@ -47,7 +47,7 @@ describe('tài nguyên để xây', () => {
 
     const queues: BuildQueues = new Map([[1, queue]]);
     applyCancelPlanAt(queues, entities, { x: 5, y: 6 }, resources);
-    expect([resources.get(ITEM_COPPER), resources.get(ITEM_IRON)]).toEqual([25, 10]);
+    expect([resources.get(ITEM_COPPER), resources.get(ITEM_IRON)]).toEqual([25, 20]);
   });
 
   it('không đủ tài nguyên thì drone chờ, không khởi công', () => {

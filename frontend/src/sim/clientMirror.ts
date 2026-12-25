@@ -1,4 +1,5 @@
-import { CONVEYOR_SPEED_TILES_PER_SECOND, isEnemyType, UNIT_DRONE } from '../config';
+import { isEnemyType, UNIT_DRONE } from '../config';
+import { updateSinkingItems } from '../logistics/sinkingItems';
 import type { SinkingItem } from '../logistics/sinkingItems';
 import type { BuildQueues, Bullet, ConveyorItems, CoreResources, Entity, Point } from '../types';
 import type { Snapshot, WireWave } from './snapshot';
@@ -145,6 +146,7 @@ export function applySnapshot(mirror: ClientMirror, snapshot: Snapshot): Snapsho
       block: { x: sunk.x, y: sunk.y },
       direction: sunk.direction,
       item: { type: sunk.type, progress: 0 },
+      speed: sunk.speed,
     });
   }
   return changes;
@@ -176,11 +178,6 @@ export function smoothMovers(mirror: ClientMirror, deltaSeconds: number): void {
     bullet.x += bullet.vx * deltaSeconds;
     bullet.y += bullet.vy * deltaSeconds;
   }
-  for (let i = mirror.sinkingItems.length - 1; i >= 0; i--) {
-    mirror.sinkingItems[i].item.progress += CONVEYOR_SPEED_TILES_PER_SECOND * deltaSeconds;
-    if (mirror.sinkingItems[i].item.progress >= 1.5) {
-      mirror.sinkingItems.splice(i, 1);
-    }
-  }
+  updateSinkingItems(mirror.sinkingItems, deltaSeconds);
 }
 

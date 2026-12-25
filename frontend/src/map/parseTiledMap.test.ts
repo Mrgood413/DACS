@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest';
 import {
   ENV_WALL_NONE,
   ENV_WALL_STONE,
+  TERRAIN_COAL_ORE,
   TERRAIN_COPPER_ORE,
+  TERRAIN_CRYSTAL_ORE,
   TERRAIN_GRASS,
   TERRAIN_IRON_ORE,
   TERRAIN_SAND,
@@ -116,14 +118,14 @@ describe('parseTiledMap', () => {
     expect(parsed.spawnNodeGroups[0].nodes.every((n) => n.inwardDirection.x === 1 && n.inwardDirection.y === 0)).toBe(true);
   });
 
-  it('map-2: có nhà chính, hai khung spawn hai bên, than và tinh thể chưa hiện', () => {
+  it('map-2: có nhà chính, hai khung spawn hai bên, có than và tinh thể', () => {
     const rawMap = JSON.parse(readFileSync(resolve(process.cwd(), '../backend/maps/map-2/map.json'), 'utf8'));
     const parsed = parseTiledMap(rawMap);
 
     expect(parsed.mapId).toBe('map-2');
     expect(parsed.corePosition).toEqual({ x: 54, y: 74 });
     expect(parsed.spawnNodeGroups.map((group) => group.nodes[0].position.x)).toEqual([-1, 100]);
-    expect(new Set(parsed.environment.terrain)).toEqual(new Set([TERRAIN_GRASS, TERRAIN_COPPER_ORE, TERRAIN_IRON_ORE]));
+    expect(new Set(parsed.environment.terrain)).toEqual(new Set([TERRAIN_GRASS, TERRAIN_COPPER_ORE, TERRAIN_IRON_ORE, TERRAIN_COAL_ORE, TERRAIN_CRYSTAL_ORE]));
   });
 
   it('báo lỗi khi khung spawn bị nước hoặc tường chặn hết đường tới nhà chính', () => {

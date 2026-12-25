@@ -1,54 +1,38 @@
 import {
-  BUILDING_CONVEYOR,
-  BUILDING_COPPER_WALL,
   BUILDING_CORE,
   BUILDING_DRILL,
-  BUILDING_ELECTRIC_TURRET,
-  BUILDING_IRON_WALL,
   BUILDING_JUNCTION,
   BUILDING_POWER_NODE,
+  BUILDING_POWER_PLANT,
   BUILDING_ROUTER,
-  BUILDING_TURRET,
-  BUILDING_WINDMILL,
-  CONVEYOR_ITEM_CAPACITY,
-  DRILL_ITEM_CAPACITY,
+  BUILDING_WALL_DRILL,
   DRONE_CARGO_CAPACITY,
-  ITEM_COPPER,
-  ITEM_IRON,
-  POWER_NODE_MAX_LINKS,
-  ROUTER_CAPACITY,
+  FURNACE_RECIPES,
+  getStorage,
+  isBelt,
+  ITEM_TYPES,
+  POWER_PLANT_FUEL,
+  STAT_BY_BUILDING,
+  TURRET_STATS,
   UNIT_DRONE,
-  WINDMILL_POWER_OUTPUT,
 } from '../config';
 import { getDrillOutput } from '../logistics/getDrillOutput';
-import { computePowerGrid } from '../logistics/updatePowerGrid';
+import { computePowerGrid, isPowerBuilding } from '../logistics/updatePowerGrid';
 import { formatAmount } from './formatAmount';
+import { ITEM_LABELS } from './itemLabels';
 import type { ConveyorItems, CoreResources, Entity, EnvironmentMap, ItemType, Point } from '../types';
 
 export type HoverInfo = { title: string; lines: string[] };
 
-export const ITEM_NAMES: Record<number, string> = { [ITEM_COPPER]: 'Đồng', [ITEM_IRON]: 'Sắt' };
-
-const NAMES: Record<number, string> = {
-  [BUILDING_CORE]: 'Nhà chính',
-  [BUILDING_CONVEYOR]: 'Băng chuyền',
-  [BUILDING_ROUTER]: 'Bộ chia',
-  [BUILDING_JUNCTION]: 'Giao lộ',
-  [BUILDING_DRILL]: 'Máy đào',
-  [BUILDING_TURRET]: 'Trụ súng',
-  [BUILDING_ELECTRIC_TURRET]: 'Trụ điện',
-  [BUILDING_WINDMILL]: 'Cối xay gió',
-  [BUILDING_POWER_NODE]: 'Nút điện',
-  [BUILDING_COPPER_WALL]: 'Tường đồng',
-  [BUILDING_IRON_WALL]: 'Tường sắt',
-  [UNIT_DRONE]: 'Drone',
-};
+function getName(type: number): string | undefined {
+  return type === UNIT_DRONE ? 'Drone' : STAT_BY_BUILDING[type]?.name;
+}
 
 function describeItems(types: ItemType[]): string {
-  const parts = [ITEM_COPPER, ITEM_IRON]
+  const parts = ITEM_TYPES
     .map((item) => ({ item, count: types.filter((type) => type === item).length }))
     .filter(({ count }) => count > 0)
-    .map(({ item, count }) => `${ITEM_NAMES[item]} ${count}`);
+    .map(({ item, count }) => `${ITEM_LABELS[item]} ${count}`);
   return parts.length > 0 ? parts.join(' · ') : 'trống';
 }
 
@@ -63,7 +47,7 @@ export function getHoverInfo(
   const y = tile.y + 0.5;
   const hit = entities.filter(
     (entity) =>
-      NAMES[entity.type] !== undefined &&
+      getName(entity.type) !== undefined &&
       x >= entity.x &&
       x < entity.x + entity.width &&
       y >= entity.y &&
@@ -76,68 +60,63 @@ export function getHoverInfo(
 
   if (entity.type === UNIT_DRONE) {
     const count = entity.cargoCount ?? 0;
-    const name = count > 0 ? ` ${ITEM_NAMES[entity.cargoItem ?? 0] ?? ''}` : '';
-    return { title: NAMES[UNIT_DRONE], lines: [`Mang theo: ${count}/${DRONE_CARGO_CAPACITY}${name}`] };
+    const name = count > 0 ? ` ${ITEM_LABELS[entity.cargoItem ?? 0] ?? ''}` : '';
+    return { title: 'Drone', lines: [`Mang theo: ${count}/${DRONE_CARGO_CAPACITY}${name}`] };
   }
 
   const lines = [`Máu: ${Math.floor(entity.hp)}/${entity.maxHp}`];
-  const info: HoverInfo = { title: NAMES[entity.type], lines };
+  const info: HoverInfo = { title: getName(entity.type) ?? '', lines };
   if (entity.constructing) {
     lines.push(`Đang xây: ${Math.floor((entity.hp / entity.maxHp) * 100)}%`);
     return info;
   }
 
-  switch (entity.type) {
-    case BUILDING_CORE:
-      lines.push(`Kho: Đồng ${formatAmount(resources.get(ITEM_COPPER) ?? 0)} · Sắt ${formatAmount(resources.get(ITEM_IRON) ?? 0)}`);
-      break;
-    case BUILDING_CONVEYOR: {
-      const items = (conveyorItems.get(entity.id) ?? []).map((item) => item.type);
-      lines.push(`Đang chở: ${items.length}/${CONVEYOR_ITEM_CAPACITY}`, describeItems(items));
-      break;
+  const stat = STAT_BY_BUILDING[entity.type];
+  const furnace = FURNACE_RECIPES[entity.type];
+  const turret = TURRET_STATS[entity.type];
+  const capacity = getStorage(entity.type);
+  if (entity.type === BUILDING_CORE) {
+    const held = ITEM_TYPES.filter((item) => (resources.get(item) ?? 0) > 0);
+    lines.push(
+      `Kho: ${held.map((item) => `${ITEM_LABELS[item]} ${formatAmount(resources.get(item) ?? 0)}`).join(' · ') || 'trống'}`,
+    );
+  } else if (isBelt(entity.type)) {
+    const items = (conveyorItems.get(entity.id) ?? []).map((item) => item.type);
+    lines.push(`Đang chở: ${items.length}/${capacity}`, describeItems(items));
+  } else if (entity.type === BUILDING_ROUTER) {
+    const items = [...(entity.routerInventory ?? [])].flatMap(([type, count]) => Array<ItemType>(count).fill(type));
+    lines.push(`Đang giữ: ${items.length}/${capacity}`, describeItems(items));
+  } else if (entity.type === BUILDING_JUNCTION) {
+    const items = [...(entity.junctionBuffers?.values() ?? [])].flat().map((item) => item.type);
+    lines.push(`Đang chở: ${items.length}`, describeItems(items));
+  } else if (entity.type === BUILDING_DRILL || entity.type === BUILDING_WALL_DRILL) {
+    const output = getDrillOutput(entity, map);
+    lines.push(
+      `Kho: ${entity.storedItems ?? 0}/${capacity} ${ITEM_LABELS[output.itemType]}`,
+      `Đào: ${Math.round(output.itemsPerSecond * 60)}/phút`,
+    );
+  } else if (furnace !== undefined || entity.type === BUILDING_POWER_PLANT) {
+    const inputs = [...(furnace?.inputs ?? POWER_PLANT_FUEL)].map(
+      ([item, amount]) => `${ITEM_LABELS[item]} ${entity.inventory?.get(item) ?? 0}/${amount}`,
+    );
+    lines.push(`Kho: ${inputs.join(' · ')}`);
+    lines.push(furnace === undefined ? (entity.working ? 'Đang phát điện' : 'Chưa đủ than') : `Làm ra: ${ITEM_LABELS[furnace.output]}`);
+  } else if (turret?.kind === 'bullet') {
+    lines.push(`Đạn: ${entity.ammo ?? 0}/${entity.maxAmmo ?? 0} ${[...turret.ammo.keys()].map((item) => ITEM_LABELS[item]).join(' · ')}`);
+  }
+
+  if (isPowerBuilding(entity.type)) {
+    const { state, gridByEntityId } = computePowerGrid(entities, map);
+    const grid = gridByEntityId.get(entity.id) ?? { generated: 0, demand: 0 };
+    lines.push(`Lưới điện: phát ${grid.generated} / cần ${grid.demand}`);
+    if (entity.type === BUILDING_POWER_NODE) {
+      const links = state.links.filter((link) => link.fromId === entity.id || link.toId === entity.id);
+      lines.push(`Dây nối: ${links.length}`);
+    } else if (stat.powerusage < 0) {
+      lines.push(`Hiệu suất: ${Math.round((entity.powerEfficiency ?? 0) * 100)}%`);
+    } else {
+      lines.push(`Công suất: ${stat.powerusage}`);
     }
-    case BUILDING_ROUTER: {
-      const items: ItemType[] = [];
-      for (const [type, count] of entity.routerInventory ?? []) {
-        items.push(...Array<ItemType>(count).fill(type));
-      }
-      lines.push(`Đang giữ: ${items.length}/${ROUTER_CAPACITY}`, describeItems(items));
-      break;
-    }
-    case BUILDING_JUNCTION: {
-      const items = [...(entity.junctionBuffers?.values() ?? [])].flat().map((item) => item.type);
-      lines.push(`Đang chở: ${items.length}`, describeItems(items));
-      break;
-    }
-    case BUILDING_DRILL: {
-      const output = getDrillOutput(entity, map, entities);
-      lines.push(
-        `Kho: ${entity.storedItems ?? 0}/${DRILL_ITEM_CAPACITY} ${ITEM_NAMES[output.itemType]}`,
-        `Đào: ${Math.round(output.itemsPerSecond * 60)}/phút`,
-      );
-      break;
-    }
-    case BUILDING_TURRET:
-      lines.push(`Đạn: ${entity.ammo ?? 0}/${entity.maxAmmo ?? 0}`);
-      break;
-    case BUILDING_ELECTRIC_TURRET:
-    case BUILDING_WINDMILL:
-    case BUILDING_POWER_NODE: {
-      const { state, gridByEntityId } = computePowerGrid(entities, map);
-      const grid = gridByEntityId.get(entity.id) ?? { generated: 0, demand: 0 };
-      lines.push(`Lưới điện: phát ${grid.generated} / cần ${grid.demand}`);
-      if (entity.type === BUILDING_ELECTRIC_TURRET) {
-        lines.push(`Hiệu suất: ${Math.round((entity.powerEfficiency ?? 0) * 100)}%`);
-      } else if (entity.type === BUILDING_WINDMILL) {
-        lines.push(`Công suất: ${WINDMILL_POWER_OUTPUT}`);
-      } else {
-        const links = state.links.filter((link) => link.fromId === entity.id || link.toId === entity.id);
-        lines.push(`Dây nối: ${links.length}/${POWER_NODE_MAX_LINKS}`);
-      }
-      break;
-    }
-    default:
-      break;
   }
   return info;
 }

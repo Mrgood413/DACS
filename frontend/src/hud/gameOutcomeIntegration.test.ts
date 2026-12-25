@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDING_TURRET, isEnemyType, MAP_HEIGHT, MAP_WIDTH, TURRET_MAX_AMMO } from '../config';
+import { BUILDING_TURRET, isEnemyType, MAP_HEIGHT, MAP_WIDTH } from '../config';
 import { createEntity } from '../entity/createEntity';
 import { createEnvironmentMap } from '../map/createEnvironmentMap';
 import { createLaneEnvironment } from '../map/createLaneEnvironment';
@@ -57,7 +57,7 @@ describe('tích hợp điều kiện thắng / thua trận đấu', () => {
     let nextId = 100;
     for (const y of [69, 71]) {
       for (const x of [43, 46, 48, 50, 52, 55]) {
-        state.entities.push({ ...createEntity(BUILDING_TURRET, x, y), id: nextId++, ammo: TURRET_MAX_AMMO });
+        state.entities.push({ ...createEntity(BUILDING_TURRET, x, y), id: nextId++, ammo: 10 });
       }
     }
 
@@ -65,7 +65,7 @@ describe('tích hợp điều kiện thắng / thua trận đấu', () => {
       stepGame(state, 0.1);
       for (const entity of state.entities) {
         if (entity.type === BUILDING_TURRET) {
-          entity.ammo = TURRET_MAX_AMMO;
+          entity.ammo = 10;
         } else if (isEnemyType(entity.type)) {
           entity.hp = Math.min(entity.hp, 4);
         }

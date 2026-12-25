@@ -3,10 +3,7 @@ import {
   BUILDING_ELECTRIC_TURRET,
   BUILDING_POWER_NODE,
   BUILDING_WINDMILL,
-  ELECTRIC_TURRET_POWER_DEMAND,
   POWER_NODE_RANGE,
-  POWER_NODE_MAX_LINKS,
-  WINDMILL_POWER_OUTPUT,
 } from '../config';
 import { createEntity } from '../entity/createEntity';
 import type { Entity } from '../types';
@@ -32,12 +29,12 @@ describe('updatePowerGrid', () => {
     const entities = [windmill, pole1, pole2, arcTurret];
 
     const grid = updatePowerGrid(entities);
-    expect(grid.totalGenerated).toBe(WINDMILL_POWER_OUTPUT);
-    expect(grid.totalDemand).toBe(ELECTRIC_TURRET_POWER_DEMAND);
+    expect(grid.totalGenerated).toBe(10);
+    expect(grid.totalDemand).toBe(50);
     expect(grid.links.length).toBeGreaterThanOrEqual(3);
     expect(grid.links.every((l) => l.active)).toBe(true);
     expect(arcTurret.powered).toBe(true);
-    expect(arcTurret.powerEfficiency).toBeCloseTo(WINDMILL_POWER_OUTPUT / ELECTRIC_TURRET_POWER_DEMAND);
+    expect(arcTurret.powerEfficiency).toBeCloseTo(0.2);
   });
 
   it('cụm chỉ có trụ cột nối điện và trụ điện (chưa nối cối xay gió) → dây idle, trụ điện không hoạt động', () => {
@@ -139,15 +136,11 @@ describe('updatePowerGrid', () => {
     expect(pairsOf([left, right, at(BUILDING_ELECTRIC_TURRET, 11, 5, 3)])).toEqual([[1, 3]]);
   });
 
-  it('trụ nối chừa một dây cho trụ khác; hết chỗ thì khối nối tiếp vào khối gần nhất', () => {
-    const spots = [[7, 10], [13, 10], [10, 7], [10, 13], [6, 6], [14, 14]];
+  it('trụ nối không giới hạn số dây', () => {
+    const spots = [[7, 10], [13, 10], [10, 7], [10, 13], [6, 6], [14, 14], [6, 14], [14, 6]];
     const turrets = spots.map(([x, y], i) => at(BUILDING_ELECTRIC_TURRET, x, y, 2 + i));
-    const grid = updatePowerGrid([at(BUILDING_POWER_NODE, 10, 10, 1), ...turrets, at(BUILDING_POWER_NODE, 10, 3, 20)]);
-    const poleLinks = grid.links.filter((link) => link.fromId === 1 || link.toId === 1);
-
-    expect(poleLinks).toHaveLength(POWER_NODE_MAX_LINKS);
-    expect(grid.links).toContainEqual(expect.objectContaining({ fromId: 1, toId: 20 }));
-    expect(grid.links.filter((link) => link.toId === 7)).toHaveLength(1);
+    const { links } = updatePowerGrid([at(BUILDING_POWER_NODE, 10, 10, 1), ...turrets]);
+    expect(links.filter((link) => link.fromId === 1 || link.toId === 1)).toHaveLength(spots.length);
   });
 
   it('các trụ nối đã chung lưới thì không kéo thêm dây vòng', () => {

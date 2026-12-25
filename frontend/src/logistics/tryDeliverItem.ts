@@ -1,11 +1,11 @@
 import {
-  BUILDING_TURRET,
+  BUILDING_JUNCTION,
+  BUILDING_ROUTER,
   CONVEYOR_ITEM_SPACING,
-  ITEM_COPPER,
-  JUNCTION_CAPACITY,
-  ROUTER_CAPACITY,
-  TURRET_COPPER_PER_AMMO,
-  TURRET_MAX_AMMO,
+  getStorage,
+  STAT_BY_BUILDING,
+  toItemAmounts,
+  TURRET_STATS,
 } from '../config';
 import type { ConveyorItem, ConveyorItems, CoreResources, Entity, ItemType } from '../types';
 import type { ConveyorTarget } from './getConveyorTarget';
@@ -35,17 +35,23 @@ export function tryDeliverItem(
 ): boolean {
   if (target.kind === 'turret') {
     const turret = target.entity;
-    if (itemType !== ITEM_COPPER || turret.type !== BUILDING_TURRET) {
+    const stat = TURRET_STATS[turret.type];
+    if (stat?.kind !== 'bullet' || !stat.ammo.has(itemType) || (turret.ammo ?? 0) >= getStorage(turret.type)) {
       return false;
     }
-    if ((turret.ammo ?? 0) >= (turret.maxAmmo ?? TURRET_MAX_AMMO)) {
+    turret.ammo = (turret.ammo ?? 0) + 1;
+    return true;
+  }
+  if (target.kind === 'storage') {
+    const block = target.entity;
+    const limit = toItemAmounts(STAT_BY_BUILDING[block.type].tag?.item?.onlytake).get(itemType) ?? 0;
+    const inventory = block.inventory ?? new Map<ItemType, number>();
+    const count = inventory.get(itemType) ?? 0;
+    if (count >= limit) {
       return false;
     }
-    turret.ammoCharge = (turret.ammoCharge ?? 0) + 1;
-    if (turret.ammoCharge >= TURRET_COPPER_PER_AMMO) {
-      turret.ammoCharge = 0;
-      turret.ammo = (turret.ammo ?? 0) + 1;
-    }
+    inventory.set(itemType, count + 1);
+    block.inventory = inventory;
     return true;
   }
   if (target.kind === 'core') {
@@ -56,7 +62,7 @@ export function tryDeliverItem(
     const router = target.entity;
     const inventory = router.routerInventory ?? new Map<ItemType, number>();
     const total = [...inventory.values()].reduce((a, b) => a + b, 0);
-    if (total >= ROUTER_CAPACITY) {
+    if (total >= getStorage(BUILDING_ROUTER)) {
       return false;
     }
     inventory.set(itemType, (inventory.get(itemType) ?? 0) + 1);
@@ -78,7 +84,7 @@ export function tryDeliverItem(
     }
     const buffers = junction.junctionBuffers ?? new Map<number, ConveyorItem[]>();
     const lane = buffers.get(direction) ?? [];
-    if (lane.length >= JUNCTION_CAPACITY) {
+    if (lane.length >= getStorage(BUILDING_JUNCTION)) {
       return false;
     }
     let backProgress = 1;
@@ -88,7 +94,7 @@ export function tryDeliverItem(
       }
     }
     const progress = getEntryProgress(source);
-    if (backProgress < progress + CONVEYOR_ITEM_SPACING) {
+    if (backProgress < progress + CONVEYOR_ITEM_SPACING - 1e-6) {
       return false;
     }
     insertConveyorItem(lane, { type: itemType, progress });
