@@ -5,6 +5,7 @@ import {
   BUILDING_POWER_NODE,
   BUILDING_POWER_PLANT,
   BUILDING_ROUTER,
+  BUILDING_SORTER,
   BUILDING_WALL_DRILL,
   DRONE_CARGO_CAPACITY,
   FURNACE_RECIPES,
@@ -79,6 +80,12 @@ export function getHoverInfo(
     const held = ITEM_TYPES.filter((item) => (resources.get(item) ?? 0) > 0);
     lines.push(
       `Kho: ${held.map((item) => `${ITEM_LABELS[item]} ${formatAmount(resources.get(item) ?? 0)}`).join(' · ') || 'trống'}`,
+    );
+  } else if (entity.type === BUILDING_SORTER) {
+    const items = (conveyorItems.get(entity.id) ?? []).map((item) => item.type);
+    lines.push(
+      `Đang lọc: ${entity.filterItem === undefined ? 'chưa chọn' : ITEM_LABELS[entity.filterItem]}`,
+      `Đang chở: ${items.length}/${capacity} · ${describeItems(items)}`,
     );
   } else if (isBelt(entity.type)) {
     const items = (conveyorItems.get(entity.id) ?? []).map((item) => item.type);

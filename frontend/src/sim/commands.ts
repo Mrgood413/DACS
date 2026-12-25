@@ -4,11 +4,11 @@ import { applyPlacePlans } from '../building/applyPlacePlans';
 import { getAllPlans } from '../building/getAllPlans';
 import { getBuildPreview } from '../building/getBuildPreview';
 import { limitByResources } from '../building/buildCost';
-import { cancelMining, dropCargo, getOreItem, toggleMinePlan } from '../building/mining';
+import { cancelMiningAndRepair, cancelRepairAt, dropCargo, getOreItem, toggleMinePlan } from '../building/mining';
 import { getBuildableTypes } from '../entity/getBuildableTypes';
 import { isSelectableUnit } from '../entity/isSelectableUnit';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
-import { UNIT_DRONE } from '../config';
+import { BUILDING_SORTER, ITEM_TYPES, UNIT_DRONE } from '../config';
 import { applyMoveCommand } from '../unit/applyMoveCommand';
 import type { BuildQueues, Entity, Point } from '../types';
 import type { GameState } from './gameState';
@@ -18,6 +18,7 @@ export type GameCommand =
   | { kind: 'deconstruct'; droneId: number; shift: boolean; dragStart: Point; release: Point }
   | { kind: 'interact'; droneId: number; shift: boolean; dragStart: Point; release: Point }
   | { kind: 'cancelAt'; tile: Point }
+  | { kind: 'setFilter'; sorterId: number; item: number | null }
   | { kind: 'move'; ids: number[]; x: number; y: number };
 
 export function hasPlanAt(buildQueues: BuildQueues, tile: Point): boolean {
@@ -75,7 +76,16 @@ export function applyCommand(state: GameState, raw: unknown): boolean {
           Number.isInteger(id) && entities.some((entity) => entity.id === id && isSelectableUnit(entity.type)),
       );
       applyMoveCommand(state.moveOrders, entities, ids, command.x, command.y, map);
-      cancelMining(buildQueues, entities, ids);
+      cancelMiningAndRepair(buildQueues, entities, ids);
+      return true;
+    }
+    case 'setFilter': {
+      const sorter = entities.find((entity) => entity.id === command.sorterId && entity.type === BUILDING_SORTER);
+      const item = command.item;
+      if (sorter === undefined || (item !== null && !ITEM_TYPES.includes(item as number))) {
+        return false;
+      }
+      sorter.filterItem = item === null ? undefined : (item as number);
       return true;
     }
     case 'cancelAt': {
@@ -151,6 +161,9 @@ export function applyCommand(state: GameState, raw: unknown): boolean {
         return false;
       }
       const startTile = command.shift === true ? dragStart : null;
+      if (startTile === null && cancelRepairAt(buildQueues, release)) {
+        return true;
+      }
       const targets = getActionTargets(entities, getAllPlans(buildQueues), 'repair', startTile, release);
       if (targets.length > 0) {
         const queue = buildQueues.get(drone.id) ?? [];

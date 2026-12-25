@@ -1,11 +1,8 @@
-import type { GameMode } from '../sim/gameState';
 import { getErrorMessage, readJsonObject } from './http';
 
 export const TOKEN_STORAGE_KEY = 'dacs.token';
 
-export type Standing = { score: number; rank: number };
-
-export type Account = { name: string; standings?: Record<GameMode, Standing | null> };
+export type Account = { name: string };
 
 export function getToken(): string | null {
   return globalThis.localStorage?.getItem(TOKEN_STORAGE_KEY) ?? null;
@@ -56,9 +53,7 @@ export async function restoreSession(): Promise<Account | null> {
     return null;
   }
   const body = await readJsonObject(response);
-  return response.ok && typeof body.name === 'string' 
-    ? { name: body.name, standings: body.standings as Account['standings'] }
-    : null;
+  return response.ok && typeof body.name === 'string' ? { name: body.name } : null;
 }
 
 export async function logout(): Promise<void> {

@@ -9,6 +9,7 @@ import {
   BUILDING_DUCT,
   BUILDING_ELECTRIC_TURRET,
   BUILDING_JUNCTION,
+  BUILDING_SORTER,
   BUILDING_LASER_TURRET,
   BUILDING_TURRET,
   BUILDING_TURRET_2,
@@ -23,6 +24,7 @@ import {
   TURRET_STATS,
   UNIT_ANT,
   UNIT_DRONE,
+  UNIT_SMALL_SPIDER,
   UNIT_SNAIL,
   WINDMILL_BLADE_SPEED,
 } from '../config';
@@ -31,6 +33,7 @@ import {
   getConveyorArt,
   getConveyorArtKey,
   getDuctArtKey,
+  getItemArtKey,
   getJunctionArtKey,
   SINGLE_ART_KEY_BY_TYPE,
 } from '../render/buildingArt';
@@ -64,6 +67,8 @@ const LASER_TIP = { x: -6, y: -25.5, width: 12, height: 11 };
 
 type LaserHead = { body: Container; hotTip: Sprite; hotMask: Graphics };
 
+const FILTER_ICON_SIZE = 12;
+
 type BeltKind = 'conveyor' | 'duct' | 'junction';
 
 export class EntityView extends Container {
@@ -89,6 +94,8 @@ export class EntityView extends Container {
   private workSeconds: number | null = null;
   private idleSeconds = 0;
   private junctionRotator: Container | undefined;
+  private filterIcon: Sprite | undefined;
+  private filterItem: number | undefined;
   private conveyorShape: ConveyorShape = 'straight';
   private beltFrame = 0;
   private doorLeft: Sprite | undefined;
@@ -226,6 +233,23 @@ export class EntityView extends Container {
     if (this.glassSprite !== undefined && glass !== undefined) {
       this.glassSprite.texture = glass;
       this.glassSprite.scale.y = this.beltSprite.scale.y;
+    }
+  }
+
+  setFilterIcon(icon: Sprite): void {
+    this.filterIcon = icon;
+  }
+
+  setFilterItem(item: number | undefined): void {
+    if (this.filterIcon === undefined || item === this.filterItem) {
+      return;
+    }
+    this.filterItem = item;
+    const texture = item === undefined ? undefined : this.art?.(getItemArtKey(item));
+    this.filterIcon.visible = texture !== undefined;
+    if (texture !== undefined) {
+      this.filterIcon.texture = texture;
+      this.filterIcon.setSize(FILTER_ICON_SIZE);
     }
   }
 
@@ -411,7 +435,12 @@ function createEnemyRig(entity: Entity, getArt: ArtLookup): EnemyRig | undefined
   }
   const body = getArt(ART_KEYS.spiderBody);
   const leg = getArt(ART_KEYS.spiderLeg);
-  return body === undefined || leg === undefined ? undefined : new SpiderRig(body, leg, getEnemyStat(entity.type).size);
+  if (body === undefined || leg === undefined) {
+    return undefined;
+  }
+  // Nhện nhỏ bước dài hơn so với thân, không thì chân đổi quá nhanh nhìn rối mắt.
+  const stride = entity.type === UNIT_SMALL_SPIDER ? 1.2 : 0.545;
+  return new SpiderRig(body, leg, getEnemyStat(entity.type).size, stride);
 }
 
 /** Lớp kính của ống dẫn, đặt trên item đang chạy trong ống. */
@@ -539,6 +568,20 @@ export function drawEntity(entity: Entity, getArt?: ArtLookup): EntityView {
         container.addChild(rotator);
         container.setBelt(sprite, 'junction');
         container.setJunctionRotator(rotator);
+      }
+      return container;
+    }
+
+    case BUILDING_SORTER: {
+      const texture = getArt(ART_KEYS.sorter);
+      if (texture !== undefined) {
+        const body = createPart(texture, centerX, centerY);
+        body.rotation = (entity.rotation - 1) * (Math.PI / 2);
+        const icon = createPart(texture, centerX, centerY);
+        icon.visible = false;
+        container.addChild(body, icon);
+        container.setFilterIcon(icon);
+        container.setFilterItem(entity.filterItem);
       }
       return container;
     }

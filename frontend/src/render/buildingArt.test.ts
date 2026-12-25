@@ -29,7 +29,7 @@ describe('buildingArt', () => {
     expect(getConveyorArt('curve_left').mirrored).toBe(false);
     const keys = getAllArtKeys();
     expect(new Set(keys).size).toBe(keys.length);
-    expect(keys).toHaveLength(55 + CONVEYOR_FRAME_COUNT * (CONVEYOR_ART_NAMES.length + 1));
+    expect(keys).toHaveLength(56 + CONVEYOR_FRAME_COUNT * (CONVEYOR_ART_NAMES.length + 1));
   });
 
   it('mọi ảnh được khai báo đều là file có thật; tên asset là tiếng Anh không dấu/khoảng trắng', () => {

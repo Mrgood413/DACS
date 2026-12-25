@@ -3,7 +3,7 @@ import { isGameMode } from './leaderboard.js';
 import { listMaps } from './loadCatalog.js';
 
 const BODY_LIMIT_BYTES = 16 * 1024;
-const LEADERBOARD_SIZE = 20;
+const LEADERBOARD_SIZE = 10;
 
 function sendJson(response, statusCode, body) {
   response.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -25,6 +25,38 @@ async function readJsonBody(request) {
   } catch {
     throw Object.assign(new Error('Nội dung JSON không hợp lệ.'), { statusCode: 400 });
   }
+}
+
+function toLeaderboardEntry(match, rank) {
+  return {
+    id: String(match._id),
+    rank,
+    mode: match.mode,
+    playerName: match.playerName,
+    mapReached: match.mapReached,
+    mapsCompleted: match.mapsCompleted,
+    mapScores: match.mapScores,
+    score: match.score,
+    outcome: match.outcome,
+    durationSeconds: match.durationSeconds,
+    waveReached: match.waveReached,
+    enemiesDefeated: match.enemiesDefeated,
+    finishedAt: match.finishedAt.toISOString(),
+  };
+}
+
+/** Người đang đăng nhập, `null` nếu là khách hoặc phiên đã hết hạn. */
+async function findUser(request, accounts) {
+  const token = readBearerToken(request);
+  if (token === null || accounts === undefined) {
+    return null;
+  }
+  return accounts.requireUser(token).catch((error) => {
+    if (error?.statusCode === 401) {
+      return null;
+    }
+    throw error;
+  });
 }
 
 function readBearerToken(request) {
@@ -89,7 +121,7 @@ export function createApiServer(matchStore, options = {}) {
         }
         if (request.method === 'GET' && url.pathname === '/api/me') {
           const user = await accounts.requireUser(readBearerToken(request));
-          sendJson(response, 200, { name: user.name, standings: await matchStore.getStandings(user.name) });
+          sendJson(response, 200, { name: user.name });
           return;
         }
       }
@@ -112,27 +144,15 @@ export function createApiServer(matchStore, options = {}) {
           sendJson(response, 400, { error: 'Chế độ chơi không hợp lệ.' });
           return;
         }
-        const entries = await matchStore.listTop(mode, LEADERBOARD_SIZE);
-        sendJson(
-          response,
-          200,
-          {
-            entries: entries.map((entry) => ({
-              id: String(entry._id),
-              mode: entry.mode,
-              playerName: entry.playerName,
-              mapReached: entry.mapReached,
-              mapsCompleted: entry.mapsCompleted,
-              mapScores: entry.mapScores,
-              score: entry.score,
-              outcome: entry.outcome,
-              durationSeconds: entry.durationSeconds,
-              waveReached: entry.waveReached,
-              enemiesDefeated: entry.enemiesDefeated,
-              finishedAt: entry.finishedAt.toISOString(),
-            })),
-          },
-        );
+        const user = await findUser(request, options.accounts);
+        const [entries, own] = await Promise.all([
+          matchStore.listTop(mode, LEADERBOARD_SIZE),
+          user === null ? null : matchStore.getStanding(mode, user.name),
+        ]);
+        sendJson(response, 200, {
+          entries: entries.map((entry, index) => toLeaderboardEntry(entry, index + 1)),
+          own: own === null ? null : toLeaderboardEntry(own, own.rank),
+        });
         return;
       }
       sendJson(response, 404, { error: 'Không tìm thấy API.' });

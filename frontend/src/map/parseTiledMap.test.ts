@@ -12,6 +12,7 @@ import {
   TERRAIN_SAND,
   TERRAIN_WATER,
 } from '../config';
+import { findPath } from '../pathfinding/findPath';
 import { parseTiledMap } from './parseTiledMap';
 
 function createTiledMap(onGround: number[]): Record<string, unknown> {
@@ -126,6 +127,29 @@ describe('parseTiledMap', () => {
     expect(parsed.corePosition).toEqual({ x: 54, y: 74 });
     expect(parsed.spawnNodeGroups.map((group) => group.nodes[0].position.x)).toEqual([-1, 100]);
     expect(new Set(parsed.environment.terrain)).toEqual(new Set([TERRAIN_GRASS, TERRAIN_COPPER_ORE, TERRAIN_IRON_ORE, TERRAIN_COAL_ORE, TERRAIN_CRYSTAL_ORE]));
+  });
+
+  it('map-3: 200x200, nhà chính trên đảo, hai hướng chỉ gặp nhau trên đảo, tinh thể chỉ nằm trong tường', () => {
+    const rawMap = JSON.parse(readFileSync(resolve(process.cwd(), '../backend/maps/map-3/map.json'), 'utf8'));
+    const { mapId, corePosition, spawnNodeGroups, environment } = parseTiledMap(rawMap);
+
+    expect(mapId).toBe('map-3');
+    expect([environment.width, environment.height]).toEqual([200, 200]);
+    expect(corePosition).toEqual({ x: 98, y: 98 });
+    expect(spawnNodeGroups.map((group) => group.nodes[0].position.x)).toEqual([-1, 200]);
+    const [west, east] = spawnNodeGroups.map(({ nodes: [{ position, inwardDirection }] }) =>
+      findPath({ x: position.x + inwardDirection.x, y: position.y }, corePosition, environment),
+    );
+    const westTiles = new Set(west?.map(({ x, y }) => `${x},${y}`));
+    const shared = east?.filter(({ x, y }) => westTiles.has(`${x},${y}`)) ?? [];
+    expect(west?.length).toBeGreaterThan(150);
+    expect(east?.length).toBeGreaterThan(150);
+    expect(shared.every(({ x, y }) => Math.hypot(x - corePosition.x, y - corePosition.y) < 40)).toBe(true);
+    const openCrystal = environment.terrain.filter(
+      (terrain, index) => terrain === TERRAIN_CRYSTAL_ORE && environment.wall[index] === ENV_WALL_NONE,
+    );
+    expect(openCrystal).toHaveLength(0);
+    expect(new Set(environment.terrain)).toContain(TERRAIN_CRYSTAL_ORE);
   });
 
   it('báo lỗi khi khung spawn bị nước hoặc tường chặn hết đường tới nhà chính', () => {

@@ -6,6 +6,7 @@ import {
   BUILDING_JUNCTION,
   BUILDING_POWER_PLANT,
   BUILDING_ROUTER,
+  BUILDING_SORTER,
   BUILDING_STEEL_FURNACE,
   BUILDING_TURRET,
   BUILDING_TURRET_2,
@@ -18,6 +19,7 @@ export type Rect = { x: number; y: number; width: number; height: number };
 
 const COVER_INSET: Record<number, number> = {
   [BUILDING_JUNCTION]: 0,
+  [BUILDING_SORTER]: 0,
   [BUILDING_ROUTER]: 3,
   [BUILDING_TURRET]: 3,
   [BUILDING_ELECTRIC_TURRET]: 3,

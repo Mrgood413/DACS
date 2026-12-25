@@ -1,7 +1,19 @@
-import { BUILDING_JUNCTION, BUILDING_ROUTER, isBelt } from '../config';
+import { BUILDING_JUNCTION, BUILDING_ROUTER, BUILDING_SORTER, isBelt } from '../config';
 import { getConveyorDirection } from '../logistics/getConveyorDirection';
 import type { ConveyorShape } from '../render/buildingArt';
 import type { Entity } from '../types';
+
+/** Khối ở sát bên có đẩy item vào ô (x, y) không: băng chuyền chỉ ra phía trước, bộ lọc ra mọi phía trừ phía sau. */
+export function pushesInto(source: Entity | undefined, x: number, y: number): boolean {
+  if (source === undefined || source.constructing) {
+    return false;
+  }
+  const dir = getConveyorDirection(source.rotation);
+  if (source.type === BUILDING_SORTER) {
+    return source.x - dir.x !== x || source.y - dir.y !== y;
+  }
+  return isBelt(source.type) && source.x + dir.x === x && source.y + dir.y === y;
+}
 
 export function getConveyorShape(
   conveyor: Pick<Entity, 'x' | 'y' | 'rotation'>,
@@ -11,14 +23,6 @@ export function getConveyorShape(
   const left = { x: dir.y, y: -dir.x };
   const right = { x: -dir.y, y: dir.x };
   const back = { x: -dir.x, y: -dir.y };
-
-  const pointsAt = (source: Entity | undefined, x: number, y: number): boolean => {
-    if (source === undefined || !isBelt(source.type) || source.constructing) {
-      return false;
-    }
-    const sourceDir = getConveyorDirection(source.rotation);
-    return source.x + sourceDir.x === x && source.y + sourceDir.y === y;
-  };
 
   const feeds = (side: { x: number; y: number }, isBack: boolean): boolean => {
     const x = conveyor.x + side.x;
@@ -31,9 +35,9 @@ export function getConveyorShape(
       return true;
     }
     if (source.type === BUILDING_JUNCTION) {
-      return isBack || pointsAt(findConveyorAt(x + side.x, y + side.y), x, y);
+      return isBack || pushesInto(findConveyorAt(x + side.x, y + side.y), x, y);
     }
-    return pointsAt(source, conveyor.x, conveyor.y);
+    return pushesInto(source, conveyor.x, conveyor.y);
   };
 
   const fromBack = feeds(back, true);

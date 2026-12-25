@@ -4,7 +4,7 @@ import { applyBuildStep } from '../building/applyBuildStep';
 import { applyCancelPlanAt } from '../building/applyCancelPlanAt';
 import { getBlockedTiles } from '../building/getBlockedTiles';
 import { getPlanGhosts } from '../building/getPlanGhosts';
-import { cancelMining, depositCargo, getOreItem, toggleMinePlan } from '../building/mining';
+import { cancelMiningAndRepair, cancelRepairAt, depositCargo, getOreItem, toggleMinePlan } from '../building/mining';
 import {
   BUILDING_CORE,
   BUILDING_DRILL,
@@ -95,9 +95,22 @@ describe('drone đào quặng', () => {
     toggleMinePlan(queue, { x: 5, y: 5 });
     const queues: BuildQueues = new Map([[1, queue]]);
     const unit = { ...drone(), cargoItem: ITEM_IRON, cargoCount: 12 };
-    cancelMining(queues, [unit], [1]);
+    cancelMiningAndRepair(queues, [unit], [1]);
     expect(queues.size).toBe(0);
     expect(unit.cargoCount).toBe(0);
+  });
+
+  it('click lại công trình đang sửa hoặc ra lệnh di chuyển thì hủy sửa, không đụng lệnh xây', () => {
+    const repair: BuildPlan = { type: BUILDING_DRILL, x: 8, y: 8, rotation: 0, entityId: 5, action: 'repair' };
+    const build: BuildPlan = { type: BUILDING_IRON_WALL, x: 2, y: 2, rotation: 0, entityId: null };
+    const queues: BuildQueues = new Map([[1, [{ ...repair }, { ...build }]]]);
+    expect(cancelRepairAt(queues, { x: 2, y: 2 })).toBe(false);
+    expect(cancelRepairAt(queues, { x: 9, y: 9 })).toBe(true);
+    expect(queues.get(1)).toEqual([build]);
+
+    queues.set(1, [{ ...repair }, { ...build }]);
+    cancelMiningAndRepair(queues, [drone()], [1]);
+    expect(queues.get(1)).toEqual([build]);
   });
 
   it('lệnh đào không có bóng, không chặn đặt máy đào, không bị click huỷ; quặng có công trình thì không đào được', () => {

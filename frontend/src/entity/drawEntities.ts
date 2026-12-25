@@ -7,6 +7,7 @@ import {
   BUILDING_JUNCTION,
   BUILDING_POWER_PLANT,
   BUILDING_ROUTER,
+  BUILDING_SORTER,
   BUILDING_STEEL_FURNACE,
   BUILDING_WALL_DRILL,
   BUILDING_WINDMILL,
@@ -197,6 +198,7 @@ export class EntityLayer extends Container {
         view.position.set(nextX, nextY);
         view.updateTurretAim(entity.turretAimAngle);
         view.updateEnemyFacing(entity.enemyFacingAngle);
+        view.setFilterItem(entity.filterItem);
         if (bounds !== undefined) {
           view.visible = isEntityVisibleInMap(entity, bounds);
           view.alpha = getMapOverlapRatio(entity, bounds);
@@ -213,7 +215,12 @@ export class EntityLayer extends Container {
     this.beltFrame = Math.floor((this.beltSeconds / CONVEYOR_BELT_CYCLE_SECONDS) * CONVEYOR_FRAME_COUNT) % CONVEYOR_FRAME_COUNT;
     const conveyorTiles = new Map<number, Entity>();
     for (const entity of entities) {
-      if (isBelt(entity.type) || entity.type === BUILDING_ROUTER || entity.type === BUILDING_JUNCTION) {
+      if (
+        isBelt(entity.type) ||
+        entity.type === BUILDING_ROUTER ||
+        entity.type === BUILDING_JUNCTION ||
+        entity.type === BUILDING_SORTER
+      ) {
         conveyorTiles.set(getTileKey(entity.x, entity.y), entity);
       }
     }

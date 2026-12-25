@@ -26,7 +26,7 @@
         "ShootBullet": {
           "range": 8,
           "damage": 10,
-          "delayshot": 4,
+          "delayshot": 3.6,
           "bulletspeed": 18,
           "ammo": { "copper": 2 },
           "rotatespeed": 180
@@ -83,6 +83,18 @@
           "out": "opposite",
           "delayout": "depend"
         }
+      }
+    },
+    "Sorter": {
+      "name": "Bộ lọc",
+      "size": "1x1",
+      "health": 5,
+      "cost": { "iron": 5 },
+      "storage": 4,
+      "powerusage": 0,
+      "buildtime": 1.2,
+      "tag": {
+        "item": { "in": 0, "filter": null, "out": "sort", "delayout": "depend" }
       }
     },
     "Windmill": {
@@ -219,14 +231,14 @@
       "size": "2x2",
       "health": 200,
       "cost": { "copper": 100, "steel": 50 },
-      "storage": 30,
+      "storage": 40,
       "powerusage": 0,
       "buildtime": 18,
       "tag": {
         "ShootBullet": {
           "range": 14,
           "damage": 30,
-          "delayshot": 1,
+          "delayshot": 0.5,
           "bulletspeed": 18,
           "ammo": { "copper": 5 },
           "rotatespeed": 180

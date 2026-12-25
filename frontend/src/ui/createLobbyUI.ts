@@ -2,7 +2,7 @@ import { formatAmount } from '../hud/formatAmount';
 import { login, logout, register, restoreSession, type Account } from '../api/auth';
 import { loadMap } from '../api/gameMap';
 import { getMaps, type MapSummary } from '../api/maps';
-import { getLeaderboard, type LeaderboardEntry } from '../api/matches';
+import { getLeaderboard, type Leaderboard, type LeaderboardEntry } from '../api/matches';
 import { createSettingsModal } from '../hud/createSettingsModal';
 import type { Modes } from '../match/matchRules';
 import { formatDuration } from '../hud/createResultModal';
@@ -95,8 +95,12 @@ export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
   leaderboardTitle.textContent = 'BẢNG ĐIỂM CAO NHẤT';
   const currentPlayer = document.createElement('p');
   currentPlayer.className = 'current-player';
-  const playerBest = document.createElement('div');
-  playerBest.className = 'player-best';
+  const guestNote = document.createElement('p');
+  guestNote.className = 'guest-note';
+  guestNote.textContent = 'Đăng nhập để được tính điểm vào bảng xếp hạng.';
+  const lobbyHeader = document.createElement('div');
+  lobbyHeader.className = 'lobby-header';
+  lobbyHeader.append(currentPlayer, leaderboardTitle);
   const lobbyStatus = document.createElement('p');
   lobbyStatus.className = 'lobby-status';
   lobbyStatus.setAttribute('role', 'status');
@@ -135,9 +139,11 @@ export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
   const playButton = document.createElement('button');
   playButton.className = 'button button-primary';
   playButton.type = 'button';
+  const modeNote = document.createElement('p');
+  modeNote.className = 'mode-note';
   const createChoices = document.createElement('div');
   createChoices.className = 'create-column';
-  createChoices.append(modeHeading, modeList, mapHeading, mapList, playButton);
+  createChoices.append(modeHeading, modeList, mapHeading, mapList, playButton, modeNote);
   const mapDetails = document.createElement('div');
   mapDetails.className = 'create-column map-details';
   createView.append(createChoices, mapDetails);
@@ -177,7 +183,7 @@ export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
   logoutButton.textContent = 'ĐĂNG XUẤT';
   accountView.append(accountForm, logoutButton);
 
-  informationPanel.append(leaderboardTitle, currentPlayer, playerBest, lobbyStatus, leaderboardTabs, tableWrapper, createView, accountView);
+  informationPanel.append(lobbyHeader, guestNote, lobbyStatus, leaderboardTabs, tableWrapper, createView, accountView);
   lobbyScreen.append(sidebar, informationPanel);
   element.append(startScreen, lobbyScreen, settingsModal.element);
 
@@ -226,12 +232,13 @@ export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
     );
   }
 
-  function renderLeaderboard(entries: LeaderboardEntry[]): void {
+  function renderLeaderboard({ entries, own }: Leaderboard): void {
     tableBody.replaceChildren();
-    for (const [index, entry] of entries.entries()) {
+    const isOutsideTop = own !== null && !entries.some((entry) => entry.playerName === own.playerName);
+    for (const entry of isOutsideTop ? [...entries, own] : entries) {
       const row = document.createElement('tr');
-      row.classList.toggle('is-current-player', entry.playerName === account?.name);
-      addCell(row, String(index + 1), 'leaderboard-rank');
+      row.classList.toggle('is-current-player', entry.playerName === own?.playerName);
+      addCell(row, String(entry.rank), 'leaderboard-rank');
       addCell(row, entry.playerName);
       addCell(row, formatAmount(entry.score), 'leaderboard-score');
       (row.lastElementChild as HTMLElement).title = entry.score.toLocaleString();
@@ -247,9 +254,9 @@ export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
     lobbyStatus.textContent = 'Đang tải bảng điểm...';
     const mode = leaderboardMode;
     try {
-      const entries = await getLeaderboard(mode);
+      const leaderboard = await getLeaderboard(mode);
       if (view === 'leaderboard' && mode === leaderboardMode) {
-        renderLeaderboard(entries);
+        renderLeaderboard(leaderboard);
       }
     } catch (error) {
       if (view === 'leaderboard') {
@@ -265,17 +272,18 @@ export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
 
   function renderChoices(): void {
     const descriptions: Record<GameMode, string> = {
-      survival: modes.survival.join(' → '),
-      endless: 'wave tăng mãi đến khi thua',
+      survival: 'sống sót qua hết các map đúng thời gian và có nhiều tài nguyên nhất có thể',
+      endless: 'các đợt tấn công lặp lại và càng ngày càng khó, sống lâu nhất có thể',
     };
     modeList.replaceChildren(
       ...MODES.map((mode) =>
-        createChoice(`${MODE_NAMES[mode]} — ${descriptions[mode]}`, mode === selectedMode, () => {
+        createChoice(MODE_NAMES[mode], mode === selectedMode, () => {
           selectedMode = mode;
           renderChoices();
         }),
       ),
     );
+    modeNote.textContent = `${MODE_NAMES[selectedMode]}: ${descriptions[selectedMode]}`;
     mapHeading.hidden = selectedMode === 'survival';
     mapList.hidden = selectedMode === 'survival';
     mapList.replaceChildren(
@@ -337,30 +345,11 @@ export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
     accountForm.hidden = account !== null;
     logoutButton.hidden = account === null;
     currentPlayer.textContent = `NGƯỜI CHƠI: ${account?.name ?? GUEST_NAME}`;
-    renderPlayerBest();
+    renderGuestNote();
   }
 
-  function renderPlayerBest(): void {
-    playerBest.hidden = view === 'create';
-    if (account === null) {
-      playerBest.textContent = 'Đăng nhập để được tính điểm vào bảng xếp hạng.';
-      return;
-    }
-    const { standings } = account;
-    playerBest.replaceChildren(
-      ...MODES.map((mode) => {
-        const card = document.createElement('div');
-        const heading = document.createElement('span');
-        heading.textContent = `ĐIỂM CAO NHẤT · ${MODE_NAMES[mode]}`;
-        const score = document.createElement('strong');
-        const rank = document.createElement('span');
-        const standing = standings?.[mode];
-        score.textContent = standing ? standing.score.toLocaleString() : '—';
-        rank.textContent = standing ? `HẠNG ${standing.rank}` : 'CHƯA CÓ ĐIỂM';
-        card.append(heading, score, rank);
-        return card;
-      }),
-    );
+  function renderGuestNote(): void {
+    guestNote.hidden = account !== null || view === 'create';
   }
 
   async function refreshAccount(): Promise<void> {
@@ -384,7 +373,7 @@ export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
     tableWrapper.hidden = next !== 'leaderboard';
     createView.hidden = next !== 'create';
     accountView.hidden = next !== 'account';
-    renderPlayerBest();
+    renderGuestNote();
     lobbyStatus.textContent = '';
     if (next === 'leaderboard') {
       void refreshLeaderboard();
@@ -432,7 +421,6 @@ export function createLobbyUI(onStart: (start: MatchStart) => void): LobbyUI {
       accountForm.reset();
       renderAccount();
       showView('account');
-      void refreshAccount().catch(() => undefined);
       lobbyStatus.textContent = isRegister ? 'Đăng ký thành công.' : 'Đăng nhập thành công.';
     } catch (error) {
       lobbyStatus.textContent = error instanceof Error ? error.message : 'Không thể đăng nhập.';

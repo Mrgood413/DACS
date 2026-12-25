@@ -136,6 +136,36 @@ describe('updatePowerGrid', () => {
     expect(pairsOf([left, right, at(BUILDING_ELECTRIC_TURRET, 11, 5, 3)])).toEqual([[1, 3]]);
   });
 
+  it('khối cũ xây xong muộn không giành chỗ của dây đã nối', () => {
+    const late = { ...at(BUILDING_ELECTRIC_TURRET, 11, 10, 2), constructing: true };
+    const entities = [at(BUILDING_POWER_NODE, 10, 10, 1), late, at(BUILDING_ELECTRIC_TURRET, 12, 10, 3)];
+    expect(pairsOf(entities)).toEqual([[1, 3]]);
+    late.constructing = false;
+    expect(pairsOf(entities)).toEqual([
+      [1, 3],
+      [1, 2],
+    ]);
+  });
+
+  it('mất khối ở giữa chuỗi thì đoạn sau giữ dây, chỉ kéo một dây nối lại', () => {
+    const entities = [
+      at(BUILDING_POWER_NODE, 10, 10, 1),
+      at(BUILDING_ELECTRIC_TURRET, 12, 10, 2),
+      at(BUILDING_ELECTRIC_TURRET, 14, 10, 3),
+      at(BUILDING_ELECTRIC_TURRET, 16, 10, 4),
+    ];
+    expect(pairsOf(entities)).toEqual([
+      [1, 2],
+      [2, 3],
+      [3, 4],
+    ]);
+    entities.splice(1, 1);
+    expect(pairsOf(entities)).toEqual([
+      [3, 4],
+      [1, 3],
+    ]);
+  });
+
   it('trụ nối không giới hạn số dây', () => {
     const spots = [[7, 10], [13, 10], [10, 7], [10, 13], [6, 6], [14, 14], [6, 14], [14, 6]];
     const turrets = spots.map(([x, y], i) => at(BUILDING_ELECTRIC_TURRET, x, y, 2 + i));

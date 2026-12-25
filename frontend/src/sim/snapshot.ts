@@ -29,6 +29,7 @@ const SERVER_ONLY_FIELDS = new Set([
   'burnSeconds',
   'laserCharge',
   'routerExtra',
+  'sorterSide',
   'routerCooldowns',
   'routerArrivals',
   'enemyPath',

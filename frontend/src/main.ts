@@ -5,10 +5,12 @@ import {
   BUILD_PLAN_ALPHA,
   BUILD_PREVIEW_ALPHA,
   BUILDING_CORE,
+  BUILDING_SORTER,
   CAMERA_ZOOM_DEFAULT,
   TILE_SIZE,
   UNIT_DRONE,
   ITEM_ICON_URLS,
+  ITEM_TYPES,
   MAP_COMPLETE_SCREEN_SECONDS,
 } from './config';
 import type {
@@ -26,9 +28,9 @@ import { getAllPlans } from './building/getAllPlans';
 import { getPlanGhosts } from './building/getPlanGhosts';
 import { getGhostsKey } from './building/getGhostsKey';
 import { getBuildableTypes } from './entity/getBuildableTypes';
-import { getBuildMenuLayout } from './buildMenu/getBuildMenuLayout';
+import { BUILD_PAGE_SIZE, getBuildMenuLayout, getBuildPage } from './buildMenu/getBuildMenuLayout';
 import { getBuildMenuSlotAt } from './buildMenu/getBuildMenuSlotAt';
-import { drawBuildMenu } from './buildMenu/drawBuildMenu';
+import { drawBuildMenu, drawItemMenu } from './buildMenu/drawBuildMenu';
 import {
   drawBuildModeBar,
   getBuildModeBarLayout,
@@ -74,7 +76,7 @@ import { drawEntities } from './entity/drawEntities';
 import { drawTerrainSprites, TERRAIN_TEXTURE_URLS } from './render/drawTerrainSprites';
 import { ENV_WALL_TEXTURE_URLS, loadArtTextures, loadTextureMap } from './render/loadGameTextures';
 import { createResourceCounter } from './hud/createResourceCounter';
-import { ART_KEYS } from './render/buildingArt';
+import { ART_KEYS, getItemArtKey } from './render/buildingArt';
 import { CombatEffects } from './render/combatEffects';
 import {
   drawCoreIntroEffects,
@@ -86,7 +88,8 @@ import {
 import { NanoEffects } from './render/nanoEffects';
 import { PixelLayer } from './render/pixelLayer';
 import { drawBullets } from './logistics/drawBullets';
-import { getOreItem } from './building/mining';
+import type { SimEvents } from './sim/gameState';
+import { getOreItem, hasRepairAt } from './building/mining';
 import { getBuildCost, getUnaffordableTypes, limitByResources } from './building/buildCost';
 import { CostTooltip } from './building/costTooltip';
 import { getHoverInfo } from './hud/getHoverInfo';
@@ -150,10 +153,14 @@ export async function main(): Promise<void> {
     loadTextureMap(TERRAIN_TEXTURE_URLS),
     loadTextureMap(ITEM_ICON_URLS),
   ]);
+  for (const [item, texture] of itemIcons) {
+    artTextures.set(getItemArtKey(item), texture);
+  }
   const getArt = (key: string) => artTextures.get(key);
 
   const world = new Container();
-  const groundLayer = new Container();
+  // Nền không đổi trong trận: tách nhóm vẽ riêng để không phải gom lại hàng chục nghìn ô mỗi khung hình.
+  const groundLayer = new Container({ isRenderGroup: true });
   const borderLayer = new Container();
   world.addChild(groundLayer);
   const powerLineGraphics = new Graphics();
@@ -283,6 +290,7 @@ export async function main(): Promise<void> {
   app.stage.addChild(waveHUD);
 
   let droneToolState = createDroneToolState();
+  let buildMenuPage = 0;
   let buildMenuLayout: BuildMenuLayout = getBuildMenuLayout(0, app.screen.width, app.screen.height);
   let buildModeBarLayout: BuildModeBarLayout = getBuildModeBarLayout(buildMenuLayout.panel, hudLayout.scale);
   let buildMenuDrawnKey = '';
@@ -318,6 +326,7 @@ export async function main(): Promise<void> {
       droneToolState.mode === 'build' ? buildableTypes.length : 0,
       screenWidth,
       screenHeight,
+      buildMenuPage,
     );
     buildModeBarLayout = getBuildModeBarLayout(buildMenuLayout.panel, hudLayout.scale);
     lastHudScreenKey = `${screenWidth}x${screenHeight}`;
@@ -346,6 +355,14 @@ export async function main(): Promise<void> {
     return isPointInRect(hudLayout.mapRect, x, y);
   }
 
+  function getMenuLayout(): BuildMenuLayout {
+    if (openSorterId !== null) {
+      return { ...getBuildMenuLayout(ITEM_TYPES.length, app.screen.width, app.screen.height), pageBars: [] };
+    }
+    const itemCount = droneToolState.mode === 'build' ? buildableTypes.length : 0;
+    return getBuildMenuLayout(itemCount, app.screen.width, app.screen.height, buildMenuPage);
+  }
+
   function isOverUi(x: number, y: number): boolean {
     return (
       isOverMinimap(x, y) ||
@@ -360,6 +377,8 @@ export async function main(): Promise<void> {
   const clicks = createMouseClicks(window);
   const toolHotkeys = createToolHotkeys(window);
   let selectedIds: number[] = [];
+  /** Bộ lọc đang mở bảng chọn item. */
+  let openSorterId: number | null = null;
   let planGhostsKey = '';
   let previewGhostsKey = '';
   let buildRotation = 0;
@@ -595,34 +614,42 @@ export async function main(): Promise<void> {
     for (const entity of changes.added) {
       entityLayer.addEntity(entity, getArt);
     }
-    for (const muzzle of snapshot.events.muzzles) {
+    if (document.hidden) {
+      mirror.sinkingItems.length = 0;
+    } else {
+      showCombatEvents(snapshot.events);
+    }
+    if (snapshot.full && waitingForServer) {
+      refreshWaveHUD();
+      beginIntroAnimation();
+    }
+  }
+
+  function showCombatEvents(events: SimEvents): void {
+    for (const muzzle of events.muzzles) {
       combatEffects.addMuzzle(muzzle);
     }
-    for (const chain of snapshot.events.chains) {
+    for (const chain of events.chains) {
       combatEffects.addChain(chain);
       for (const enemyId of chain.enemyIds) {
         entityLayer.flashEnemy(enemyId, 0.14);
       }
     }
-    for (const hit of snapshot.events.hits) {
+    for (const hit of events.hits) {
       combatEffects.addImpact(hit);
       entityLayer.flashEnemy(hit.enemyId, 0.12);
     }
-    for (const turretId of snapshot.events.charges) {
+    for (const turretId of events.charges) {
       combatEffects.addCharge(turretId);
     }
-    for (const beam of snapshot.events.beams) {
+    for (const beam of events.beams) {
       combatEffects.addBeam(beam);
       for (const enemyId of beam.enemyIds) {
         entityLayer.flashEnemy(enemyId, 0.14);
       }
     }
-    for (const explosion of snapshot.events.destroyed) {
+    for (const explosion of events.destroyed) {
       combatEffects.addExplosion(explosion);
-    }
-    if (snapshot.full && waitingForServer) {
-      refreshWaveHUD();
-      beginIntroAnimation();
     }
   }
 
@@ -732,6 +759,7 @@ export async function main(): Promise<void> {
     setEntityMapMask(0);
 
     selectedIds = [];
+    openSorterId = null;
     droneToolState = createDroneToolState();
     buildRotation = 0;
     nanoGraphics.clear();
@@ -982,14 +1010,22 @@ export async function main(): Promise<void> {
     } else {
       droneToolState = exitDroneToolMode(droneToolState);
     }
+    const isChoosing = toolHotkeys.buildPressed || toolHotkeys.menuX !== 0 || toolHotkeys.menuY !== 0;
     droneToolState = stepBuildSelection(droneToolState, buildableTypes, toolHotkeys.menuX, toolHotkeys.menuY);
     clearToolHotkeys(toolHotkeys);
+    if (isChoosing && droneToolState.selectedBuildType !== null) {
+      buildMenuPage = getBuildPage(buildableTypes.indexOf(droneToolState.selectedBuildType));
+    }
+    if (droneToolState.mode === 'build' && clicks.rotateDelta !== 0 && isPointInRect(buildMenuLayout.panel, mouse.x, mouse.y)) {
+      const lastPage = getBuildPage(buildableTypes.length - 1);
+      buildMenuPage = Math.max(0, Math.min(lastPage, buildMenuPage + Math.sign(clicks.rotateDelta)));
+      clicks.rotateDelta = 0;
+    }
 
-    buildMenuLayout = getBuildMenuLayout(
-      droneToolState.mode === 'build' ? buildableTypes.length : 0,
-      app.screen.width,
-      app.screen.height,
-    );
+    if (droneToolState.mode !== 'none' || !entities.some((entity) => entity.id === openSorterId)) {
+      openSorterId = null;
+    }
+    buildMenuLayout = getMenuLayout();
     buildModeBarLayout = getBuildModeBarLayout(buildMenuLayout.panel, hudLayout.scale);
 
     if (clicks.rotateDelta !== 0) {
@@ -1030,9 +1066,16 @@ export async function main(): Promise<void> {
       if (isOverBuildMenu(mouse.dragStartX, mouse.dragStartY)) {
         if (selectedIds.length > 0 && droneToolState.mode === 'build') {
           const slot = getBuildMenuSlotAt(buildMenuLayout, clicks.leftX, clicks.leftY);
-          const type = slot === null ? undefined : buildableTypes[slot];
+          const type = slot === null ? undefined : buildableTypes[buildMenuPage * BUILD_PAGE_SIZE + slot];
           if (type !== undefined) {
             droneToolState = selectBuildTypeInMenu(droneToolState, type);
+          }
+        } else if (openSorterId !== null) {
+          const slot = getBuildMenuSlotAt(buildMenuLayout, clicks.leftX, clicks.leftY);
+          if (slot !== null) {
+            const item = ITEM_TYPES[slot];
+            const current = entities.find((entity) => entity.id === openSorterId)?.filterItem;
+            connection.command({ kind: 'setFilter', sorterId: openSorterId, item: item === current ? null : item });
           }
         }
       } else if (!isOverUi(mouse.dragStartX, mouse.dragStartY)) {
@@ -1074,8 +1117,22 @@ export async function main(): Promise<void> {
           const unitsHit = getUnitsInScreenRect(entities, box, world);
           const isClick = isClickRelease(mouse.dragStartX, mouse.dragStartY, clicks.leftX, clicks.leftY);
           const cancelling = unitsHit.length === 0 && isClick && hasPlanAt(buildQueues, releaseTile);
+          // Xây xong drone hay đậu ngay trên bộ lọc: drone đó đang được chọn rồi thì bấm là mở bộ lọc.
+          const sorter =
+            isClick && unitsHit.every((id) => selectedIds.includes(id))
+              ? entities.find(
+                  (entity) =>
+                    entity.type === BUILDING_SORTER &&
+                    !entity.constructing &&
+                    entity.x === releaseTile.x &&
+                    entity.y === releaseTile.y,
+                )
+              : undefined;
+          openSorterId = null;
           if (cancelling) {
             connection.command({ kind: 'cancelAt', tile: releaseTile });
+          } else if (sorter !== undefined) {
+            openSorterId = sorter.id;
           } else {
             selectedIds = unitsHit;
           }
@@ -1084,6 +1141,8 @@ export async function main(): Promise<void> {
     }
     if (droneToolState.mode !== 'none' && (clicks.escapePressed || clicks.rightPressed)) {
       droneToolState = exitDroneToolMode(droneToolState);
+    } else if (clicks.escapePressed && openSorterId !== null) {
+      openSorterId = null;
     } else if (clicks.escapePressed) {
       openSettings();
       clearMouseClicks(clicks);
@@ -1102,7 +1161,7 @@ export async function main(): Promise<void> {
     drawConveyorItems(conveyorItemGraphics, entities, conveyorItems, itemIcons, sinkingItems);
     const nextPowerKey = entities
       .filter((entity) => !entity.constructing && isPowerBuilding(entity.type))
-      .map((entity) => `${entity.id}:${entity.powered ? 1 : 0}:${entity.working ? 1 : 0}:${entity.hp > 0 ? 1 : 0}`)
+      .map((entity) => `${entity.id}:${entity.powered ? 1 : 0}:${entity.working ? 1 : 0}:${entity.hp > 0 ? 1 : 0}:${JSON.stringify(entity.wires)}`)
       .join(',');
     if (nextPowerKey !== powerKey) {
       powerKey = nextPowerKey;
@@ -1168,7 +1227,11 @@ export async function main(): Promise<void> {
           endTile,
         );
         const first = previewList[0];
-        if (droneToolState.mode === 'interact' && first?.valid === false && getOreItem(map, entities, endTile) !== null) {
+        if (
+          droneToolState.mode === 'interact' &&
+          first?.valid === false &&
+          (getOreItem(map, entities, endTile) !== null || (startTile === null && hasRepairAt(buildQueues, endTile)))
+        ) {
           previewList = [{ ...first, valid: true, blockedTiles: [] }];
         }
       }
@@ -1180,7 +1243,7 @@ export async function main(): Promise<void> {
       costTooltip.visible = false;
     }
     hoverPanel.show(
-      selectedIds.length === 0 && mouseWorld !== null
+      selectedIds.length === 0 && openSorterId === null && mouseWorld !== null
         ? getHoverInfo(getTileAt(mouseWorld.x, mouseWorld.y), entities, map, conveyorItems, coreResources)
         : null,
       buildMenuLayout.panel,
@@ -1218,22 +1281,22 @@ export async function main(): Promise<void> {
       droneToolState = exitDroneToolMode(droneToolState);
     }
     buildModeBar.visible = selectedIds.length > 0;
-    buildMenuLayout = getBuildMenuLayout(
-      droneToolState.mode === 'build' ? buildableTypes.length : 0,
-      app.screen.width,
-      app.screen.height,
-    );
+    buildMenuLayout = getMenuLayout();
     buildModeBarLayout = getBuildModeBarLayout(buildMenuLayout.panel, hudLayout.scale);
 
     const activeBuildType = droneToolState.mode === 'build' ? droneToolState.selectedBuildType : null;
     const menuItems = droneToolState.mode === 'build' ? buildableTypes : [];
     const fadedTypes = getUnaffordableTypes(menuItems, coreResources, getAllPlans(buildQueues));
-    const buildMenuKey = `${app.screen.width}x${app.screen.height}:${droneToolState.mode}:${activeBuildType}:${fadedTypes}`;
-    if (buildMenuKey !== buildMenuDrawnKey) {
+    const openSorter = entities.find((entity) => entity.id === openSorterId);
+    const buildMenuKey = `${app.screen.width}x${app.screen.height}:${droneToolState.mode}:${buildMenuPage}:${activeBuildType}:${fadedTypes}:${openSorterId}:${openSorter?.filterItem}`;
+    if (buildMenuKey !== buildMenuDrawnKey && openSorter !== undefined) {
+      drawItemMenu(buildMenu, buildMenuLayout, ITEM_TYPES, openSorter.filterItem, itemIcons);
+      buildMenuDrawnKey = buildMenuKey;
+    } else if (buildMenuKey !== buildMenuDrawnKey) {
       drawBuildMenu(
         buildMenu,
         buildMenuLayout,
-        menuItems,
+        menuItems.slice(buildMenuPage * BUILD_PAGE_SIZE, (buildMenuPage + 1) * BUILD_PAGE_SIZE),
         activeBuildType,
         getArt,
         fadedTypes,

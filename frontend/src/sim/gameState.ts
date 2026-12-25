@@ -14,6 +14,7 @@ import { getEntityCenter } from '../entity/getEntityCenter';
 import { createStartingEntities } from '../entity/createStartingEntities';
 import { updateEnemyAI } from '../enemy/enemyAI';
 import { pushStuckEnemy } from '../enemy/pushStuckEnemy';
+import { separateEnemies } from '../enemy/separateEnemies';
 import { updateBullets, updateEnemyBullets, type BulletHit } from '../logistics/updateBullets';
 import { updateConveyors } from '../logistics/updateConveyors';
 import { updateDrills } from '../logistics/updateDrills';
@@ -230,6 +231,7 @@ export function stepGame(state: GameState, deltaSeconds: number): void {
       pushStuckEnemy(enemy, state.corePosition, deltaSeconds);
     }
   }
+  separateEnemies(entities, map, deltaSeconds);
   for (const building of destroyed) {
     state.conveyorItems.delete(building.id);
     state.drillAccumulators.delete(building.id);

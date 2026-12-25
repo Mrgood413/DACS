@@ -145,7 +145,7 @@ export function applySnapshot(mirror: ClientMirror, snapshot: Snapshot): Snapsho
     mirror.sinkingItems.push({
       block: { x: sunk.x, y: sunk.y },
       direction: sunk.direction,
-      item: { type: sunk.type, progress: 0 },
+      item: { type: sunk.type, progress: 1 },
       speed: sunk.speed,
     });
   }

@@ -13,9 +13,9 @@ import { getBuildableTypes } from './getBuildableTypes';
 import { getEntityDefinition } from './getEntityDefinition';
 
 describe('getBuildableTypes', () => {
-  it('có 18 loại công trình, mỗi loại xây được đều có trong bảng thông số', () => {
+  it('có 19 loại công trình, mỗi loại xây được đều có trong bảng thông số', () => {
     const types = getBuildableTypes();
-    expect(types).toHaveLength(18);
+    expect(types).toHaveLength(19);
     expect(types.every((type) => STAT_BY_BUILDING[type]?.cost != null)).toBe(true);
     expect(types[0]).toBe(BUILDING_CONVEYOR);
     expect(types[1]).toBe(BUILDING_ROUTER);
@@ -40,6 +40,6 @@ describe('getBuildableTypes', () => {
 
   it('trả mảng mới: sửa kết quả không làm hỏng lần gọi sau', () => {
     getBuildableTypes().pop();
-    expect(getBuildableTypes()).toHaveLength(18);
+    expect(getBuildableTypes()).toHaveLength(19);
   });
 });

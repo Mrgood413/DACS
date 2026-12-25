@@ -7,10 +7,12 @@ import {
   TILE_SIZE,
 } from '../config';
 import { getEntityCenter } from '../entity/getEntityCenter';
-import type { Entity, EntityType, EnvironmentMap, PowerGridState, PowerLink } from '../types';
-import { getWireRoute } from './getWireRoute';
+import { getEntityDefinition } from '../entity/getEntityDefinition';
+import type { Entity, EntityType, EnvironmentMap, Point, PowerGridState, PowerLink, Wire } from '../types';
+import { chooseWireRoute, getWireRoute } from './getWireRoute';
 
 type CanWire = (a: Entity, b: Entity) => boolean;
+type Link = { from: Entity; to: Entity; route?: Point[] };
 
 function getPowerUsage(type: EntityType): number {
   return STAT_BY_BUILDING[type]?.powerusage ?? 0;
@@ -91,8 +93,8 @@ function findBranch(
   return best;
 }
 
-function buildLinks(entities: Entity[], adj: Map<number, number[]>, canWire: CanWire): Array<[number, number]> {
-  const pairs: Array<[number, number]> = [];
+function buildLinks(entities: Entity[], adj: Map<number, number[]>, canWire: CanWire): Link[] {
+  const links: Link[] = [];
   const poles: Entity[] = [];
   const waiting = new Set<Entity>();
   const rootOf = new Map<Entity, Entity>();
@@ -104,10 +106,10 @@ function buildLinks(entities: Entity[], adj: Map<number, number[]>, canWire: Can
 
   const inRange = (pole: Entity, device: Entity): boolean => canPowerConnect(pole, device);
 
-  const link = (from: Entity, to: Entity): void => {
+  const link = (from: Entity, to: Entity, route?: Point[]): void => {
     adj.get(from.id)?.push(to.id);
     adj.get(to.id)?.push(from.id);
-    pairs.push([from.id, to.id]);
+    links.push({ from, to, route });
   };
   const attach = (from: Entity, device: Entity, root: Entity): void => {
     link(from, device);
@@ -150,14 +152,100 @@ function buildLinks(entities: Entity[], adj: Map<number, number[]>, canWire: Can
     }
   };
 
-  for (const entity of [...entities].sort((a, b) => a.id - b.id)) {
-    if (entity.type !== BUILDING_POWER_NODE) {
+  const sorted = [...entities].sort((a, b) => a.id - b.id);
+  const isPole = (entity: Entity): boolean => entity.type === BUILDING_POWER_NODE;
+
+  /** Giữ dây đang có; cụm bị đứt khỏi trụ thì chỉ kéo một dây nối lại, không nối được mới tháo ra. */
+  const restoreLinks = (): void => {
+    const byId = new Map(sorted.map((entity) => [entity.id, entity]));
+    const old: Link[] = sorted.flatMap((to) =>
+      (to.wires ?? []).flatMap(({ id, route }) => {
+        const from = byId.get(id);
+        return from === undefined ? [] : [{ from, to, route }];
+      }),
+    );
+    const neighbours = new Map<Entity, Entity[]>();
+    for (const { from, to } of old) {
+      neighbours.set(from, [...(neighbours.get(from) ?? []), to]);
+      neighbours.set(to, [...(neighbours.get(to) ?? []), from]);
+      if (isPole(from) && isPole(to)) {
+        parent.set(findSet(to.id), findSet(from.id));
+      }
+    }
+    const spread = (start: Entity): Entity[] => {
+      const found = new Set([start]);
+      for (const entity of found) {
+        for (const next of neighbours.get(entity) ?? []) {
+          if (!isPole(next)) {
+            found.add(next);
+          }
+        }
+      }
+      return [...found];
+    };
+
+    poles.push(...sorted.filter((entity) => isPole(entity) && neighbours.has(entity)));
+    for (const pole of poles) {
+      for (const device of spread(pole).slice(1)) {
+        rootOf.set(device, pole);
+      }
+    }
+    const dropped = new Set<Entity>();
+    const bridges: Link[] = [];
+    for (const start of neighbours.keys()) {
+      if (isPole(start) || rootOf.has(start) || dropped.has(start)) {
+        continue;
+      }
+      const group = spread(start);
+      let best: { from: Entity; to: Entity; root: Entity; distance: number } | undefined;
+      for (const from of [...sorted.filter(isPole), ...rootOf.keys()]) {
+        const root = rootOf.get(from) ?? from;
+        if (!group.every((device) => inRange(root, device))) {
+          continue;
+        }
+        for (const to of group) {
+          const distance = getDistance(from, to);
+          const near = isPole(from) || getGap(from, to) <= POWER_CLUSTER_GAP;
+          if (near && distance < (best?.distance ?? Infinity) && canWire(from, to)) {
+            best = { from, to, root, distance };
+          }
+        }
+      }
+      for (const device of group) {
+        if (best === undefined) {
+          dropped.add(device);
+        } else {
+          rootOf.set(device, best.root);
+        }
+      }
+      if (best !== undefined) {
+        if (!poles.includes(best.root)) {
+          poles.push(best.root);
+        }
+        bridges.push({ from: best.from, to: best.to });
+      }
+    }
+    for (const { from, to, route } of [...old, ...bridges]) {
+      if (!dropped.has(from) && !dropped.has(to)) {
+        link(from, to, route);
+      }
+    }
+  };
+
+  restoreLinks();
+  const restored = new Set<Entity>([...poles, ...rootOf.keys()]);
+  // Trụ có sẵn dây xét trước, để khối xây xong muộn không giành chỗ của dây cũ.
+  for (const entity of [...sorted.filter((e) => restored.has(e)), ...sorted.filter((e) => !restored.has(e))]) {
+    if (!isPole(entity)) {
+      if (restored.has(entity)) {
+        continue;
+      }
       waiting.add(entity);
       connect(entity);
       continue;
     }
     for (const other of [...poles].sort((a, b) => getDistance(entity, a) - getDistance(entity, b) || a.id - b.id)) {
-      if (!canPowerConnect(entity, other) || !canWire(other, entity)) {
+      if (other === entity || !canPowerConnect(entity, other) || !canWire(other, entity)) {
         continue;
       }
       const setA = findSet(entity.id);
@@ -167,10 +255,12 @@ function buildLinks(entities: Entity[], adj: Map<number, number[]>, canWire: Can
         link(other, entity);
       }
     }
-    poles.push(entity);
+    if (!restored.has(entity)) {
+      poles.push(entity);
+    }
     gather(entity);
   }
-  return pairs;
+  return links;
 }
 
 export function computePowerGrid(
@@ -191,8 +281,18 @@ export function computePowerGrid(
     adj.set(node.id, []);
   }
 
-  const routeOf = (a: Entity, b: Entity) => (map === undefined ? undefined : getWireRoute(map, a, b));
-  const rawPairs = buildLinks(nodes, adj, (a, b) => routeOf(a, b) !== null);
+  const rawLinks = buildLinks(nodes, adj, (a, b) => map === undefined || getWireRoute(map, a, b) !== null);
+  if (map !== undefined) {
+    const routes = rawLinks.flatMap(({ route }) => (route === undefined ? [] : [route]));
+    let blocks: Entity[] | undefined;
+    for (const link of rawLinks) {
+      if (link.route === undefined) {
+        blocks ??= entities.filter((entity) => getEntityDefinition(entity.type).group === 'Architecture');
+        link.route = chooseWireRoute(map, link.from, link.to, blocks, routes);
+        routes.push(link.route);
+      }
+    }
+  }
 
   const visited = new Set<number>();
   const poweredEntityIds = new Set<number>();
@@ -250,11 +350,11 @@ export function computePowerGrid(
     }
   }
 
-  const links: PowerLink[] = rawPairs.map(([fromId, toId]) => ({
-    fromId,
-    toId,
-    active: poweredEntityIds.has(fromId) && poweredEntityIds.has(toId),
-    route: routeOf(nodeById.get(fromId) as Entity, nodeById.get(toId) as Entity) ?? undefined,
+  const links: PowerLink[] = rawLinks.map(({ from, to, route }) => ({
+    fromId: from.id,
+    toId: to.id,
+    active: poweredEntityIds.has(from.id) && poweredEntityIds.has(to.id),
+    route,
   }));
 
   return {
@@ -271,6 +371,12 @@ export function computePowerGrid(
 
 export function updatePowerGrid(entities: Entity[], unlimited = false, map?: EnvironmentMap): PowerGridState {
   const { state, efficiencyByEntityId } = computePowerGrid(entities, map);
+  const wiresByEntityId = new Map<number, Wire[]>();
+  for (const { fromId, toId, route } of state.links) {
+    const wires = wiresByEntityId.get(toId) ?? [];
+    wires.push({ id: fromId, route });
+    wiresByEntityId.set(toId, wires);
+  }
 
   if (unlimited) {
     for (const entity of entities) {
@@ -288,6 +394,7 @@ export function updatePowerGrid(entities: Entity[], unlimited = false, map?: Env
     if (!isPowerBuilding(entity.type)) {
       continue;
     }
+    entity.wires = wiresByEntityId.get(entity.id) ?? [];
     entity.powered = state.poweredEntityIds.has(entity.id);
     if (getPowerUsage(entity.type) < 0) {
       entity.powerEfficiency = efficiencyByEntityId.get(entity.id) ?? 0;

@@ -1,4 +1,4 @@
 {
-  "survival": ["map-1", "map-2"],
-  "endless": ["map-1", "map-2"]
+  "survival": ["map-1", "map-2", "map-3"],
+  "endless": ["map-1", "map-2", "map-3"]
 }

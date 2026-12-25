@@ -40,7 +40,7 @@ export function getDistanceToEntityBounds(enemy: Entity, target: Entity): number
   return Math.hypot(enemyCenterX - nearestX, enemyCenterY - nearestY);
 }
 
-function canReach(enemy: Entity, target: Entity, map: EnvironmentMap): boolean {
+export function canReach(enemy: Entity, target: Entity, map: EnvironmentMap): boolean {
   const { attackrange, bulletspeed } = getEnemyStat(enemy.type);
   return (
     getDistanceToEntityBounds(enemy, target) <= attackrange &&
@@ -99,7 +99,7 @@ function startAttack(enemy: Entity, target: Entity): void {
 function seekPathToCore(enemy: Entity, core: Entity, entities: Entity[], map: EnvironmentMap): void {
   enemy.enemyTargetId = core.id;
   enemy.enemyState = 'seeking';
-  const path = findPath({ x: Math.floor(enemy.x), y: Math.floor(enemy.y) }, { x: core.x, y: core.y }, map);
+  const path = findPath({ x: Math.round(enemy.x), y: Math.round(enemy.y) }, { x: core.x, y: core.y }, map);
   if (path !== null) {
     enemy.enemyPath = path;
     enemy.enemyPathIndex = 0;

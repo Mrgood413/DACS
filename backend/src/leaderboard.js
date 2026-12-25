@@ -11,26 +11,6 @@ export function isGameMode(mode) {
 export function createMatchStore(collection) {
   const rankedMatches = (mode) => ({ mode, playerName: { $ne: GUEST_NAME }, score: { $type: 'number' } });
 
-  async function getStanding(mode, playerName) {
-    const best = await collection.findOne({ ...rankedMatches(mode), playerName }, { sort: RANK_SORT });
-    if (best === null) {
-      return null;
-    }
-    const [ahead] = await collection
-      .aggregate([
-        {
-          $match: {
-            ...rankedMatches(mode),
-            $or: [{ score: { $gt: best.score } }, { score: best.score, finishedAt: { $lt: best.finishedAt } }],
-          },
-        },
-        { $group: { _id: '$playerName' } },
-        { $count: 'players' },
-      ])
-      .toArray();
-    return { score: best.score, rank: (ahead?.players ?? 0) + 1 };
-  }
-
   return {
     async ensureIndexes() {
       await collection.createIndex({ mode: 1, ...RANK_SORT });
@@ -48,10 +28,25 @@ export function createMatchStore(collection) {
         ])
         .toArray();
     },
-    /** Điểm cao nhất và thứ hạng của một người chơi ở từng chế độ, `null` nếu chưa có trận nào. */
-    async getStandings(playerName) {
-      const standings = await Promise.all(MODES.map((mode) => getStanding(mode, playerName)));
-      return Object.fromEntries(MODES.map((mode, index) => [mode, standings[index]]));
+    /** Trận điểm cao nhất của một người chơi kèm thứ hạng, `null` nếu chưa có trận nào. */
+    async getStanding(mode, playerName) {
+      const best = await collection.findOne({ ...rankedMatches(mode), playerName }, { sort: RANK_SORT });
+      if (best === null) {
+        return null;
+      }
+      const [ahead] = await collection
+        .aggregate([
+          {
+            $match: {
+              ...rankedMatches(mode),
+              $or: [{ score: { $gt: best.score } }, { score: best.score, finishedAt: { $lt: best.finishedAt } }],
+            },
+          },
+          { $group: { _id: '$playerName' } },
+          { $count: 'players' },
+        ])
+        .toArray();
+      return { ...best, rank: (ahead?.players ?? 0) + 1 };
     },
     async insert(match) {
       const result = await collection.insertOne(match);

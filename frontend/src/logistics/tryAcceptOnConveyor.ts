@@ -1,4 +1,4 @@
-import { CONVEYOR_ITEM_SPACING, getStorage } from '../config';
+import { BUILDING_SORTER, CONVEYOR_ITEM_SPACING, getStorage } from '../config';
 import { getEntityDefinition } from '../entity/getEntityDefinition';
 import type { ConveyorItem, ConveyorItems, Entity, ItemType, Point } from '../types';
 import { getDirectionBetween } from './getDirectionBetween';
@@ -46,7 +46,11 @@ export function tryAcceptOnConveyor(
   const rotation = ((Math.round(target.rotation) % 4) + 4) % 4;
   const relative = ((direction - rotation) % 4 + 4) % 4;
 
-  if (getEntityDefinition(source.type).rotatable) {
+  if (target.type === BUILDING_SORTER && relative !== 0) {
+    return false;
+  }
+
+  if (getEntityDefinition(source.type).rotatable && source.type !== BUILDING_SORTER) {
     const sourceRotation = ((Math.round(source.rotation) % 4) + 4) % 4;
     if ((sourceRotation + 2) % 4 === rotation) {
       return false;

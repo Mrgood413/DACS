@@ -166,8 +166,8 @@ function withoutWaves(...mapIds) {
   };
 }
 
-test('sinh tồn: xong map 1 thì chờ client sẵn sàng rồi sang map 2, xong map cuối là thắng', async (context) => {
-  const { saved, port } = await startServer(context, undefined, withoutWaves('map-1', 'map-2'));
+test('sinh tồn: xong map 1 thì chờ client sẵn sàng rồi sang map kế, xong map cuối là thắng', async (context) => {
+  const { saved, port } = await startServer(context, undefined, withoutWaves('map-1', 'map-2', 'map-3'));
   const client = connect(port);
   await client.opened;
   client.ws.send(JSON.stringify({ t: 'start', token: PILOT, mode: 'survival' }));
@@ -186,14 +186,17 @@ test('sinh tồn: xong map 1 thì chờ client sẵn sàng rồi sang map 2, xon
   assert.equal(saved.length, 0);
 
   client.ws.send(JSON.stringify({ t: 'begin' }));
+  const last = await client.waitFor((message) => message.t === 'map' && message.mapIndex === 2);
+  assert.equal(last.mapId, 'map-3');
+  client.ws.send(JSON.stringify({ t: 'begin' }));
   const over = await client.waitFor((message) => message.t === 'over');
   assert.equal(over.outcome, 'victory');
   assert.equal(saved.length, 1);
   assert.equal(saved[0].mode, 'survival');
   assert.equal(saved[0].outcome, 'victory');
-  assert.equal(saved[0].mapsCompleted, 2);
-  assert.deepEqual(saved[0].mapScores.map((map) => [map.mapName, map.score]), [['map-1', 1000], ['map-2', 1000]]);
-  assert.equal(saved[0].score, 2000);
+  assert.equal(saved[0].mapsCompleted, 3);
+  assert.deepEqual(saved[0].mapScores.map((map) => [map.mapName, map.score]), [['map-1', 1000], ['map-2', 1000], ['map-3', 1000]]);
+  assert.equal(saved[0].score, 3000);
   client.ws.close();
 });
 

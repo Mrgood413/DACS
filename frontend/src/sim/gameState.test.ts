@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BUILDING_CONVEYOR, getEnemyStat, isEnemyType, ITEM_COPPER, UNIT_DRONE } from '../config';
+import { BUILDING_CONVEYOR, BUILDING_SORTER, getEnemyStat, isEnemyType, ITEM_COPPER, UNIT_DRONE } from '../config';
+import { getDistanceToEntityBounds } from '../enemy/enemyAI';
+import { createEntity } from '../entity/createEntity';
 import { parseTiledMap } from '../map/parseTiledMap';
 import { getUnitCount } from '../spawn/waveMath';
 import { parseDifficulty, parseScriptMap } from '../spawn/parseScriptMap';
 import { applyCommand } from './commands';
 import { createGameState, stepGame } from './gameState';
-import { createSnapshotEncoder, fromWireEntity } from './snapshot';
+import { createSnapshotEncoder, fromWireEntity, toWireEntity } from './snapshot';
 
 function readMapsJson(path: string): unknown {
   return JSON.parse(readFileSync(new URL(`../../../backend/maps/${path}`, import.meta.url), 'utf8'));
@@ -61,6 +63,32 @@ describe('mô phỏng phía server', () => {
     });
     expect(ok).toBe(true);
     expect(state.buildQueues.get(drone!.id)?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it('lệnh sửa bấm lần nữa thì hủy', () => {
+    const state = loadState();
+    const drone = state.entities.find((entity) => entity.type === UNIT_DRONE)!;
+    const core = state.entities[0];
+    core.hp = 10;
+    const tile = { x: core.x, y: core.y };
+    const click = () =>
+      applyCommand(state, { kind: 'interact', droneId: drone.id, shift: false, dragStart: tile, release: tile });
+    click();
+    expect(state.buildQueues.get(drone.id)?.[0]?.action).toBe('repair');
+    click();
+    expect(state.buildQueues.has(drone.id)).toBe(false);
+  });
+
+  it('chọn, bỏ chọn item cho bộ lọc; item lạ hoặc khối khác thì từ chối', () => {
+    const state = loadState();
+    const sorter = { ...createEntity(BUILDING_SORTER, 1, 1), id: 900 };
+    state.entities.push(sorter);
+    expect(applyCommand(state, { kind: 'setFilter', sorterId: 900, item: ITEM_COPPER })).toBe(true);
+    expect(toWireEntity(sorter).filterItem).toBe(ITEM_COPPER);
+    expect(applyCommand(state, { kind: 'setFilter', sorterId: 900, item: 999 })).toBe(false);
+    expect(applyCommand(state, { kind: 'setFilter', sorterId: state.entities[0].id, item: ITEM_COPPER })).toBe(false);
+    expect(applyCommand(state, { kind: 'setFilter', sorterId: 900, item: null })).toBe(true);
+    expect('filterItem' in toWireEntity(sorter)).toBe(false);
   });
 
   it('snapshot đầy đủ rồi delta chỉ gồm phần thay đổi', () => {
@@ -158,6 +186,10 @@ describe('mô phỏng phía server', () => {
     const expected = state.script.groups.reduce((sum, group) => sum + getUnitCount(group, state.difficulty, 10), 0);
     expect(enemies).toHaveLength(expected);
     expect(state.spawnQueues.every((queue) => queue.enemies.length === 0)).toBe(true);
-    expect(enemies.every((enemy) => enemy.enemyState === 'attacking')).toBe(true);
+    // Quanh nhà chính hết chỗ thì con tới sau đứng chờ ngay phía sau.
+    const core = state.entities[0];
+    expect(
+      enemies.every((enemy) => enemy.enemyState === 'attacking' || getDistanceToEntityBounds(enemy, core) <= 2),
+    ).toBe(true);
   }, 60_000);
 });

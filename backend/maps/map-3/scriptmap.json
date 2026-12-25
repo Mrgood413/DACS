@@ -1,0 +1,21 @@
+{
+  "wavespawn": {
+    "spawngroup": [
+      { "typeunit": "spider", "begin": 1, "space": 1, "amount": 1, "scaling": 2, "max": 10 },
+      { "typeunit": "spider", "begin": 8, "space": 1, "amount": 1, "scaling": 1, "max": 16 },
+      { "typeunit": "spider", "begin": 14, "space": 1, "amount": 3, "scaling": 1, "max": 16 },
+      { "typeunit": "small_spider", "begin": 3, "space": 2, "amount": 3, "scaling": 1, "max": 24 },
+      { "typeunit": "small_spider", "begin": 8, "space": 2, "amount": 6, "scaling": 0.5, "max": 30 },
+      { "typeunit": "ant", "begin": 8, "space": 2, "amount": 2, "scaling": 1, "max": 18 },
+      { "typeunit": "snail", "begin": 8, "space": 3, "amount": 2, "scaling": 0.8, "max": 12 }
+    ],
+    "spawnnode": [
+      { "node": 1 },
+      { "node": 2, "begin": 3 }
+    ],
+    "waveend": { "number": 20 }
+  },
+  "startlevel": 8,
+  "wavetime": { "first": 150, "space": 45 },
+  "score": { "base": 1000, "par": 1320, "lose": 2, "floor": 50 }
+}

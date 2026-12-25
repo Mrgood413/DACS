@@ -68,6 +68,15 @@ describe('clientMirror', () => {
     expect(mirror.entities[0].x).toBeCloseTo(9, 2);
   });
 
+  it('món chui vào súng đi tiếp từ cuối ô băng, không hiện lại ở đầu ô', () => {
+    const mirror = createClientMirror();
+    const sunk = { x: 3, y: 3, direction: 2, type: ITEM_COPPER, speed: 2 };
+    applySnapshot(mirror, snapshot({ events: { ...snapshot({}).events, sunk: [sunk] } }));
+    expect(mirror.sinkingItems[0].item.progress).toBe(1);
+    smoothMovers(mirror, 0.3);
+    expect(mirror.sinkingItems).toHaveLength(0);
+  });
+
   it('đạn được ngoại suy theo vận tốc giữa hai snapshot', () => {
     const mirror = createClientMirror();
     applySnapshot(mirror, snapshot({ bullets: [[7, 100, 50, 60, 0, 0xffe45e, 200]] }));

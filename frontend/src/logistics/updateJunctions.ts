@@ -3,7 +3,7 @@ import {
   CONVEYOR_ITEM_SPACING,
   getItemSpeed,
 } from '../config';
-import type { ConveyorItems, CoreResources, Entity } from '../types';
+import type { ConveyorItem, ConveyorItems, CoreResources, Entity } from '../types';
 import { getTargetInDirection } from './getConveyorTarget';
 import type { SinkingItem } from './sinkingItems';
 import { tryDeliverItem } from './tryDeliverItem';
@@ -15,7 +15,7 @@ export function updateJunctions(
   deltaSeconds: number,
   sinking: SinkingItem[] = [],
 ): void {
-  type ItemAtEnd = { junction: Entity; direction: number; index: number };
+  type ItemAtEnd = { junction: Entity; direction: number; item: ConveyorItem };
   const itemsAtEnd: ItemAtEnd[] = [];
 
   for (const junction of entities) {
@@ -44,26 +44,25 @@ export function updateJunctions(
         item.progress = Math.min(1, item.progress);
 
         if (item.progress >= 0.9999) {
-          itemsAtEnd.push({ junction, direction, index: i });
+          itemsAtEnd.push({ junction, direction, item });
         }
       }
     }
   }
 
   for (let k = itemsAtEnd.length - 1; k >= 0; k--) {
-    const { junction, direction, index } = itemsAtEnd[k];
+    const { junction, direction, item } = itemsAtEnd[k];
     const buffers = junction.junctionBuffers;
     const lane = buffers?.get(direction);
-    if (buffers === undefined || lane === undefined || index >= lane.length) {
+    if (buffers === undefined || lane === undefined) {
       continue;
     }
-    const item = lane[index];
     const target = getTargetInDirection(junction, direction, entities);
     if (tryDeliverItem(target, item.type, junction, conveyorItems, coreResources)) {
       if (target.kind === 'turret' || target.kind === 'core' || target.kind === 'storage') {
         sinking.push({ block: junction, direction, item: { ...item, progress: 1 }, speed: getItemSpeed(junction.type) });
       }
-      lane.splice(index, 1);
+      lane.splice(lane.indexOf(item), 1);
       if (lane.length === 0) {
         buffers.delete(direction);
       }

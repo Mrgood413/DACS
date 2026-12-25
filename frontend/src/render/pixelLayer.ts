@@ -29,7 +29,15 @@ export class PixelLayer extends Container {
     const width = Math.ceil(screenWidth / zoom) + 1;
     const height = Math.ceil(screenHeight / zoom) + 1;
     if (this.texture === undefined) {
-      this.texture = RenderTexture.create({ width, height, resolution: 1, antialias: false, scaleMode: 'nearest' });
+      this.texture = RenderTexture.create({
+        width,
+        height,
+        resolution: 1,
+        antialias: false,
+        scaleMode: 'nearest',
+        // Đổi mức phóng to thì ảnh đổi cỡ; thiếu cờ này sprite giữ cỡ cũ, hiệu ứng bị vẽ lệch chỗ.
+        dynamic: true,
+      });
       this.sprite.texture = this.texture;
     } else if (this.texture.width !== width || this.texture.height !== height) {
       this.texture.resize(width, height);

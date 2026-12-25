@@ -70,10 +70,16 @@ export function getJunctionArtKey(frame: number): string {
   return `buildings/junction/frames/${frameFolder(frame)}/body`;
 }
 
+/** Icon item, dùng chung ảnh với item chạy trên băng chuyền. */
+export function getItemArtKey(item: number): string {
+  return `items/${item}`;
+}
+
 export const ART_KEYS = {
   coreBase: 'buildings/core/parts/base',
   coreDoor: 'buildings/core/parts/door',
   router: 'buildings/router/body',
+  sorter: 'buildings/sorter/body',
   copperWall: 'buildings/copper_wall/body',
   ironWall: 'buildings/iron_wall/body',
   powerNode: 'buildings/power_node/body',

@@ -92,7 +92,7 @@ test('API trả map và scriptmap theo id, mặc định là map vô tận đầ
   assert.deepEqual(await get('/api/map?id=map-2'), catalog.bundles.get('map-2').mapData);
   assert.deepEqual(await get('/api/scriptmap?id=map-2'), catalog.bundles.get('map-2').scriptData);
   assert.deepEqual(await get('/api/map?id=map-9'), { error: 'Map không tồn tại.' });
-  assert.deepEqual((await get('/api/maps')).modes.survival, ['map-1', 'map-2']);
+  assert.deepEqual((await get('/api/maps')).modes.survival, ['map-1', 'map-2', 'map-3']);
 });
 
 test('loadMapBundle từ chối khi scriptmap dùng node không có trong map', async (context) => {

@@ -25,11 +25,43 @@ export function toggleMinePlan(queue: BuildPlan[], tile: Point): void {
 }
 
 function removeMinePlans(queue: BuildPlan[]): void {
+  removePlans(queue, ['mine']);
+}
+
+function removePlans(queue: BuildPlan[], actions: BuildPlan['action'][]): void {
   for (let i = queue.length - 1; i >= 0; i--) {
-    if (queue[i].action === 'mine') {
+    if (actions.includes(queue[i].action)) {
       queue.splice(i, 1);
     }
   }
+}
+
+/** Bấm lại vào công trình đang chờ sửa thì hủy, giống bấm lại vào quặng đang đào. */
+export function cancelRepairAt(buildQueues: BuildQueues, tile: Point): boolean {
+  for (const [droneId, queue] of buildQueues) {
+    const index = queue.findIndex((plan) => isRepairAt(plan, tile));
+    if (index !== -1) {
+      queue.splice(index, 1);
+      if (queue.length === 0) {
+        buildQueues.delete(droneId);
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+export function hasRepairAt(buildQueues: BuildQueues, tile: Point): boolean {
+  return [...buildQueues.values()].some((queue) => queue.some((plan) => isRepairAt(plan, tile)));
+}
+
+function isRepairAt(plan: BuildPlan, tile: Point): boolean {
+  const { width, height } = getEntityDefinition(plan.type);
+  return (
+    plan.action === 'repair' &&
+    tile.x >= plan.x && tile.x < plan.x + width &&
+    tile.y >= plan.y && tile.y < plan.y + height
+  );
 }
 
 export function dropCargo(drone: Entity): void {
@@ -60,7 +92,8 @@ export function depositCargo(entities: Entity[], resources: CoreResources): void
   }
 }
 
-export function cancelMining(buildQueues: BuildQueues, entities: Entity[], droneIds: number[]): void {
+/** Ra lệnh bay đi chỗ khác thì drone bỏ việc đang đào và sửa. */
+export function cancelMiningAndRepair(buildQueues: BuildQueues, entities: Entity[], droneIds: number[]): void {
   for (const id of droneIds) {
     const drone = entities.find((entity) => entity.id === id);
     if (drone !== undefined) {
@@ -68,7 +101,7 @@ export function cancelMining(buildQueues: BuildQueues, entities: Entity[], drone
     }
     const queue = buildQueues.get(id);
     if (queue !== undefined) {
-      removeMinePlans(queue);
+      removePlans(queue, ['mine', 'repair']);
       if (queue.length === 0) {
         buildQueues.delete(id);
       }

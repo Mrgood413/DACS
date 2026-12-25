@@ -3,14 +3,14 @@ import { Container, Rectangle, Texture } from 'pixi.js';
 import { BUILDING_DRILL, BUILDING_IRON_WALL, BUILDING_TURRET } from '../config';
 import { getBuildableTypes } from '../entity/getBuildableTypes';
 import { drawBuildMenu } from './drawBuildMenu';
-import { getBuildMenuLayout } from './getBuildMenuLayout';
+import { BUILD_PAGE_SIZE, getBuildMenuLayout } from './getBuildMenuLayout';
 
 describe('drawBuildMenu', () => {
-  it('1 lớp nền + 1 biểu tượng cho mỗi loại công trình, không có chữ', () => {
+  it('1 lớp nền + 1 biểu tượng cho mỗi ô của trang, không có chữ', () => {
     const types = getBuildableTypes();
     const container = new Container();
     drawBuildMenu(container, getBuildMenuLayout(types.length, 800, 600), types, null);
-    expect(container.children).toHaveLength(1 + types.length);
+    expect(container.children).toHaveLength(1 + BUILD_PAGE_SIZE);
   });
 
   it('vẽ lại nhiều lần → xoá nội dung cũ, số con không tăng dần', () => {
@@ -19,7 +19,7 @@ describe('drawBuildMenu', () => {
     const container = new Container();
     drawBuildMenu(container, layout, types, null);
     drawBuildMenu(container, layout, types, BUILDING_IRON_WALL);
-    expect(container.children).toHaveLength(1 + types.length);
+    expect(container.children).toHaveLength(1 + BUILD_PAGE_SIZE);
   });
 
   function drawSingleIcon(type: number, getArt?: (key: string) => Texture | undefined) {

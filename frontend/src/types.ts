@@ -83,6 +83,8 @@ export type Entity = {
   ammo?: number;
   maxAmmo?: number;
   powerEfficiency?: number;
+  /** Dây điện đã kéo tới khối này, giữ nguyên cho tới khi một đầu dây mất. */
+  wires?: Wire[];
   storedItems?: number;
   inventory?: Map<ItemType, number>;
   working?: boolean;
@@ -97,6 +99,10 @@ export type Entity = {
   routerCooldowns?: number[];
   routerArrivals?: ConveyorItem[];
   junctionBuffers?: Map<number, ConveyorItem[]>;
+  /** Item bộ lọc cho đi thẳng; không có là chưa chọn. */
+  filterItem?: ItemType;
+  /** Hướng rẽ (so với mặt trước) dành cho item khác kế tiếp. */
+  sorterSide?: 1 | 3;
   powered?: boolean;
   enemyState?: EnemyState;
   enemyTargetId?: number;
@@ -148,6 +154,8 @@ export type DrillAccumulators = Map<number, number>;
 
 export type CoreResources = Map<ItemType, number>;
 
+export type Wire = { id: number; route?: Point[] };
+
 export type PowerLink = {
   fromId: number;
   toId: number;
@@ -184,7 +192,11 @@ export type MoveOrders = Map<number, Point>;
 
 export type BuildMenuLayout = {
   panel: Rect;
+  /** Các ô của trang đang xem. */
   slots: Rect[];
+  /** Cột chỉ trang ở mép trái, mỗi trang một đoạn. */
+  pageBars: Rect[];
+  page: number;
 };
 
 export type DroneToolMode = 'none' | 'build' | 'deconstruct' | 'interact';

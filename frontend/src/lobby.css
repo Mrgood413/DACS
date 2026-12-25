@@ -154,40 +154,38 @@
   font-size: clamp(20px, 2.2vw, 30px);
   text-align: center;
 }
+.lobby-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
 .current-player {
-  margin: 18px 0 8px;
+  margin: 0;
+  overflow: hidden;
   color: #c3c8d2;
   font-size: 14px;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.create-column .mode-note {
+  margin: 0;
+  color: #9aa2ad;
+  font-size: 13px;
 }
-.player-best {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.guest-note {
+  margin: 12px 0 0;
   color: #ffd37f;
   font-size: 13px;
   font-weight: 600;
 }
-.player-best[hidden] {
-  display: none;
-}
-.player-best > div {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
-  padding: 10px 14px;
-  border: 2px solid #ffd37f;
-  background: rgba(255, 211, 127, 0.12);
-}
-.player-best strong {
-  color: #fff;
-  font-size: 22px;
-}
 .leaderboard-table .is-current-player td {
-  background: rgba(255, 211, 127, 0.16);
+  position: sticky;
+  bottom: 0;
+  background: #2f291e;
+  color: #ffd37f;
+  font-weight: 800;
 }
 .lobby-status {
   min-height: 1.5em;
@@ -210,7 +208,7 @@
 }
 .leaderboard-table th,
 .leaderboard-table td {
-  padding: 12px 10px;
+  padding: 10px;
   border-bottom: 1px solid #262932;
   white-space: nowrap;
 }
@@ -375,6 +373,14 @@ canvas.map-icon {
   .lobby-information {
     padding: 12px;
   }
+  .lobby-header {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .current-player {
+    order: 1;
+    text-align: center;
+  }
   .lobby-view.create-view {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -2,6 +2,7 @@ import {
   BUILDING_CONVEYOR,
   BUILDING_DUCT,
   BUILDING_ROUTER,
+  BUILDING_SORTER,
   BUILDING_WALL_DRILL,
   ENEMY_UNITS,
   STAT_BY_BUILDING,
@@ -9,7 +10,7 @@ import {
 } from '../config';
 import type { EntityDefinition, EntityType } from '../types';
 
-const ROTATABLE = new Set<EntityType>([BUILDING_CONVEYOR, BUILDING_DUCT, BUILDING_ROUTER, BUILDING_WALL_DRILL]);
+const ROTATABLE = new Set<EntityType>([BUILDING_CONVEYOR, BUILDING_DUCT, BUILDING_ROUTER, BUILDING_SORTER, BUILDING_WALL_DRILL]);
 
 const ENTITY_DEFINITIONS: Record<EntityType, EntityDefinition> = {};
 for (const [key, stat] of Object.entries(STAT_BY_BUILDING)) {

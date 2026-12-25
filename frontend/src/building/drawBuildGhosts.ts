@@ -2,6 +2,7 @@ import { Graphics } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import {
   BUILDING_POWER_NODE,
+  BUILDING_SORTER,
   DEFAULT_MAX_HP,
   isBelt,
   POWER_LINE_COLOR_ACTIVE,
@@ -85,7 +86,7 @@ export function drawBuildGhosts(
     view.alpha = alpha;
     container.addChild(view);
 
-    if (isBelt(ghost.type)) {
+    if (isBelt(ghost.type) || ghost.type === BUILDING_SORTER) {
       drawDirectionArrow(directionArrows, (ghost.x + 0.5) * TILE_SIZE, (ghost.y + 0.5) * TILE_SIZE, ghost.rotation);
       hasDirectionArrow = true;
     }

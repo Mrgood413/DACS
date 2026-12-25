@@ -81,6 +81,19 @@ describe('updateConveyors', () => {
     expect(items.get(second.id)).toEqual([item(ITEM_COPPER, 0)]);
   });
 
+  it('băng trước đẩy món mới vào cùng lúc băng cuối giao hàng → giao đúng món ở cuối', () => {
+    const last = { ...createEntity(BUILDING_CONVEYOR, 0, 1, 2), id: 1 };
+    const before = { ...createEntity(BUILDING_CONVEYOR, 0, 0, 2), id: 2 };
+    const turret = { ...createEntity(BUILDING_TURRET, 0, 2), id: 3 };
+    const items: ConveyorItems = new Map([
+      [last.id, [item(ITEM_COPPER, 1)]],
+      [before.id, [item(ITEM_COPPER, 1)]],
+    ]);
+    updateConveyors([last, before, turret], items, new Map(), 0);
+    expect(turret.ammo).toBe(1);
+    expect(items.get(last.id)).toEqual([item(ITEM_COPPER, 0)]);
+  });
+
   it('băng chuyền đang xây thì không vận chuyển', () => {
     const conveyor = createEntity(BUILDING_CONVEYOR, 0, 0, 1);
     conveyor.constructing = true;

@@ -238,6 +238,7 @@ export const BUILDING_LASER_TURRET = 21;
 export const BUILDING_STEEL_WALL = 22;
 export const UNIT_ANT = 23;
 export const UNIT_SNAIL = 24;
+export const BUILDING_SORTER = 25;
 
 export const STAT_BY_BUILDING: Record<number, BuildingStat> = {
   [BUILDING_CORE]: BUILDING_STATS.Main_base,
@@ -249,6 +250,7 @@ export const STAT_BY_BUILDING: Record<number, BuildingStat> = {
   [BUILDING_CONVEYOR]: BUILDING_STATS.Conveyor,
   [BUILDING_ROUTER]: BUILDING_STATS.Router,
   [BUILDING_JUNCTION]: BUILDING_STATS.Junction,
+  [BUILDING_SORTER]: BUILDING_STATS.Sorter,
   [BUILDING_WINDMILL]: BUILDING_STATS.Windmill,
   [BUILDING_POWER_NODE]: BUILDING_STATS.Power_node,
   [BUILDING_STEEL_FURNACE]: BUILDING_STATS.Steel_furnace,

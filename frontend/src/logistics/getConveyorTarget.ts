@@ -1,4 +1,4 @@
-import { BUILDING_CORE, BUILDING_JUNCTION, BUILDING_ROUTER, isBelt, STAT_BY_BUILDING, TURRET_STATS } from '../config';
+import { BUILDING_CORE, BUILDING_JUNCTION, BUILDING_ROUTER, BUILDING_SORTER, isBelt, STAT_BY_BUILDING, TURRET_STATS } from '../config';
 import type { Entity } from '../types';
 import { findBuildingAt } from './findBuildingAt';
 import { getConveyorDirection } from './getConveyorDirection';
@@ -12,7 +12,7 @@ export function getTargetAt(entities: Entity[], x: number, y: number): ConveyorT
   if (entity === undefined || entity.constructing) {
     return { kind: 'none' };
   }
-  if (isBelt(entity.type)) {
+  if (isBelt(entity.type) || entity.type === BUILDING_SORTER) {
     return { kind: 'conveyor', entity };
   }
   if (entity.type === BUILDING_ROUTER) {
